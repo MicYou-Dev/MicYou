@@ -315,6 +315,9 @@ internal class FloatingMuteView(context: Context) : View(context) {
             if (field != value) {
                 field = value
                 invalidate()
+                // While docked the button sits translucent; refresh the tint
+                // right away, but never while a finger is on it.
+                if (!isPressed && !dragging) applyRestAlpha()
             }
         }
 
@@ -351,8 +354,52 @@ internal class FloatingMuteView(context: Context) : View(context) {
     private var lastRawY = 0f
     private var dragging = false
 
+    /** Target opacity while the button rests against a screen edge. */
+    private val restAlpha: Float
+        get() = if (isMuted) REST_ALPHA_MUTED else REST_ALPHA_LIVE
+
+    private val settleRunnable = Runnable { applyRestAlpha() }
+
     init {
         isClickable = true
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // Appear translucent right away when the window is created.
+        alpha = restAlpha
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(settleRunnable)
+        animate().cancel()
+        super.onDetachedFromWindow()
+    }
+
+    /** Light the button up for a touch. */
+    private fun undim() {
+        removeCallbacks(settleRunnable)
+        animate().cancel()
+        alpha = 1f
+    }
+
+    /** Fade back to the translucent rest state, optionally after [delayMs]. */
+    fun settleAtEdge(delayMs: Long = 0L) {
+        removeCallbacks(settleRunnable)
+        if (delayMs <= 0L) {
+            applyRestAlpha()
+        } else {
+            postDelayed(settleRunnable, delayMs)
+        }
+    }
+
+    private fun applyRestAlpha() {
+        if (isPressed || dragging) return
+        animate().cancel()
+        animate()
+            .alpha(restAlpha)
+            .setDuration(REST_FADE_DURATION_MS)
+            .start()
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -362,6 +409,7 @@ internal class FloatingMuteView(context: Context) : View(context) {
                 lastRawY = event.rawY
                 dragging = false
                 isPressed = true
+                undim()
                 invalidate()
                 return true
             }
@@ -385,7 +433,8 @@ internal class FloatingMuteView(context: Context) : View(context) {
             }
 
             MotionEvent.ACTION_UP -> {
-                if (dragging) {
+                val wasDragging = dragging
+                if (wasDragging) {
                     onDragFinished?.invoke()
                 } else {
                     performClick()
@@ -393,6 +442,9 @@ internal class FloatingMuteView(context: Context) : View(context) {
                 dragging = false
                 isPressed = false
                 invalidate()
+                // A tap keeps the button readable for a moment so the new
+                // mute colour registers, then it fades back to the edge.
+                settleAtEdge(if (wasDragging) 250L else 900L)
                 return true
             }
 
@@ -400,6 +452,7 @@ internal class FloatingMuteView(context: Context) : View(context) {
                 dragging = false
                 isPressed = false
                 invalidate()
+                settleAtEdge(250L)
                 return true
             }
         }
@@ -473,5 +526,10 @@ internal class FloatingMuteView(context: Context) : View(context) {
     private companion object {
         const val COLOR_LIVE = 0xF22F7D4F.toInt()
         const val COLOR_MUTED = 0xF2C63B3B.toInt()
+
+        /** Resting opacity while docked: quieter live, clearer when muted. */
+        const val REST_ALPHA_LIVE = 0.34f
+        const val REST_ALPHA_MUTED = 0.58f
+        const val REST_FADE_DURATION_MS = 180L
     }
 }
