@@ -339,6 +339,19 @@ class AudioEngine constructor() {
             val state = getActiveEngine()?.currentStreamState()
             return state == StreamState.Streaming || state == StreamState.Connecting
         }
+
+        /**
+         * Entry points for surfaces that live outside the ViewModel (the
+         * floating mute overlay and the foreground service). They act on the
+         * process-wide active engine and return null when there is none.
+         */
+        fun currentMuted(): Boolean = getActiveEngine()?.currentMuteState() ?: false
+
+        fun observeMute(): Flow<Boolean>? = getActiveEngine()?.isMuted
+
+        fun observeStreamState(): Flow<StreamState>? = getActiveEngine()?.streamState
+
+        fun toggleMuteFromExternal(): Boolean? = getActiveEngine()?.toggleMuteExternally()
     }
     private val _state = MutableStateFlow(StreamState.Idle)
     val streamState: Flow<StreamState> = _state
@@ -1522,6 +1535,24 @@ class AudioEngine constructor() {
                  Logger.e("AudioEngine", "Failed to send mute message: ${e.message}")
              }
         }
+    }
+
+    fun currentMuteState(): Boolean = _isMuted.value
+
+    /**
+     * Flips the mute flag from a surface outside the ViewModel and returns the
+     * new state immediately, so the caller can redraw without waiting for the
+     * flow round trip. The desktop is told through the control channel.
+     */
+    fun toggleMuteExternally(): Boolean {
+        val muted = !_isMuted.value
+        // Apply immediately so two quick taps on the overlay cannot both read
+        // the same previous state; setMute below repeats the same value while
+        // it tells the desktop.
+        _isMuted.value = muted
+        Logger.i("AudioEngine", "Mute toggled externally: $muted")
+        lifecycleScope.launch { setMute(muted) }
+        return muted
     }
 
     fun setAudioSource(sourceName: String) {
