@@ -17,7 +17,6 @@ package com.lanrhyme.micyou.ui.overlay
 
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
@@ -37,7 +36,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
-import android.widget.Toast
 import com.lanrhyme.micyou.R
 import com.lanrhyme.micyou.audio.AudioEngine
 import com.lanrhyme.micyou.util.ContextHelper
@@ -136,19 +134,6 @@ object FloatingMuteOverlay {
             AndroidSettings.ACTION_MANAGE_OVERLAY_PERMISSION,
             Uri.parse("package:${context.packageName}")
         )
-    }
-
-    fun requestPermission(context: Context) {
-        val intent = overlayPermissionIntent(context) ?: return
-        if (context !is Activity) {
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        try {
-            context.startActivity(intent)
-        } catch (e: Exception) {
-            Logger.e("FloatingMuteOverlay", "Failed to open overlay permission page", e)
-            Toast.makeText(context, R.string.floatingMutePermissionDenied, Toast.LENGTH_LONG).show()
-        }
     }
 
     fun onAppVisibilityChanged(context: Context, visible: Boolean) {
@@ -315,7 +300,7 @@ object FloatingMuteOverlay {
 
     private fun registerDisplayListener(context: Context) {
         unregisterDisplayListener()
-        val dm = context.getSystemService(DisplayManager::class.java) ?: return
+        val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager ?: return
         val listener = object : DisplayManager.DisplayListener {
             override fun onDisplayAdded(displayId: Int) = Unit
             override fun onDisplayRemoved(displayId: Int) = Unit

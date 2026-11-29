@@ -1536,14 +1536,6 @@ class AudioEngine constructor() {
         }
     }
 
-    /** Sets the mute state and tells the desktop, in one serialized step. */
-    fun setMute(muted: Boolean) {
-        synchronized(muteLock) {
-            _isMuted.value = muted
-            sendMuteMessageLocked(muted)
-        }
-    }
-
     fun currentMuteState(): Boolean = _isMuted.value
 
     /**

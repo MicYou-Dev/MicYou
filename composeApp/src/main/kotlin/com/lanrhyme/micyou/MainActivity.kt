@@ -283,10 +283,12 @@ class MainActivity : ComponentActivity() {
         FloatingMuteOverlay.onAppVisibilityChanged(this, true)
     }
 
-    override fun onPause() {
-        // Show it again when the user leaves, if streaming and enabled.
+    override fun onStop() {
+        // Show it again once the activity is no longer visible. Using onStop
+        // instead of onPause keeps the button from covering the app in
+        // split-screen, where the activity is still visible but loses focus.
         FloatingMuteOverlay.onAppVisibilityChanged(this, false)
-        super.onPause()
+        super.onStop()
     }
 
     companion object {
