@@ -155,6 +155,12 @@
     <string name="ipLabel">IP： </string>
     <string name="isLatestVersion">目前已是最新版本</string>
     <string name="keepScreenOnDesc">使用應用程式時防止螢幕自動關閉</string>
+    <string name="floatingMuteLabel">靜音懸浮按鈕</string>
+    <string name="floatingMuteDesc">串流時在螢幕邊緣顯示可拖動的靜音按鈕，需要授予「顯示在其他應用程式上層」權限</string>
+    <string name="floatingMutePermissionRequest">請在系統設定中允許 MicYou 顯示在其他應用程式上層，然後重新開啟此開關</string>
+    <string name="floatingMutePermissionDenied">未授予懸浮窗權限，靜音懸浮按鈕未開啟</string>
+    <string name="floatingMuteEnabled">靜音懸浮按鈕已開啟，離開本應用程式後顯示</string>
+    <string name="floatingMuteContentDescription">靜音</string>
     <string name="keepScreenOnLabel">保持螢幕常亮</string>
     <string name="languageLabel">語言</string>
     

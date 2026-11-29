@@ -37,6 +37,7 @@
 - Share connection, DSP, language, and theme preferences between the desktop GUI, CLI, and TUI.
 - Extend functionality with a dual-runtime plugin system (Native and WASM) and an in-app marketplace for custom DSP nodes, soundpads, and control widgets.
 - Connect hands-free: the Android client can stream on launch and retry automatically after an unexpected disconnect, with configurable attempts, intervals, and periodic retries.
+- Mute from anywhere: the Android client can show a draggable floating mute button while streaming, so the phone can be muted without reopening the app. Drag it anywhere on screen; dropping it near the left or right edge docks it, turns it semi-transparent and retracts it into the edge, leaving a narrow sliver. Tap the sliver once to pull it back out, then tap again to mute (requires the display-over-other-apps permission).
 - Keep plugins current: the desktop app checks for plugin updates once in the background at startup and shows the result in Settings → Plugins.
 
 ## Screenshots

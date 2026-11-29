@@ -111,6 +111,7 @@ data class AppUiState(
     val reconnectIntervalSeconds: Int = 5,
     val reconnectPeriodicMinutes: Int = 5,
     val keepScreenOn: Boolean = false,
+    val floatingMuteButton: Boolean = false,
     val autoCheckUpdate: Boolean = true,
     val useMirrorDownload: Boolean = false,
     val mirrorCdk: String = "",
@@ -241,6 +242,7 @@ class MainViewModel : ViewModel() {
                         reconnectIntervalSeconds = settingsState.reconnectIntervalSeconds,
                         reconnectPeriodicMinutes = settingsState.reconnectPeriodicMinutes,
                         keepScreenOn = settingsState.keepScreenOn,
+                        floatingMuteButton = settingsState.floatingMuteButton,
                         autoCheckUpdate = settingsState.autoCheckUpdate,
                         useMirrorDownload = settingsState.useMirrorDownload,
                         mirrorCdk = settingsState.mirrorCdk,
@@ -309,6 +311,7 @@ class MainViewModel : ViewModel() {
     /** Called once the microphone permission is available at startup. */
     fun onStartupPermissionsGranted() = audioStreamViewModel.onStartupPermissionsGranted()
     fun setKeepScreenOn(enabled: Boolean) = settingsViewModel.setKeepScreenOn(enabled)
+    fun setFloatingMuteButton(enabled: Boolean) = settingsViewModel.setFloatingMuteButton(enabled)
     fun setVisualizerStyle(style: VisualizerStyle) = settingsViewModel.setVisualizerStyle(style)
     fun setAutoCheckUpdate(enabled: Boolean) = settingsViewModel.setAutoCheckUpdate(enabled)
     fun setUseMirrorDownload(enabled: Boolean) = settingsViewModel.setUseMirrorDownload(enabled)

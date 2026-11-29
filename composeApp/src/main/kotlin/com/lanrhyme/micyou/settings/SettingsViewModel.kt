@@ -32,6 +32,7 @@ import com.lanrhyme.micyou.settings.SettingsViewModel
 import com.lanrhyme.micyou.theme.ThemeMode
 import com.lanrhyme.micyou.ui.background.BackgroundImagePicker
 import com.lanrhyme.micyou.ui.background.BackgroundSettings
+import com.lanrhyme.micyou.ui.overlay.FloatingMuteOverlay
 import com.lanrhyme.micyou.util.AppLanguage
 import com.lanrhyme.micyou.util.Logger
 import com.lanrhyme.micyou.viewmodel.VisualizerStyle
@@ -49,6 +50,7 @@ data class SettingsUiState(
     val reconnectIntervalSeconds: Int = 5,
     val reconnectPeriodicMinutes: Int = 5,
     val keepScreenOn: Boolean = false,
+    val floatingMuteButton: Boolean = false,
     val autoCheckUpdate: Boolean = true,
     val useMirrorDownload: Boolean = false,
     val mirrorCdk: String = "",
@@ -89,6 +91,7 @@ class SettingsViewModel : ViewModel() {
     val savedReconnectIntervalSeconds = settings.getInt("reconnect_interval_seconds", 5)
     val savedReconnectPeriodicMinutes = settings.getInt("reconnect_periodic_minutes", 5)
     val savedKeepScreenOn = settings.getBoolean("keep_screen_on", false)
+    val savedFloatingMuteButton = settings.getBoolean("floating_mute_button", false)
     val savedVisualizerStyleName = settings.getString("visualizer_style", VisualizerStyle.VolumeRing.name)
     val savedVisualizerStyle = try {
             VisualizerStyle.valueOf(savedVisualizerStyleName)
@@ -124,6 +127,7 @@ class SettingsViewModel : ViewModel() {
                 reconnectIntervalSeconds = savedReconnectIntervalSeconds,
                 reconnectPeriodicMinutes = savedReconnectPeriodicMinutes,
                 keepScreenOn = savedKeepScreenOn,
+                floatingMuteButton = savedFloatingMuteButton,
                 visualizerStyle = savedVisualizerStyle,
                 backgroundSettings = BackgroundSettings(
                     imagePath = savedBackgroundImagePath,
@@ -207,6 +211,13 @@ class SettingsViewModel : ViewModel() {
     fun setKeepScreenOn(enabled: Boolean) {
         _uiState.update { it.copy(keepScreenOn = enabled) }
         settings.putBoolean("keep_screen_on", enabled)
+    }
+
+    fun setFloatingMuteButton(enabled: Boolean) {
+        Logger.i("SettingsViewModel", "Floating mute button -> $enabled")
+        _uiState.update { it.copy(floatingMuteButton = enabled) }
+        settings.putBoolean("floating_mute_button", enabled)
+        FloatingMuteOverlay.sync()
     }
 
     fun setVisualizerStyle(style: VisualizerStyle) {

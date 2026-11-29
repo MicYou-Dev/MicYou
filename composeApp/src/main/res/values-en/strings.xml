@@ -196,6 +196,12 @@
     <string name="ipAllInterfacesDesc">Listen on all interfaces</string>
     <string name="isLatestVersion">Already the latest version</string>
     <string name="keepScreenOnDesc">Prevent the screen from turning off while using the app</string>
+    <string name="floatingMuteLabel">Floating mute button</string>
+    <string name="floatingMuteDesc">Shows a draggable mute button at the screen edge while streaming. Requires the "Display over other apps" permission.</string>
+    <string name="floatingMutePermissionRequest">Allow MicYou to display over other apps, then turn this switch on again</string>
+    <string name="floatingMutePermissionDenied">Overlay permission was not granted, so the floating mute button stays off</string>
+    <string name="floatingMuteEnabled">Floating mute button enabled. It appears when you leave the app.</string>
+    <string name="floatingMuteContentDescription">Mute</string>
     <string name="keepScreenOnLabel">Keep Screen On</string>
     <string name="languageLabel">Language</string>
     

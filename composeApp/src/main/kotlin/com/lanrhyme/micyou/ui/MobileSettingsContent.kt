@@ -79,6 +79,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -106,6 +109,7 @@ import com.lanrhyme.micyou.theme.PresetColors
 import com.lanrhyme.micyou.theme.ThemeMode
 import com.lanrhyme.micyou.ui.dialog.ContributorsDialog
 import com.lanrhyme.micyou.ui.dialog.SponsorsDialog
+import com.lanrhyme.micyou.ui.overlay.FloatingMuteOverlay
 import com.lanrhyme.micyou.util.AppLanguage
 import com.lanrhyme.micyou.util.getAppVersion
 import com.lanrhyme.micyou.util.getString
@@ -274,6 +278,21 @@ private fun LazyListScope.generalSettingsItems(
     enableHaze: Boolean,
     hazeState: HazeState? ) {
     item {
+        val context = LocalContext.current
+        // Overlay permission cannot be granted from a runtime dialog: the user
+        // has to flip the system switch, so the activity result only tells us
+        // whether it is on when they come back.
+        val overlayPermissionLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.StartActivityForResult()
+        ) {
+            if (FloatingMuteOverlay.canDrawOverlays(context)) {
+                viewModel.setFloatingMuteButton(true)
+                viewModel.showSnackbar(getString(R.string.floatingMuteEnabled))
+            } else {
+                viewModel.showSnackbar(getString(R.string.floatingMutePermissionDenied))
+            }
+        }
+
         val items = mutableListOf<@Composable (isFirst: Boolean, isLast: Boolean) -> Unit>()
 
         items.add { isFirst, isLast ->
@@ -390,6 +409,37 @@ private fun LazyListScope.generalSettingsItems(
                 supporting = stringResource(R.string.keepScreenOnDesc),
                 checked = state.keepScreenOn,
                 onCheckedChange = { viewModel.setKeepScreenOn(it) },
+                isFirst = isFirst,
+                isLast = isLast,
+                containerColor = containerColor,
+                hazeState = hazeState,
+                enableHaze = enableHaze
+            )
+        }
+
+        items.add { isFirst, isLast ->
+            ExpressiveSettingsSwitchItem(
+                headline = stringResource(R.string.floatingMuteLabel),
+                supporting = stringResource(R.string.floatingMuteDesc),
+                checked = state.floatingMuteButton,
+                onCheckedChange = { enabled ->
+                    when {
+                        !enabled -> viewModel.setFloatingMuteButton(false)
+                        FloatingMuteOverlay.canDrawOverlays(context) -> {
+                            viewModel.setFloatingMuteButton(true)
+                            viewModel.showSnackbar(getString(R.string.floatingMuteEnabled))
+                        }
+                        else -> {
+                            viewModel.showSnackbar(getString(R.string.floatingMutePermissionRequest))
+                            // Must go through the launcher, not startActivity:
+                            // only the launcher's registry delivers the result
+                            // when the user comes back from the system page.
+                            FloatingMuteOverlay.overlayPermissionIntent(context)?.let {
+                                overlayPermissionLauncher.launch(it)
+                            }
+                        }
+                    }
+                },
                 isFirst = isFirst,
                 isLast = isLast,
                 containerColor = containerColor,

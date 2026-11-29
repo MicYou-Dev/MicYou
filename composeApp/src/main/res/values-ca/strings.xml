@@ -161,6 +161,12 @@
     <string name="ipAllInterfacesDesc">监听所有网络接口喵~</string>
     <string name="isLatestVersion">已是最新版本喵~ ✓</string>
     <string name="keepScreenOnDesc">使用应用时防止屏幕自动熄灭喵~</string>
+    <string name="floatingMuteLabel">静音悬浮按钮喵~</string>
+    <string name="floatingMuteDesc">串流时在屏幕边缘显示可拖动的静音按钮喵，需要「显示在其他应用上层」权限喵~</string>
+    <string name="floatingMutePermissionRequest">请在系统设置中允许 MicYou 显示在其他应用上层喵，然后重新打开此开关喵~</string>
+    <string name="floatingMutePermissionDenied">没有拿到悬浮窗权限喵，静音悬浮按钮没有开启喵~</string>
+    <string name="floatingMuteEnabled">静音悬浮按钮开好啦喵~ 离开应用就会显示喵~</string>
+    <string name="floatingMuteContentDescription">静音喵~</string>
     <string name="keepScreenOnLabel">保持屏幕常亮喵~</string>
     <string name="languageLabel">语言喵~</string>
     
