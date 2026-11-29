@@ -26,6 +26,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RectF
+import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -84,6 +85,9 @@ object FloatingMuteOverlay {
     /** How long a tapped sliver stays out before it retracts again. */
     private const val PEEK_HOLD_MS = 5000L
 
+    /** Let the configuration settle before re-reading display metrics. */
+    private const val DISPLAY_CHANGE_SETTLE_MS = 120L
+
     private val mainHandler = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -105,6 +109,13 @@ object FloatingMuteOverlay {
 
     /** True after a tap pulled the sliver out; the next tap may mute. */
     private var peekHold = false
+
+    private var displayManager: DisplayManager? = null
+    private var displayListener: DisplayManager.DisplayListener? = null
+    private var lastWidthPx = 0
+    private var lastHeightPx = 0
+
+    private val remapRunnable = Runnable { remapForDisplayChange() }
 
     fun isEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -255,8 +266,11 @@ object FloatingMuteOverlay {
         }
         tucked = false
         peekHold = false
+        lastWidthPx = metrics.widthPixels
+        lastHeightPx = metrics.heightPixels
         Logger.i("FloatingMuteOverlay", "Overlay shown at x=$x y=$y")
         observeSession()
+        registerDisplayListener(context)
         // Let the user notice the button before it retracts into the edge.
         scheduleTuck(SHOW_TUCK_DELAY_MS)
     }
@@ -297,6 +311,90 @@ object FloatingMuteOverlay {
                 }
             }
         }
+    }
+
+    private fun registerDisplayListener(context: Context) {
+        unregisterDisplayListener()
+        val dm = context.getSystemService(DisplayManager::class.java) ?: return
+        val listener = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) = Unit
+            override fun onDisplayRemoved(displayId: Int) = Unit
+            override fun onDisplayChanged(displayId: Int) {
+                mainHandler.removeCallbacks(remapRunnable)
+                mainHandler.postDelayed(remapRunnable, DISPLAY_CHANGE_SETTLE_MS)
+            }
+        }
+        dm.registerDisplayListener(listener, mainHandler)
+        displayManager = dm
+        displayListener = listener
+        Logger.d("FloatingMuteOverlay", "Display listener registered")
+    }
+
+    private fun unregisterDisplayListener() {
+        displayListener?.let { listener ->
+            try {
+                displayManager?.unregisterDisplayListener(listener)
+            } catch (_: Exception) {
+                // The display service may already be gone while shutting down.
+            }
+        }
+        displayListener = null
+        displayManager = null
+    }
+
+    /**
+     * Re-maps the saved position after a rotation or a display-size change so
+     * the button can never end up outside the new screen bounds.
+     */
+    private fun remapForDisplayChange() {
+        val view = anchorView ?: return
+        val params = layoutParams ?: return
+        val metrics = view.context.resources.displayMetrics
+        val newWidth = metrics.widthPixels
+        val newHeight = metrics.heightPixels
+        if (newWidth == lastWidthPx && newHeight == lastHeightPx) return
+        val oldWidth = lastWidthPx.takeIf { it > 0 } ?: newWidth
+        val oldHeight = lastHeightPx.takeIf { it > 0 } ?: newHeight
+        val size = view.width.takeIf { it > 0 } ?: dp(view.context, BUTTON_SIZE_DP)
+        val margin = dp(view.context, EDGE_MARGIN_DP)
+        val sliver = dp(view.context, COLLAPSED_SLIVER_DP)
+        val maxX = (newWidth - size).coerceAtLeast(0)
+        val maxY = (newHeight - size).coerceAtLeast(0)
+
+        cancelSlide()
+        if (dockSide != 0) {
+            expandedX = if (dockSide < 0) {
+                margin
+            } else {
+                (newWidth - size - margin).coerceAtLeast(0)
+            }
+            params.x = if (tucked) {
+                if (dockSide < 0) -(size - sliver) else (newWidth - sliver).coerceAtLeast(0)
+            } else {
+                expandedX
+            }
+        } else {
+            expandedX = ((params.x.toFloat() / oldWidth) * newWidth)
+                .roundToInt()
+                .coerceIn(0, maxX)
+            params.x = expandedX
+        }
+        params.y = ((params.y.toFloat() / oldHeight) * newHeight)
+            .roundToInt()
+            .coerceIn(0, maxY)
+
+        try {
+            windowManager?.updateViewLayout(view, params)
+        } catch (e: Exception) {
+            Logger.w("FloatingMuteOverlay", "Failed to remap overlay: ${e.message}")
+        }
+        lastWidthPx = newWidth
+        lastHeightPx = newHeight
+        persistPosition()
+        Logger.i(
+            "FloatingMuteOverlay",
+            "Display changed: ${oldWidth}x${oldHeight} -> ${newWidth}x${newHeight}, x=${params.x} y=${params.y}"
+        )
     }
 
     private fun moveBy(dx: Float, dy: Float) {
@@ -464,6 +562,8 @@ object FloatingMuteOverlay {
     private fun hide() {
         cancelScheduledTuck()
         cancelSlide()
+        unregisterDisplayListener()
+        mainHandler.removeCallbacks(remapRunnable)
         stateJob?.cancel()
         stateJob = null
         val view = anchorView ?: return
