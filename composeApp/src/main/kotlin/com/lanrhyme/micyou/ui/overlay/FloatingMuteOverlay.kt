@@ -15,6 +15,7 @@
 
 package com.lanrhyme.micyou.ui.overlay
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -68,6 +69,15 @@ object FloatingMuteOverlay {
     private const val BUTTON_SIZE_DP = 56
     private const val EDGE_MARGIN_DP = 8
 
+    /** Width of the sliver that stays on screen while the button is tucked in. */
+    private const val COLLAPSED_SLIVER_DP = 16
+
+    /** Time the button spends sliding into or out of the screen edge. */
+    private const val SLIDE_DURATION_MS = 220L
+
+    /** How long the button stays fully visible after it first appears. */
+    private const val SHOW_TUCK_DELAY_MS = 1500L
+
     private val mainHandler = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -77,6 +87,15 @@ object FloatingMuteOverlay {
     private var layoutParams: WindowManager.LayoutParams? = null
     private var windowManager: WindowManager? = null
     private var stateJob: Job? = null
+
+    /** Logical (fully visible) x position, persisted across sessions. */
+    private var expandedX = 0
+
+    /** -1 when docked to the left edge, 1 to the right edge, 0 when free. */
+    private var dockSide = 0
+    private var tucked = false
+    private var slideAnimator: ValueAnimator? = null
+    private var tuckRunnable: Runnable? = null
 
     fun isEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -164,7 +183,10 @@ object FloatingMuteOverlay {
             overlayWindowType(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                // Allows the window to sit partly outside the display when it
+                // retracts into the edge.
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
@@ -187,6 +209,11 @@ object FloatingMuteOverlay {
             }
             onDrag = { dx, dy -> moveBy(dx, dy) }
             onDragFinished = { snapToEdgeAndPersist() }
+            onPressStarted = {
+                cancelScheduledTuck()
+                cancelSlide()
+            }
+            onSettleAtEdge = { delayMs -> scheduleTuck(delayMs) }
         }
 
         try {
@@ -199,8 +226,17 @@ object FloatingMuteOverlay {
         windowManager = wm
         layoutParams = params
         anchorView = view
+        expandedX = x
+        dockSide = when {
+            x <= margin -> -1
+            x >= maxX -> 1
+            else -> 0
+        }
+        tucked = false
         Logger.i("FloatingMuteOverlay", "Overlay shown at x=$x y=$y")
         observeSession()
+        // Let the user notice the button before it retracts into the edge.
+        scheduleTuck(SHOW_TUCK_DELAY_MS)
     }
 
     @Suppress("DEPRECATION")
@@ -244,10 +280,18 @@ object FloatingMuteOverlay {
     private fun moveBy(dx: Float, dy: Float) {
         val view = anchorView ?: return
         val params = layoutParams ?: return
+        cancelSlide()
         val metrics = view.context.resources.displayMetrics
         val size = view.width.takeIf { it > 0 } ?: dp(view.context, BUTTON_SIZE_DP)
-        params.x = (params.x + dx.roundToInt()).coerceIn(0, (metrics.widthPixels - size).coerceAtLeast(0))
+        val sliver = dp(view.context, COLLAPSED_SLIVER_DP)
+        // While dragging the window may stay partly off screen, so it can be
+        // pulled out of its resting spot at the edge.
+        params.x = (params.x + dx.roundToInt())
+            .coerceIn(-(size - sliver), (metrics.widthPixels - sliver).coerceAtLeast(0))
         params.y = (params.y + dy.roundToInt()).coerceIn(0, (metrics.heightPixels - size).coerceAtLeast(0))
+        expandedX = params.x
+        dockSide = 0
+        tucked = false
         try {
             windowManager?.updateViewLayout(view, params)
         } catch (e: Exception) {
@@ -261,11 +305,14 @@ object FloatingMuteOverlay {
         val metrics = view.context.resources.displayMetrics
         val size = view.width.takeIf { it > 0 } ?: dp(view.context, BUTTON_SIZE_DP)
         val margin = dp(view.context, EDGE_MARGIN_DP)
-        params.x = if (params.x + size / 2 < metrics.widthPixels / 2) {
+        dockSide = if (params.x + size / 2 < metrics.widthPixels / 2) -1 else 1
+        expandedX = if (dockSide < 0) {
             margin
         } else {
             (metrics.widthPixels - size - margin).coerceAtLeast(margin)
         }
+        params.x = expandedX
+        tucked = false
         try {
             windowManager?.updateViewLayout(view, params)
         } catch (e: Exception) {
@@ -274,16 +321,89 @@ object FloatingMuteOverlay {
         persistPosition()
     }
 
+    /**
+     * Slides the button out of the screen until only [COLLAPSED_SLIVER_DP]
+     * remains visible, like a handle at the edge. A tap or a drag brings it
+     * back out.
+     */
+    private fun tuckIn() {
+        val view = anchorView ?: return
+        val params = layoutParams ?: return
+        if (dockSide == 0) return
+        if (view.isTouching) {
+            scheduleTuck(400L)
+            return
+        }
+        val metrics = view.context.resources.displayMetrics
+        val size = view.width.takeIf { it > 0 } ?: dp(view.context, BUTTON_SIZE_DP)
+        val sliver = dp(view.context, COLLAPSED_SLIVER_DP)
+        val targetX = if (dockSide < 0) {
+            -(size - sliver)
+        } else {
+            (metrics.widthPixels - sliver).coerceAtLeast(0)
+        }
+        tucked = true
+        Logger.d("FloatingMuteOverlay", "tuck: side=$dockSide x=${params.x} -> $targetX")
+        slideTo(view, params, targetX)
+    }
+
+    private fun slideTo(view: View, params: WindowManager.LayoutParams, targetX: Int) {
+        cancelSlide()
+        if (params.x == targetX) return
+        val animator = ValueAnimator.ofInt(params.x, targetX).apply {
+            duration = SLIDE_DURATION_MS
+            addUpdateListener { animation ->
+                params.x = animation.animatedValue as Int
+                try {
+                    windowManager?.updateViewLayout(view, params)
+                } catch (e: Exception) {
+                    Logger.w("FloatingMuteOverlay", "Failed to slide overlay: ${e.message}")
+                }
+            }
+        }
+        animator.addListener(object : android.animation.AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: android.animation.Animator) {
+                if (slideAnimator === animation) slideAnimator = null
+                if (tucked) params.x = targetX
+            }
+        })
+        slideAnimator = animator
+        animator.start()
+    }
+
+    private fun cancelSlide() {
+        slideAnimator?.cancel()
+        slideAnimator = null
+    }
+
+    private fun scheduleTuck(delayMs: Long) {
+        cancelScheduledTuck()
+        if (dockSide == 0) return
+        val runnable = Runnable {
+            tuckRunnable = null
+            tuckIn()
+        }
+        tuckRunnable = runnable
+        mainHandler.postDelayed(runnable, delayMs.coerceAtLeast(0L))
+    }
+
+    private fun cancelScheduledTuck() {
+        tuckRunnable?.let { mainHandler.removeCallbacks(it) }
+        tuckRunnable = null
+    }
+
     private fun persistPosition() {
         val params = layoutParams ?: return
         val context = anchorView?.context ?: windowManager?.let { ContextHelper.getContext() } ?: return
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-            .putInt(KEY_X, params.x)
+            .putInt(KEY_X, expandedX)
             .putInt(KEY_Y, params.y)
             .apply()
     }
 
     private fun hide() {
+        cancelScheduledTuck()
+        cancelSlide()
         stateJob?.cancel()
         stateJob = null
         val view = anchorView ?: return
@@ -297,6 +417,8 @@ object FloatingMuteOverlay {
         anchorView = null
         layoutParams = null
         windowManager = null
+        dockSide = 0
+        tucked = false
     }
 
     private fun dp(context: Context, value: Int): Int =
@@ -324,6 +446,13 @@ internal class FloatingMuteView(context: Context) : View(context) {
     var onToggle: (() -> Unit)? = null
     var onDrag: ((dx: Float, dy: Float) -> Unit)? = null
     var onDragFinished: (() -> Unit)? = null
+    var onPressStarted: (() -> Unit)? = null
+
+    /** Called when the finger leaves, so the overlay can retract to the edge. */
+    var onSettleAtEdge: ((delayMs: Long) -> Unit)? = null
+
+    val isTouching: Boolean
+        get() = isPressed || dragging
 
     private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -391,6 +520,7 @@ internal class FloatingMuteView(context: Context) : View(context) {
         } else {
             postDelayed(settleRunnable, delayMs)
         }
+        onSettleAtEdge?.invoke(delayMs)
     }
 
     private fun applyRestAlpha() {
@@ -409,6 +539,7 @@ internal class FloatingMuteView(context: Context) : View(context) {
                 lastRawY = event.rawY
                 dragging = false
                 isPressed = true
+                onPressStarted?.invoke()
                 undim()
                 invalidate()
                 return true
