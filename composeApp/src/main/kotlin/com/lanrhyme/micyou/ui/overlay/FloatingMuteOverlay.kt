@@ -72,11 +72,17 @@ object FloatingMuteOverlay {
     /** Width of the sliver that stays on screen while the button is tucked in. */
     private const val COLLAPSED_SLIVER_DP = 16
 
+    /** How close to the left/right edge a drop must be to dock and retract. */
+    private const val EDGE_DOCK_THRESHOLD_DP = 16
+
     /** Time the button spends sliding into or out of the screen edge. */
     private const val SLIDE_DURATION_MS = 220L
 
     /** How long the button stays fully visible after it first appears. */
     private const val SHOW_TUCK_DELAY_MS = 1500L
+
+    /** How long a tapped sliver stays out before it retracts again. */
+    private const val PEEK_HOLD_MS = 5000L
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -96,6 +102,9 @@ object FloatingMuteOverlay {
     private var tucked = false
     private var slideAnimator: ValueAnimator? = null
     private var tuckRunnable: Runnable? = null
+
+    /** True after a tap pulled the sliver out; the next tap may mute. */
+    private var peekHold = false
 
     fun isEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -198,22 +207,33 @@ object FloatingMuteOverlay {
             isMuted = AudioEngine.currentMuted()
             contentDescription = context.getString(R.string.floatingMuteContentDescription)
             onToggle = {
-                val muted = AudioEngine.toggleMuteFromExternal()
-                Logger.i("FloatingMuteOverlay", "Overlay toggle -> muted=$muted")
-                if (muted == null) {
-                    // No active session: the button has nothing to mute any more.
-                    hide()
+                if (tucked) {
+                    // First tap on the sliver only pulls the button out; a
+                    // second tap is needed before it can mute.
+                    peekHold = true
+                    expandFromEdge()
                 } else {
-                    anchorView?.isMuted = muted
+                    val muted = AudioEngine.toggleMuteFromExternal()
+                    Logger.i("FloatingMuteOverlay", "Overlay toggle -> muted=$muted")
+                    if (muted == null) {
+                        // No active session: the button has nothing to mute any more.
+                        hide()
+                    } else {
+                        anchorView?.isMuted = muted
+                    }
                 }
             }
             onDrag = { dx, dy -> moveBy(dx, dy) }
-            onDragFinished = { snapToEdgeAndPersist() }
+            onDragFinished = { settleAfterDrag() }
             onPressStarted = {
                 cancelScheduledTuck()
                 cancelSlide()
             }
-            onSettleAtEdge = { delayMs -> scheduleTuck(delayMs) }
+            onSettleAtEdge = { delayMs ->
+                val hold = if (peekHold) PEEK_HOLD_MS else delayMs
+                peekHold = false
+                scheduleTuck(hold)
+            }
         }
 
         try {
@@ -227,12 +247,14 @@ object FloatingMuteOverlay {
         layoutParams = params
         anchorView = view
         expandedX = x
+        val dockThreshold = dp(context, EDGE_DOCK_THRESHOLD_DP)
         dockSide = when {
-            x <= margin -> -1
-            x >= maxX -> 1
+            x <= dockThreshold -> -1
+            x >= (metrics.widthPixels - size - dockThreshold).coerceAtLeast(dockThreshold) -> 1
             else -> 0
         }
         tucked = false
+        peekHold = false
         Logger.i("FloatingMuteOverlay", "Overlay shown at x=$x y=$y")
         observeSession()
         // Let the user notice the button before it retracts into the edge.
@@ -299,13 +321,40 @@ object FloatingMuteOverlay {
         }
     }
 
-    private fun snapToEdgeAndPersist() {
+    /**
+     * After a drag: keep the button wherever it was dropped unless it is close
+     * to the left or right edge. Only edge drops dock and, later, retract.
+     */
+    private fun settleAfterDrag() {
         val view = anchorView ?: return
         val params = layoutParams ?: return
         val metrics = view.context.resources.displayMetrics
         val size = view.width.takeIf { it > 0 } ?: dp(view.context, BUTTON_SIZE_DP)
         val margin = dp(view.context, EDGE_MARGIN_DP)
-        dockSide = if (params.x + size / 2 < metrics.widthPixels / 2) -1 else 1
+        val threshold = dp(view.context, EDGE_DOCK_THRESHOLD_DP)
+        val maxX = (metrics.widthPixels - size).coerceAtLeast(0)
+        val dockThresholdRight = (maxX - threshold).coerceAtLeast(threshold)
+        dockSide = when {
+            params.x <= threshold -> -1
+            params.x >= dockThresholdRight -> 1
+            else -> 0
+        }
+
+        if (dockSide == 0) {
+            // Free position: stay exactly where the finger left it.
+            params.x = params.x.coerceIn(0, maxX)
+            expandedX = params.x
+            tucked = false
+            try {
+                windowManager?.updateViewLayout(view, params)
+            } catch (e: Exception) {
+                Logger.w("FloatingMuteOverlay", "Failed to settle overlay: ${e.message}")
+            }
+            Logger.d("FloatingMuteOverlay", "Drag released free at x=${params.x}")
+            persistPosition()
+            return
+        }
+
         expandedX = if (dockSide < 0) {
             margin
         } else {
@@ -319,6 +368,17 @@ object FloatingMuteOverlay {
             Logger.w("FloatingMuteOverlay", "Failed to snap overlay: ${e.message}")
         }
         persistPosition()
+    }
+
+    /** Pulls a tucked button back on screen without changing the mute state. */
+    private fun expandFromEdge() {
+        val view = anchorView ?: return
+        val params = layoutParams ?: return
+        cancelScheduledTuck()
+        if (!tucked) return
+        tucked = false
+        Logger.i("FloatingMuteOverlay", "Peek out from edge")
+        slideTo(view, params, expandedX)
     }
 
     /**
@@ -419,6 +479,7 @@ object FloatingMuteOverlay {
         windowManager = null
         dockSide = 0
         tucked = false
+        peekHold = false
     }
 
     private fun dp(context: Context, value: Int): Int =
