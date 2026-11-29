@@ -351,7 +351,7 @@ class AudioEngine constructor() {
 
         fun observeStreamState(): Flow<StreamState>? = getActiveEngine()?.streamState
 
-        fun toggleMuteFromExternal(): Boolean? = getActiveEngine()?.toggleMuteExternally()
+        fun toggleMuteFromExternal(): Boolean? = getActiveEngine()?.toggleMute()
     }
     private val _state = MutableStateFlow(StreamState.Idle)
     val streamState: Flow<StreamState> = _state
@@ -367,6 +367,14 @@ class AudioEngine constructor() {
 
     private val _isMuted = MutableStateFlow(false)
     val isMuted: Flow<Boolean> = _isMuted
+
+    /**
+     * Serializes mute reads, writes and control-channel sends. Both the in-app
+     * mute button (main thread) and the floating overlay reach this state, so a
+     * plain "read, flip, write then send later" path could overwrite a newer
+     * toggle with a stale one.
+     */
+    private val muteLock = Any()
 
     // 跨设备插件消息（MessageWrapper 字段 7）：reader 循环收到的桌面端插件
     // 消息在此广播；SoundPad 等控制器自行按 source 过滤。DROP_OLDEST 保证
@@ -816,7 +824,9 @@ class AudioEngine constructor() {
                                             try {
                                                 val wrapper = proto.decodeFromByteArray(MessageWrapper.serializer(), packetBytes)
                                                 if (wrapper.mute != null) {
-                                                    _isMuted.value = wrapper.mute.isMuted
+                                                    synchronized(muteLock) {
+                                                        _isMuted.value = wrapper.mute.isMuted
+                                                    }
                                                     Logger.i("AudioEngine", "Received Mute Command: ${wrapper.mute.isMuted}")
                                                 }
 
@@ -1526,33 +1536,45 @@ class AudioEngine constructor() {
         }
     }
 
-    suspend fun setMute(muted: Boolean) {
-        _isMuted.value = muted
-        if (_state.value == StreamState.Streaming || _state.value == StreamState.Connecting) {
-             try {
-                 sendChannel?.send(MessageWrapper(mute = MuteMessage(muted)))
-             } catch (e: Exception) {
-                 Logger.e("AudioEngine", "Failed to send mute message: ${e.message}")
-             }
+    /** Sets the mute state and tells the desktop, in one serialized step. */
+    fun setMute(muted: Boolean) {
+        synchronized(muteLock) {
+            _isMuted.value = muted
+            sendMuteMessageLocked(muted)
         }
     }
 
     fun currentMuteState(): Boolean = _isMuted.value
 
     /**
-     * Flips the mute flag from a surface outside the ViewModel and returns the
-     * new state immediately, so the caller can redraw without waiting for the
-     * flow round trip. The desktop is told through the control channel.
+     * Flips the mute flag and returns the new state immediately, so the caller
+     * can redraw without waiting for the flow round trip. The flip, write and
+     * control-channel send all happen under [muteLock], which keeps rapid taps
+     * and the in-app button in sync instead of letting an older coroutine
+     * overwrite a newer state.
      */
-    fun toggleMuteExternally(): Boolean {
-        val muted = !_isMuted.value
-        // Apply immediately so two quick taps on the overlay cannot both read
-        // the same previous state; setMute below repeats the same value while
-        // it tells the desktop.
-        _isMuted.value = muted
-        Logger.i("AudioEngine", "Mute toggled externally: $muted")
-        lifecycleScope.launch { setMute(muted) }
+    fun toggleMute(): Boolean {
+        val muted = synchronized(muteLock) {
+            val next = !_isMuted.value
+            _isMuted.value = next
+            sendMuteMessageLocked(next)
+            next
+        }
+        Logger.i("AudioEngine", "Mute toggled: $muted")
         return muted
+    }
+
+    /**
+     * Must be called while holding [muteLock]. Uses trySend so the caller never
+     * suspends and can never fall behind a newer toggle.
+     */
+    private fun sendMuteMessageLocked(muted: Boolean) {
+        if (_state.value != StreamState.Streaming && _state.value != StreamState.Connecting) return
+        val channel = sendChannel ?: return
+        val result = channel.trySend(MessageWrapper(mute = MuteMessage(muted)))
+        if (result.isFailure) {
+            Logger.w("AudioEngine", "Failed to send mute message: ${result.exceptionOrNull()?.message}")
+        }
     }
 
     fun setAudioSource(sourceName: String) {

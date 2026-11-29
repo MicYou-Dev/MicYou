@@ -211,10 +211,10 @@ class AudioStreamViewModel : ViewModel() {
     }
 
     fun toggleMute() {
-        val newMuteState = !_uiState.value.isMuted
-        auxiliaryScope.launch {
-            _audioEngine.setMute(newMuteState)
-        }
+        // Flip on the engine, the single source of truth, so the floating
+        // overlay and the in-app button cannot overwrite each other with a
+        // stale snapshot of the UI state.
+        _audioEngine.toggleMute()
     }
 
     fun startStream() {
