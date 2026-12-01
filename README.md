@@ -14,7 +14,6 @@
   <a href="https://aur.archlinux.org/packages/micyou-bin"><img alt="AUR Version" src="https://img.shields.io/aur/version/micyou-bin?logo=archlinux&label=micyou-bin"></a>
   <a href="https://qm.qq.com/q/V16hPpWPKO"><img alt="QQ" src="https://img.shields.io/badge/QQ-995452107-12B7F5?style=flat&logo=qq&logoColor=white"></a>
   <a href="https://t.me/MicYouChannel"><img alt="TG" src="https://img.shields.io/badge/Telegram-@MicYouChannel-2CA5E0?style=flat&logo=telegram&logoColor=white"></a>
-[![Powered by DartNode](https://dartnode.com/branding/DN-Open-Source-sm.png)](https://dartnode.com "Powered by DartNode - Free VPS for Open Source")
 
   <h6>Support Me</h6>
 
@@ -113,5 +112,3 @@ Special thanks to all the [contributors](https://github.com/MicYou-Dev/MicYou/gr
 ## License
 
 This project is licensed under the [GNU General Public License v3.0 with MicYou Plugin Exception](./LICENSE)
-
-<!-- Verified on DartNode: DNOS-9793366F -->
