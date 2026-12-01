@@ -114,4 +114,3 @@ Special thanks to all the [contributors](https://github.com/MicYou-Dev/MicYou/gr
 This project is licensed under the [GNU General Public License v3.0 with MicYou Plugin Exception](./LICENSE)
 
 <!-- Verified on DartNode: DNOS-9793366F -->
-
