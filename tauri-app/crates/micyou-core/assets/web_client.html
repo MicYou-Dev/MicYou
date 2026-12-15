@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -757,7 +757,7 @@
 
         function micYouApp() {
             return {
-                lang: 'zh',
+                lang: 'en',
                 streamState: 'idle',
                 isMuted: false,
                 showHelp: false,
@@ -776,14 +776,51 @@
                 connectionAttempt: 0,
 
                 init() {
+                    let initialLanguage = null;
+                    // A QR URL can request a supported language without changing browser preferences.
                     try {
-                        const savedLang = localStorage.getItem('micyou-web-language');
-                        if (savedLang === 'en' || savedLang === 'zh') {
-                            this.lang = savedLang;
+                        const urlLanguage = new URLSearchParams(window.location.search).get('lang');
+                        if (urlLanguage === 'en' || urlLanguage === 'zh') {
+                            initialLanguage = urlLanguage;
                         }
                     } catch {
-                        // Storage can be unavailable in restricted browser contexts.
+                        // A malformed or unavailable URL must not break the client.
                     }
+
+                    if (!initialLanguage) {
+                        try {
+                            const savedLang = localStorage.getItem('micyou-web-language');
+                            if (savedLang === 'en' || savedLang === 'zh') {
+                                initialLanguage = savedLang;
+                            }
+                        } catch {
+                            // Storage can be unavailable in restricted browser contexts.
+                        }
+                    }
+
+                    if (!initialLanguage) {
+                        const browserLanguages = Array.isArray(navigator.languages) && navigator.languages.length
+                            ? navigator.languages
+                            : [];
+                        for (const browserLanguage of browserLanguages) {
+                            if (typeof browserLanguage !== 'string') continue;
+                            const primaryLanguage = browserLanguage.trim().split(/[-_]/, 1)[0].toLowerCase();
+                            if (primaryLanguage === 'en' || primaryLanguage === 'zh') {
+                                initialLanguage = primaryLanguage;
+                                break;
+                            }
+                        }
+
+                        if (!initialLanguage && typeof navigator.language === 'string') {
+                            const fallbackLanguage = navigator.language.trim().split(/[-_]/, 1)[0].toLowerCase();
+                            if (fallbackLanguage === 'en' || fallbackLanguage === 'zh') {
+                                initialLanguage = fallbackLanguage;
+                            }
+                        }
+                    }
+
+                    this.lang = initialLanguage || 'en';
+                    document.documentElement.lang = this.lang;
                 },
 
                 get statusIconSvg() {
@@ -856,6 +893,7 @@
                 setLang(l) {
                     if (l !== 'en' && l !== 'zh') return;
                     this.lang = l;
+                    document.documentElement.lang = l;
                     try {
                         localStorage.setItem('micyou-web-language', l);
                     } catch {
