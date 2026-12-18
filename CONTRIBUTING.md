@@ -64,6 +64,13 @@ the HTML and Alpine assets. It supports UI and language checks, but provides no
 audio server or WebSocket endpoint. Browser storage is scoped to each origin,
 so preferences saved here do not affect the installed app or a different port.
 
+The phone web client chooses language in this order: a valid `?lang=en` or
+`?lang=zh` URL parameter, a previously selected language, the browser's first
+supported preferred language, a supported `navigator.language` fallback, then
+English. A URL override is not saved; language choices made in the menu are
+saved per origin. QR links may use `?lang=en` to request English without
+changing the default for other MicYou users.
+
 For automated checks (Node 24 and the pinned Bun version):
 
 ```bash
