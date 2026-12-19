@@ -87,7 +87,6 @@ import com.lanrhyme.micyou.network.PACKET_MAGIC
 import com.lanrhyme.micyou.network.UDP_CUSTOM_HEADER_SIZE
 import com.lanrhyme.micyou.network.UDP_MAX_DATAGRAM_SIZE
 import com.lanrhyme.micyou.network.UDP_PACKET_MAGIC
-import com.lanrhyme.micyou.network.UDP_PCM_PAYLOAD_SIZE
 import com.lanrhyme.micyou.service.AudioService
 import com.lanrhyme.micyou.util.ContextHelper
 import com.lanrhyme.micyou.util.getString
@@ -592,7 +591,7 @@ class AudioEngine constructor() {
                                         opusSampleRate,
                                         androidChannelConfig,
                                         androidAudioFormat,
-                                        minBufSize * 3
+                                        minBufSize * 8
                                     )
                                 } catch (e: Exception) {
                                     Logger.w("AudioEngine", "${audioSource.name} failed, falling back to MIC: ${e.message}")
@@ -601,7 +600,7 @@ class AudioEngine constructor() {
                                         opusSampleRate,
                                         androidChannelConfig,
                                         androidAudioFormat,
-                                        minBufSize * 3
+                                        minBufSize * 8
                                     )
                                 }
                             }
@@ -857,12 +856,10 @@ class AudioEngine constructor() {
                         }
 
                         channel.send(MessageWrapper(mute = MuteMessage(_isMuted.value)))
-                        // Size raw PCM so the custom header plus worst-case protobuf/FEC metadata stays <= 1472 bytes.
-                        val udpSafePayloadSize = UDP_PCM_PAYLOAD_SIZE
+                        // Blocking capture reads two minimum periods at a time; Opus framing below is independent of UDP payload size.
                         val bytesPerSample = resolvedAudioFormat.bytesPerSample
                         val frameAlignBytes = bytesPerSample * channelCount.value
-                        val alignedPayloadSize = (udpSafePayloadSize / frameAlignBytes) * frameAlignBytes
-                        val readBufSize = minOf(minBufSize, alignedPayloadSize).coerceAtLeast(frameAlignBytes)
+                        val readBufSize = (minBufSize * 2).coerceAtLeast(frameAlignBytes)
                         val buffer = ByteArray(readBufSize)
                         val floatBuffer = if (androidAudioFormat == android.media.AudioFormat.ENCODING_PCM_FLOAT) FloatArray(readBufSize / 4) else null
                         // API < 23 reads float PCM through a direct buffer; reuse one per session.
@@ -878,8 +875,8 @@ class AudioEngine constructor() {
                         val opusFrameSamples = (opusSampleRate * 20) / 1000
                         val opusEncoder = OpusEncoder(opusSampleRate, opusChannels, OpusApplication.OPUS_APPLICATION_VOIP)
                         val opusEncodedBuf = ByteArray(4000) // Concentus 要求输出缓冲区至少 4000 字节
-                        val pcmShortBuf = ShortArray((readBufSize / 2).coerceAtLeast(1) + 8)
-                        val opusPcmAccumulator = ShortArray(opusFrameSamples * opusChannels * 2)
+                        val pcmShortBuf = ShortArray(readBufSize + 8)
+                        val opusPcmAccumulator = ShortArray(opusFrameSamples * opusChannels * 2 + readBufSize)
                         var opusPendingSamples = 0
 
                         var sequenceNumber = 0
@@ -902,7 +899,7 @@ class AudioEngine constructor() {
                             // 低版本用 ByteBuffer 间接读取 float PCM 数据。
                             if (androidAudioFormat == android.media.AudioFormat.ENCODING_PCM_FLOAT && floatBuffer != null) {
                                 val readFloats = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                                    recorder.read(floatBuffer, 0, floatBuffer.size, AudioRecord.READ_NON_BLOCKING)
+                                    recorder.read(floatBuffer, 0, floatBuffer.size, AudioRecord.READ_BLOCKING)
                                 } else {
                                     // API < 23: 用 ByteBuffer 间接读取 float PCM
                                     val byteBuf = legacyFloatByteBuf!!
@@ -924,13 +921,7 @@ class AudioEngine constructor() {
                                     audioData = ByteArray(0)
                                 }
                             } else {
-                                // [API 21+ 兼容] AudioRecord.read(byte[], int, int, int) 带 READ_NON_BLOCKING 是 API 23+ 才有的，
-                                // 低版本用 3 参数的阻塞版本（无 readMode 参数）。
-                                readBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                                    recorder.read(buffer, 0, buffer.size, AudioRecord.READ_NON_BLOCKING)
-                                } else {
-                                    recorder.read(buffer, 0, buffer.size)
-                                }
+                                readBytes = recorder.read(buffer, 0, buffer.size)
                                 audioData = if (readBytes > 0) buffer.copyOfRange(0, readBytes) else ByteArray(0)
                             }
 
