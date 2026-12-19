@@ -246,6 +246,11 @@ pub fn run() {
                 }
                 tauri::RunEvent::Exit => {
                     if let Some(state) = app.try_state::<ServerState>() {
+                        if let Err(e) = tauri::async_runtime::block_on(
+                            micyou_core::server::stop_server(&state),
+                        ) {
+                            log::info!(target: "app", "exit: server was not running: {e}");
+                        }
                         service::close_output_device(&state);
                     }
                 }
