@@ -497,6 +497,7 @@ async fn handle_ws_socket(
     log::info!("Web client connected (total: {})", count);
 
     if count == 1 && !replaced {
+        crate::platform::blackhole::sync_input_with_connection(true).await;
         state
             .events
             .device_connected(crate::transport::tcp::DeviceInfo {
@@ -554,6 +555,7 @@ async fn handle_ws_socket(
         log::info!("Web client disconnected (remaining: {})", remaining);
 
         if remaining == 0 {
+            crate::platform::blackhole::sync_input_with_connection(false).await;
             state.events.device_disconnected();
         }
     } else {

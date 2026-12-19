@@ -119,13 +119,3 @@ pub async fn install_steam_audio(
 pub async fn check_blackhole() -> Result<blackhole::BlackHoleStatus, String> {
     blackhole::check_blackhole().await
 }
-
-#[tauri::command]
-pub async fn set_blackhole_as_input() -> Result<blackhole::BlackHoleResult, String> {
-    blackhole::set_blackhole_as_input().await
-}
-
-#[tauri::command]
-pub async fn restore_input_device() -> Result<blackhole::BlackHoleResult, String> {
-    blackhole::restore_input_device().await
-}

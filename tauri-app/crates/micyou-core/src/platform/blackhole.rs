@@ -339,27 +339,27 @@ pub async fn do_restore_input_device() -> Result<(), String> {
     Ok(())
 }
 
-/// Restore the original input device (Tauri command)
-pub async fn restore_input_device() -> Result<BlackHoleResult, String> {
-    let has_saved = ORIGINAL_INPUT_DEVICE
-        .lock()
-        .map(|g| g.is_some())
-        .unwrap_or(false);
-    if !has_saved {
-        return Ok(BlackHoleResult {
-            success: true,
-            message: Some("No saved input device to restore".to_string()),
-        });
-    }
-
-    match do_restore_input_device().await {
-        Ok(()) => Ok(BlackHoleResult {
-            success: true,
-            message: Some("Restored input device".to_string()),
-        }),
-        Err(e) => Ok(BlackHoleResult {
-            success: false,
-            message: Some(e),
-        }),
+/// Switch the macOS input device while a client is connected and restore it otherwise.
+#[cfg(target_os = "macos")]
+pub async fn sync_input_with_connection(connected: bool) {
+    // Serialize external SwitchAudioSource runs so a switch and a restore never overlap.
+    static SWITCH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _guard = SWITCH_LOCK.lock().await;
+    let result = if connected {
+        set_blackhole_as_input().await.and_then(|result| {
+            if result.success {
+                Ok(())
+            } else {
+                Err(result.message.unwrap_or_else(|| "unknown error".to_string()))
+            }
+        })
+    } else {
+        do_restore_input_device().await
+    };
+    if let Err(e) = result {
+        log::warn!("[BlackHole] input switch failed: {e}");
     }
 }
+
+#[cfg(not(target_os = "macos"))]
+pub async fn sync_input_with_connection(_connected: bool) {}
