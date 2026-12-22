@@ -32,6 +32,20 @@ The installer stages both packages with `pnputil /add-driver <inf> /install`
 during setup (admin mode), and the onboarding flow can install or repair them
 later through the same code path with a single UAC prompt.
 
+## Fallbacks
+
+- **Windows installer.** If either bundled INF file is missing, the installer
+  skips driver installation.
+- **In-app installation.** MicYou first looks for both INF files in its
+  bundled resources. If it cannot find them together, it checks local Steam
+  driver directories such as
+  `%CommonProgramFiles(x86)%\Steam\drivers\Windows10\x64`.
+- **Audio output.** You can install VB-CABLE separately as an alternative.
+  In automatic mode, MicYou prefers Steam Streaming Microphone, then a
+  detected virtual cable such as VB-CABLE, then the Windows default output.
+  If MicYou cannot match a manual selection, it uses the default output
+  directly. This may play audio through your speakers.
+
 ## Provenance
 
 These files are Valve Software's Steam Link audio drivers, mirrored from
