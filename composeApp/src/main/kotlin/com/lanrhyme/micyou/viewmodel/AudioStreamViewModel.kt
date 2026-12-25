@@ -70,7 +70,7 @@ data class AudioStreamUiState(
 
     val androidAudioSourceName: String = "Mic",
     val enableHardwareAec: Boolean = false,
-    val isHardwareAecAvailable: Boolean = AudioEngine.isHardwareAecAvailable()
+    val isHardwareAecAvailable: Boolean = false
 )
 
 private val AudioStreamUiState.tcpPort: Int

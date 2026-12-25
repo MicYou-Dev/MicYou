@@ -356,7 +356,7 @@ class AudioEngine constructor() {
 
         fun isHardwareAecAvailable(): Boolean = try {
             AcousticEchoCanceler.isAvailable()
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             false
         }
     }
@@ -445,7 +445,6 @@ class AudioEngine constructor() {
 
     private var noiseSuppressor: NoiseSuppressor? = null
     private var automaticGainControl: AutomaticGainControl? = null
-    private var acousticEchoCanceler: AcousticEchoCanceler? = null
 
     private var savedIp: String = ""
     private var savedPort: Int = 0
@@ -605,7 +604,7 @@ class AudioEngine constructor() {
                                 }
                                 val sourceId = effectiveAudioSource.sourceId
                                 Logger.d("AudioEngine", "Initializing AudioRecord with source ${effectiveAudioSource.name} (id=$sourceId)")
-                                try {
+                                val candidate = try {
                                     AudioRecord(
                                         sourceId,
                                         opusSampleRate,
@@ -613,8 +612,24 @@ class AudioEngine constructor() {
                                         androidAudioFormat,
                                         minBufSize * 3
                                     )
+                                } catch (e: SecurityException) {
+                                    throw e
                                 } catch (e: Exception) {
+                                    if (sourceId == MediaRecorder.AudioSource.MIC) throw e
                                     Logger.w("AudioEngine", "${effectiveAudioSource.name} failed, falling back to MIC: ${e.message}")
+                                    null
+                                }
+                                if (candidate != null && (candidate.state == AudioRecord.STATE_INITIALIZED || sourceId == MediaRecorder.AudioSource.MIC)) {
+                                    candidate
+                                } else {
+                                    if (candidate != null) {
+                                        Logger.w("AudioEngine", "${effectiveAudioSource.name} returned STATE_UNINITIALIZED, falling back to MIC")
+                                        try {
+                                            candidate.release()
+                                        } catch (e: Exception) {
+                                            Logger.w("AudioEngine", "Failed to release uninitialized AudioRecord: ${e.message}")
+                                        }
+                                    }
                                     AudioRecord(
                                         MediaRecorder.AudioSource.MIC,
                                         opusSampleRate,
@@ -662,13 +677,19 @@ class AudioEngine constructor() {
                                 Logger.d("AudioEngine", "AutomaticGainControl not available")
                             }
 
-                            if (AcousticEchoCanceler.isAvailable()) {
-                                sessionAcousticEchoCanceler = AcousticEchoCanceler.create(sessionRecorder.audioSessionId)
-                                sessionAcousticEchoCanceler?.enabled = enableAEC
-                                acousticEchoCanceler = sessionAcousticEchoCanceler
-                                Logger.d("AudioEngine", "AcousticEchoCanceler initialized, enabled=$enableAEC")
-                            } else {
-                                Logger.d("AudioEngine", "AcousticEchoCanceler not available")
+                            if (enableAEC) {
+                                if (AcousticEchoCanceler.isAvailable()) {
+                                    val aec = AcousticEchoCanceler.create(sessionRecorder.audioSessionId)
+                                    if (aec != null) {
+                                        sessionAcousticEchoCanceler = aec
+                                        val status = aec.setEnabled(true)
+                                        Logger.d("AudioEngine", "AcousticEchoCanceler initialized, setEnabledStatus=$status, enabled=${aec.enabled}")
+                                    } else {
+                                        Logger.w("AudioEngine", "AcousticEchoCanceler.create returned null")
+                                    }
+                                } else {
+                                    Logger.d("AudioEngine", "AcousticEchoCanceler not available")
+                                }
                             }
                         } catch (e: Exception) {
                              Logger.w("AudioEngine", "Failed to initialize audio effects: ${e.message}")
@@ -1127,10 +1148,18 @@ class AudioEngine constructor() {
                         }
                         try {
                             sessionNoiseSuppressor?.release()
+                        } catch (e: Exception) {
+                            Logger.w("AudioEngine", "Failed to release NoiseSuppressor: ${e.message}")
+                        }
+                        try {
                             sessionAutomaticGainControl?.release()
+                        } catch (e: Exception) {
+                            Logger.w("AudioEngine", "Failed to release AutomaticGainControl: ${e.message}")
+                        }
+                        try {
                             sessionAcousticEchoCanceler?.release()
                         } catch (e: Exception) {
-                            Logger.w("AudioEngine", "Failed to release audio effects: ${e.message}")
+                            Logger.w("AudioEngine", "Failed to release AcousticEchoCanceler: ${e.message}")
                         }
 
                         startStopMutex.withLock {
@@ -1145,7 +1174,6 @@ class AudioEngine constructor() {
                             }
                             if (noiseSuppressor === sessionNoiseSuppressor) noiseSuppressor = null
                             if (automaticGainControl === sessionAutomaticGainControl) automaticGainControl = null
-                            if (acousticEchoCanceler === sessionAcousticEchoCanceler) acousticEchoCanceler = null
                             if (job === sessionJobIdentity) job = null
                             if (lifecycleGeneration == sessionGeneration) {
                                 if (_state.value != StreamState.Error) _state.value = StreamState.Idle
@@ -1604,7 +1632,7 @@ class AudioEngine constructor() {
             this.audioSource = source
             Logger.d("AudioEngine", "Audio source changed to: ${source.name}")
 
-            if (desiredRunning && _state.value == StreamState.Streaming) {
+            if (!enableAEC && desiredRunning && _state.value == StreamState.Streaming) {
                 Logger.i("AudioEngine", "Restarting audio stream with new source...")
                 scheduleConfigRestart()
             }
