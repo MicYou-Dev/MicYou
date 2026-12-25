@@ -156,6 +156,8 @@ class AudioStreamViewModel : ViewModel() {
             )
         }
 
+        _audioEngine.setAudioSource(savedAndroidAudioSourceName)
+
         // Apply auto config on startup if enabled
         if (savedIsAutoConfig) {
             applyAutoConfig()
