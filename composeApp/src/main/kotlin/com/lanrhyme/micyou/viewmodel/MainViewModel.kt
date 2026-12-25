@@ -97,6 +97,8 @@ data class AppUiState(
     val showUdpWarningDialog: Boolean = false,
 
     val androidAudioSourceName: String = "Mic",
+    val enableHardwareAec: Boolean = false,
+    val isHardwareAecAvailable: Boolean = false,
 
     // Settings State
     val themeMode: ThemeMode = ThemeMode.System,
@@ -230,6 +232,8 @@ class MainViewModel : ViewModel() {
                         errorDetails = audioState.errorDetails,
                         showUdpWarningDialog = audioState.showUdpWarningDialog,
                         androidAudioSourceName = audioState.androidAudioSourceName,
+                        enableHardwareAec = audioState.enableHardwareAec,
+                        isHardwareAecAvailable = audioState.isHardwareAecAvailable,
                         themeMode = settingsState.themeMode,
                         seedColor = settingsState.seedColor,
                         useDynamicColor = settingsState.useDynamicColor,
@@ -288,6 +292,7 @@ class MainViewModel : ViewModel() {
     fun setChannelCount(count: ChannelCount) = audioStreamViewModel.setChannelCount(count)
     fun setAudioFormat(format: AudioFormat) = audioStreamViewModel.setAudioFormat(format)
     fun setAndroidAudioSource(sourceName: String) = audioStreamViewModel.setAndroidAudioSource(sourceName)
+    fun setEnableHardwareAec(enabled: Boolean) = audioStreamViewModel.setEnableHardwareAec(enabled)
     fun setAutoConfig(enabled: Boolean) = audioStreamViewModel.setAutoConfig(enabled)
     fun dismissErrorDialog() = audioStreamViewModel.dismissErrorDialog()
     fun dismissUdpWarningDialog() = audioStreamViewModel.dismissUdpWarningDialog()

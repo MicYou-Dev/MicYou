@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lanrhyme.micyou.R
+import com.lanrhyme.micyou.audio.AndroidAudioSource
 import com.lanrhyme.micyou.audio.ChannelCount
 import com.lanrhyme.micyou.audio.SampleRate
 import com.lanrhyme.micyou.audio.availableAudioFormats
@@ -292,11 +293,26 @@ private fun SettingsSection.AudioSettingsPage(s: AppUiState, vm: MainViewModel) 
             formats.indexOf(s.audioFormat), !s.isAutoConfig) { vm.setAudioFormat(formats[it]) }
     }
     val sources = getAudioSourceOptions()
+    val effectiveSourceName = if (s.enableHardwareAec) {
+        AndroidAudioSource.VoiceCommunication.name
+    } else {
+        s.androidAudioSourceName
+    }
     Tile {
         MicSelect(stringResource(R.string.audioSourceLabel),
             sources.map { source -> source.labelRes?.let { stringResource(it) } ?: source.label ?: source.name },
-            sources.indexOfFirst { it.name == s.androidAudioSourceName }.coerceAtLeast(0), sources.isNotEmpty(),
+            sources.indexOfFirst { it.name == effectiveSourceName }.coerceAtLeast(0),
+            sources.isNotEmpty() && !s.enableHardwareAec,
         ) { vm.setAndroidAudioSource(sources[it].name) }
+    }
+    Tile {
+        MicToggle(
+            stringResource(R.string.hardwareAecLabel),
+            stringResource(if (s.isHardwareAecAvailable) R.string.hardwareAecDesc else R.string.hardwareAecUnavailable),
+            s.enableHardwareAec,
+            vm::setEnableHardwareAec,
+            enabled = s.isHardwareAecAvailable,
+        )
     }
 }
 

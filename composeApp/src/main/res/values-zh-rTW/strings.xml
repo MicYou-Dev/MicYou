@@ -16,6 +16,9 @@
     <string name="autoCheckUpdateLabel">自動檢查更新</string>
     <string name="autoConfigDesc">根據連線模式自動選擇最佳音訊設定</string>
     <string name="autoConfigLabel">自動配置音訊</string>
+    <string name="hardwareAecLabel">硬體回音消除</string>
+    <string name="hardwareAecDesc">啟用裝置 AcousticEchoCanceler 並使用 VOICE_COMMUNICATION 音訊來源以減少揚聲器回流（可能影響音質）</string>
+    <string name="hardwareAecUnavailable">目前裝置不支援硬體回音消除</string>
     <string name="autoStartDesc">應用程式啟動時自動開始串流</string>
     <string name="autoStartLabel">自動串流</string>
     <string name="autoReconnectLabel">自動重連</string>

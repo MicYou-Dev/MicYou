@@ -16,6 +16,9 @@
     <string name="autoCheckUpdateLabel">自动检查更新喵~</string>
     <string name="autoConfigDesc">根据连接模式自动选择最佳音频设置喵~</string>
     <string name="autoConfigLabel">自动配置音频喵~</string>
+    <string name="hardwareAecLabel">硬件回声消除喵~</string>
+    <string name="hardwareAecDesc">启用设备 AcousticEchoCanceler 并使用 VOICE_COMMUNICATION 音频源以减少扬声器回流（可能会影响音质）喵~</string>
+    <string name="hardwareAecUnavailable">当前设备不支持硬件回声消除喵~</string>
     <string name="autoStartDesc">应用启动时自动开始传输喵~</string>
     <string name="autoStartLabel">自动启动喵~</string>
     <string name="autoReconnectLabel">自动重连喵~</string>

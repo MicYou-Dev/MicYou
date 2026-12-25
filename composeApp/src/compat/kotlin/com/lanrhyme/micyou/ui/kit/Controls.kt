@@ -126,9 +126,15 @@ private fun Item(
 }
 
 @Composable
-internal fun MicToggle(title: String, summary: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Item(title, summary, Modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange)) {
-        Switch(checked, null)
+internal fun MicToggle(
+    title: String,
+    summary: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+) {
+    Item(title, summary, Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)) {
+        Switch(checked, null, enabled = enabled)
     }
 }
 

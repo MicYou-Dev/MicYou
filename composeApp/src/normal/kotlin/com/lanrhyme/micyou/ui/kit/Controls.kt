@@ -93,8 +93,17 @@ internal fun MicInput(
     keyboardActions = keyboardActions, label = label)
 
 @Composable
-internal fun MicToggle(title: String, summary: String, checked: Boolean, onChange: (Boolean) -> Unit) =
+internal fun MicToggle(
+    title: String,
+    summary: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+) = if (enabled) {
     RevoSettingSwitch(title, checked, onChange, summary = summary)
+} else {
+    RevoSettingItem(title, summary = summary)
+}
 
 @Composable
 internal fun MicSelect(
