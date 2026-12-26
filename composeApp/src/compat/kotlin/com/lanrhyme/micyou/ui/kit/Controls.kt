@@ -105,7 +105,7 @@ internal fun MicInput(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default, keyboardActions: KeyboardActions = KeyboardActions.Default,
     placeholder: String = "",
 ) {
-    OutlinedTextField(value, onValueChange, modifier, singleLine = true, label = { Text(label) },
+    OutlinedTextField(value, onValueChange, modifier.trackTextFocus(), singleLine = true, label = { Text(label) },
         placeholder = { Text(placeholder) }, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions)
 }
 

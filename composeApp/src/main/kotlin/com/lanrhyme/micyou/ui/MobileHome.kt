@@ -13,8 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -39,8 +38,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,7 +82,7 @@ fun MobileHome(viewModel: MainViewModel) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
+    TextFocusBox(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
         CustomBackground(background, Modifier.fillMaxSize(), haze, black)
         AnimatedVisibility(!settings, enter = fadeIn(), exit = fadeOut()) {
             Box(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), contentAlignment = Alignment.TopCenter) {
@@ -249,7 +246,11 @@ private fun ConnectionControls(state: AppUiState, vm: MainViewModel) {
                 ) {
                     Icon(Icons.Rounded.Refresh, null, Modifier.size(16.dp), colors.primary)
                     Text(
-                        stringResource(if (scanning) R.string.scanningForDevices else R.string.discoveredDevicesLabel),
+                        when {
+                            scanning -> stringResource(R.string.scanningForDevices)
+                            state.discoveredDevices.isEmpty() -> stringResource(R.string.refreshDevices)
+                            else -> stringResource(R.string.serverCount, state.discoveredDevices.size)
+                        },
                         color = colors.primary, fontSize = 12.sp, lineHeight = 16.sp,
                     )
                 }
@@ -262,38 +263,12 @@ private fun ConnectionControls(state: AppUiState, vm: MainViewModel) {
             listOf(Icons.Rounded.Wifi, Icons.Rounded.Usb),
         )
         if (wifi && state.discoveredDevices.isNotEmpty()) {
-            Column {
-                state.discoveredDevices.forEach { device ->
-                    val selected = state.ipAddress == device.hostAddress && state.port == device.port.toString()
-                    Row(
-                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
-                            .background(if (selected) colors.primary.copy(alpha = 0.10f) else Color.Transparent)
-                            .clickable { focus.clearFocus(); vm.selectDiscoveredDevice(device) }.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(device.name, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${device.hostAddress}:${device.port}", color = colors.onSurfaceVariant, fontSize = 12.sp)
-                        }
-                        Icon(if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.Add, null, tint = colors.primary)
-                    }
-                }
+            DiscoveredServers(state.discoveredDevices, state.ipAddress, state.port) {
+                focus.clearFocus()
+                vm.selectDiscoveredDevice(it)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (wifi) {
-                MicInput(
-                    state.ipAddress, { vm.setIp(it) }, stringResource(R.string.targetIpLabel), Modifier.weight(1f),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, keyboardType = KeyboardType.Uri),
-                )
-            }
-            MicInput(
-                state.port, vm::setPort, stringResource(R.string.portLabel),
-                if (wifi) Modifier.width(96.dp) else Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, keyboardType = KeyboardType.Number),
-                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-            )
-        }
+        ConnectionFields(wifi, state.ipAddress, state.port, { vm.setIp(it) }, vm::setPort)
     }
 }
 
@@ -332,8 +307,10 @@ private fun StreamConsole(state: AppUiState, vm: MainViewModel) {
                     connecting -> ConnectingAnimation(modifier = Modifier.fillMaxSize(), color = colors.tertiary)
                     else -> StandbyDial(colors.primary)
                 }
+                val press = remember { MutableInteractionSource() }
                 FilledIconButton(
-                    onClick = toggle, modifier = Modifier.size(diameter), shape = CircleShape,
+                    onClick = toggle, interactionSource = press,
+                    modifier = Modifier.size(diameter).streamButtonPress(press), shape = CircleShape,
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = if (running) colors.error else colors.primary,
                         contentColor = if (running) colors.onError else colors.onPrimary,

@@ -89,7 +89,7 @@ internal fun MicInput(
     value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default, keyboardActions: KeyboardActions = KeyboardActions.Default,
     placeholder: String = "",
-) = RevoTextInput(value, onValueChange, placeholder, modifier, keyboardOptions = keyboardOptions,
+) = RevoTextInput(value, onValueChange, placeholder, modifier.trackTextFocus(), keyboardOptions = keyboardOptions,
     keyboardActions = keyboardActions, label = label)
 
 @Composable

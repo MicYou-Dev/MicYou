@@ -42,6 +42,11 @@
     <string name="cardOpacityLabel">Card Opacity</string>
     <string name="channelMono">Mono</string>
     <string name="channelStereo">Stereo</string>
+    <string name="serverCount">Found %1$d</string>
+    <string name="keypadBackspace">Backspace</string>
+    <string name="keypadClear">Clear</string>
+    <string name="keypadLeft">Move cursor left</string>
+    <string name="keypadRight">Move cursor right</string>
     <string name="refreshDevices">Refresh servers</string>
     <string name="paletteStyleNeutral">Neutral</string>
     <string name="paletteStyleFruitSalad">Fruit salad</string>

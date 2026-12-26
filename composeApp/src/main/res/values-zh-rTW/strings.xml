@@ -35,6 +35,11 @@
     <string name="cardOpacityLabel">卡片透明度</string>
     <string name="channelMono">單聲道</string>
     <string name="channelStereo">立體聲</string>
+    <string name="serverCount">找到 %1$d 台</string>
+    <string name="keypadBackspace">退格</string>
+    <string name="keypadClear">清除</string>
+    <string name="keypadLeft">游標向左移</string>
+    <string name="keypadRight">游標向右移</string>
     <string name="refreshDevices">重新整理伺服器列表</string>
     <string name="paletteStyleNeutral">中性</string>
     <string name="paletteStyleFruitSalad">水果沙拉</string>
