@@ -1569,13 +1569,7 @@ class AudioEngine constructor() {
         }
     }
 
-    fun setAudioSource(sourceName: String) {
-        val source = try {
-            AndroidAudioSource.valueOf(sourceName)
-        } catch (e: Exception) {
-            AndroidAudioSource.Mic
-        }
-
+    fun setAudioSource(source: AndroidAudioSource) {
         if (this.audioSource != source) {
             this.audioSource = source
             Logger.d("AudioEngine", "Audio source changed to: ${source.name}")

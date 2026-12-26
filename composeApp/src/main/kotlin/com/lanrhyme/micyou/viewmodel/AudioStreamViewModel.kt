@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.lanrhyme.micyou.audio.AndroidAudioSource
 import com.lanrhyme.micyou.audio.AudioEngine
 import com.lanrhyme.micyou.audio.AudioFormat
 import com.lanrhyme.micyou.audio.ChannelCount
@@ -151,8 +152,8 @@ class AudioStreamViewModel : ViewModel() {
     // 校验已保存的格式在当前设备是否可用，不可用则回退到安全默认值
     val effectiveAudioFormat = if (availableAudioFormats().contains(savedAudioFormat)) savedAudioFormat else defaultAudioFormat()
 
-    val savedAndroidAudioSourceName = settings.getString("android_audio_source", "Mic")
-    val savedIsAutoConfig = settings.getBoolean("is_auto_config", true)
+        val savedSource = AndroidAudioSource.resolve(settings.getString("android_audio_source", "Mic"))
+        val savedIsAutoConfig = settings.getBoolean("is_auto_config", true)
 
         _uiState.update {
             it.copy(
@@ -163,12 +164,12 @@ class AudioStreamViewModel : ViewModel() {
                 sampleRate = savedSampleRate,
                 channelCount = savedChannelCount,
                 audioFormat = effectiveAudioFormat,
-                androidAudioSourceName = savedAndroidAudioSourceName,
+                androidAudioSourceName = savedSource.name,
                 isAutoConfig = savedIsAutoConfig
             )
         }
 
-        _audioEngine.setAudioSource(savedAndroidAudioSourceName)
+        _audioEngine.setAudioSource(savedSource)
 
         // Apply auto config on startup if enabled
         if (savedIsAutoConfig) {
@@ -457,9 +458,10 @@ class AudioStreamViewModel : ViewModel() {
     }
 
     fun setAndroidAudioSource(sourceName: String) {
-        _uiState.update { it.copy(androidAudioSourceName = sourceName) }
-        settings.putString("android_audio_source", sourceName)
-        _audioEngine.setAudioSource(sourceName)
+        val source = AndroidAudioSource.resolve(sourceName)
+        _uiState.update { it.copy(androidAudioSourceName = source.name) }
+        settings.putString("android_audio_source", source.name)
+        _audioEngine.setAudioSource(source)
     }
 
     fun setAutoConfig(enabled: Boolean) {
