@@ -125,11 +125,6 @@ export interface BlackHoleStatus {
   device_name: string | null;
 }
 
-export interface BlackHoleResult {
-  success: boolean;
-  message?: string | null;
-}
-
 export interface PipeWireStatus {
   available: boolean;
   setup: boolean;

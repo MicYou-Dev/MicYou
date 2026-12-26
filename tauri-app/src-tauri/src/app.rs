@@ -180,8 +180,6 @@ pub fn run() {
             commands::audio::check_steam_audio,
             commands::audio::install_steam_audio,
             commands::audio::check_blackhole,
-            commands::audio::set_blackhole_as_input,
-            commands::audio::restore_input_device,
             commands::network::enable_usb_mode,
             commands::network::list_adb_devices,
             commands::network::get_network_info,

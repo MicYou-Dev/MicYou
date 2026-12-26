@@ -605,6 +605,7 @@ async fn handle_client(
     let current_time = crate::stats::unix_millis();
     if is_active(&active_connection, &takeover_token, connection_id).await {
         stats.mark_tcp_connected(current_time);
+        crate::platform::blackhole::sync_input_with_connection(true).await;
         events.device_connected(device_info.clone());
         plugins.broadcast_event(&micyou_plugin::PluginEvent::DeviceConnected {
             mode: mode.as_str().to_string(),
@@ -772,6 +773,7 @@ async fn handle_client(
             .write()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = ActiveAudioSession::default();
         stats.mark_tcp_disconnected();
+        crate::platform::blackhole::sync_input_with_connection(false).await;
         events.device_disconnected();
         plugins.broadcast_event(&micyou_plugin::PluginEvent::DeviceDisconnected);
     }
