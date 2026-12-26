@@ -334,6 +334,7 @@
     <string name="connectionReset">連線被重設：遠端裝置強制閂咗連線</string>
     <string name="connectionSocketClosed">通訊端已閂咗</string>
     <string name="connectionTimeout">連線逾時：檢查吓網路連線或 IP 位址係咪正確</string>
+    <string name="errorUdpPortRange">Wi-Fi 用 TCP + UDP 時，埠口範圍係 1 至 65534</string>
     <string name="errorIpAddressEmpty">IP 位址唔可以留空</string>
     <string name="connectionUnreachable">到唔到主機：確保手機同電腦喺同一個 Wi-Fi 網路下面</string>
     <string name="done">完成</string>

@@ -101,7 +101,12 @@ fun MobileHome(viewModel: MainViewModel) {
                     }
                     val controls: @Composable (Modifier) -> Unit = { modifier ->
                         if (padOpen) {
-                            SoundPadPanel(pad, viewModel, opacity, haze, haze != null, modifier)
+                            // Leave room for the grid below the transport even on short landscape screens.
+                            BoxWithConstraints(modifier) {
+                                val panel = Modifier.verticalScroll(rememberScrollState())
+                                    .height(maxHeight.coerceAtLeast(300.dp))
+                                SoundPadPanel(pad, viewModel, opacity, haze, haze != null, panel)
+                            }
                         } else {
                             Panel(opacity, haze, modifier) { ConnectionControls(state, viewModel) }
                         }

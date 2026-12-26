@@ -29,6 +29,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -56,7 +58,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -64,7 +66,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -165,6 +166,7 @@ fun SoundPadPanel(
                 Text(
                     text = if (soundPad.currentDir.isEmpty()) stringResource(R.string.soundpadLabel)
                            else soundPad.currentDir.substringAfterLast('/'),
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -177,8 +179,8 @@ fun SoundPadPanel(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Spacer(Modifier.weight(1f))
                 if (soundPad.sessions.isNotEmpty()) {
+                    Spacer(Modifier.width(6.dp))
                     Text(
                         text = "${soundPad.sessions.size}",
                         style = MaterialTheme.typography.labelSmall,
@@ -258,7 +260,10 @@ fun SoundPadPanel(
             // === 音效网格 ===
             if (soundPad.sounds.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         Icon(
                             Icons.Filled.Folder,
                             null,
@@ -447,7 +452,7 @@ private fun SoundPadTransportRow(
                         modifier = Modifier.width(44.dp)
                     )
                     Icon(
-                        Icons.Filled.VolumeUp,
+                        Icons.AutoMirrored.Filled.VolumeUp,
                         contentDescription = stringResource(R.string.soundpadVolume),
                         modifier = Modifier.size(36.dp).padding(start = 8.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -473,7 +478,7 @@ private fun SoundPadTransportRow(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            Icons.Filled.VolumeUp,
+                            Icons.AutoMirrored.Filled.VolumeUp,
                             contentDescription = stringResource(R.string.soundpadVolume),
                             modifier = Modifier.size(36.dp).padding(start = 8.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant

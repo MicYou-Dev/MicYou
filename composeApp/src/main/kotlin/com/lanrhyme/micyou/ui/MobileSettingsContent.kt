@@ -140,9 +140,9 @@ private fun SettingsSection.GeneralSettings(s: AppUiState, vm: MainViewModel, on
             s.autoReconnect, vm::setAutoReconnect)
     }
     if (s.autoReconnect) {
-        val counts = listOf(1, 2, 3, 5, 10, 20)
-        val intervals = listOf(3, 5, 10, 15, 30, 60)
-        val periods = listOf(0, 1, 2, 5, 10, 30, 60)
+        val counts = sortedSetOf(1, 2, 3, 5, 10, 20, s.reconnectRetryCount).toList()
+        val intervals = sortedSetOf(3, 5, 10, 15, 30, 60, s.reconnectIntervalSeconds).toList()
+        val periods = sortedSetOf(0, 1, 2, 5, 10, 30, 60, s.reconnectPeriodicMinutes).toList()
         Tile {
             MicSelect(stringResource(R.string.reconnectRetryCountLabel),
                 counts.map { stringResource(R.string.reconnectRetryCountValue, it) }, counts.indexOf(s.reconnectRetryCount)

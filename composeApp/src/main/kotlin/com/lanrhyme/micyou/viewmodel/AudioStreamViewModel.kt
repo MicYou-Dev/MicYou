@@ -34,7 +34,7 @@ import com.lanrhyme.micyou.audio.ChannelCount
 import com.lanrhyme.micyou.audio.SampleRate
 import com.lanrhyme.micyou.audio.availableAudioFormats
 import com.lanrhyme.micyou.audio.defaultAudioFormat
-import com.lanrhyme.micyou.network.calculateUdpPort
+import com.lanrhyme.micyou.network.UDP_PORT_OFFSET
 import com.lanrhyme.micyou.network.ConnectionErrorDetails
 import com.lanrhyme.micyou.network.ConnectionErrorHelper
 import com.lanrhyme.micyou.network.DeviceDiscoveryManager
@@ -69,6 +69,18 @@ data class AudioStreamUiState(
 
     val androidAudioSourceName: String = "Mic"
 )
+
+private val AudioStreamUiState.tcpPort: Int
+    get() = port.toIntOrNull()?.takeIf { it in 1..65535 } ?: Constants.DEFAULT_TCP_PORT
+
+// USB always connects to loopback. Wi-Fi with UDP also needs the next port after TCP.
+private fun AudioStreamUiState.targetError(): Int? = when {
+    mode == ConnectionMode.Usb -> null
+    ipAddress.isBlank() -> R.string.errorIpAddressEmpty
+    transportProtocol == TransportProtocol.Both &&
+        tcpPort + UDP_PORT_OFFSET > 65535 -> R.string.errorUdpPortRange
+    else -> null
+}
 
 class AudioStreamViewModel : ViewModel() {
     private val _audioEngine = AudioEngine()
@@ -241,45 +253,32 @@ class AudioStreamViewModel : ViewModel() {
 
     private suspend fun startStreamInternal(autoReconnectAttempt: Boolean = false) {
         Logger.i("AudioStreamViewModel", "Starting stream")
-        val mode = _uiState.value.mode
-        val ip = _uiState.value.ipAddress.trim()
-
-        // 端口验证：确保端口在有效范围内 (1-65535)
-        val rawPort = _uiState.value.port.toIntOrNull()
-        val port = when {
-            rawPort == null -> {
-                Logger.w("AudioStreamViewModel", "Invalid port format: ${_uiState.value.port}, using default ${Constants.DEFAULT_TCP_PORT}")
-                Constants.DEFAULT_TCP_PORT
-            }
-            rawPort <= 0 || rawPort > 65535 -> {
-                Logger.w("AudioStreamViewModel", "Port out of range: $rawPort, using default ${Constants.DEFAULT_TCP_PORT}")
-                Constants.DEFAULT_TCP_PORT
-            }
-            else -> rawPort
-        }
-
-        // Hostnames and IPv6 are valid targets, so only an empty field is rejected here.
-        if (ip.isBlank()) {
-            Logger.e("AudioStreamViewModel", "IP address is empty")
+        val target = _uiState.value
+        val mode = target.mode
+        val ip = target.ipAddress.trim()
+        val port = target.tcpPort
+        target.targetError()?.let { error ->
+            val message = getString(error)
             _uiState.update {
                 it.copy(
                     streamState = StreamState.Error,
-                    errorMessage = getString(R.string.errorIpAddressEmpty),
+                    errorMessage = message,
+                    errorDetails = null,
                     showErrorDialog = !autoReconnectAttempt
                 )
             }
             return
         }
 
-        val sampleRate = _uiState.value.sampleRate
-        val channelCount = _uiState.value.channelCount
-        val audioFormat = _uiState.value.audioFormat
+        val sampleRate = target.sampleRate
+        val channelCount = target.channelCount
+        val audioFormat = target.audioFormat
 
         _uiState.update { it.copy(streamState = StreamState.Connecting, errorMessage = null, showErrorDialog = false, errorDetails = null) }
 
         try {
             Logger.d("AudioStreamViewModel", "Calling _audioEngine.start()")
-            _audioEngine.start(ip, port, mode, true, sampleRate, channelCount, audioFormat, _uiState.value.transportProtocol)
+            _audioEngine.start(ip, port, mode, true, sampleRate, channelCount, audioFormat, target.transportProtocol)
             Logger.i("AudioStreamViewModel", "Stream started successfully")
         } catch (e: kotlinx.coroutines.CancellationException) {
             Logger.i("AudioStreamViewModel", "Stream start cancelled by user")
@@ -470,7 +469,14 @@ class AudioStreamViewModel : ViewModel() {
     }
 
     fun dismissErrorDialog() {
-        _uiState.update { it.copy(showErrorDialog = false) }
+        _uiState.update {
+            // No connection was attempted for an invalid target. Don't leave a stale error on the console.
+            if (it.streamState == StreamState.Error && it.errorDetails == null && it.targetError() != null) {
+                it.copy(streamState = StreamState.Idle, errorMessage = null, showErrorDialog = false)
+            } else {
+                it.copy(showErrorDialog = false)
+            }
+        }
     }
 
     fun dismissUdpWarningDialog() {
@@ -565,7 +571,7 @@ class AudioStreamViewModel : ViewModel() {
                     break
                 }
                 // The saved target can never connect; stop instead of looping on it.
-                if (_uiState.value.ipAddress.isBlank()) break
+                if (_uiState.value.targetError() != null) break
 
                 delay(intervalMs)
                 if (reconnectGeneration != generation) break
@@ -593,7 +599,7 @@ class AudioStreamViewModel : ViewModel() {
                 Logger.i("AudioStreamViewModel", "Auto reconnect succeeded")
                 break
             }
-            if (_uiState.value.ipAddress.isBlank()) break
+            if (_uiState.value.targetError() != null) break
         }
 
         if (reconnectGeneration == generation) {

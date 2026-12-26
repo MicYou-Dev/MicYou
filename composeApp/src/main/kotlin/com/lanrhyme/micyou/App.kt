@@ -21,11 +21,8 @@ import androidx.compose.foundation.verticalScroll
 import com.lanrhyme.micyou.ui.kit.*
 import androidx.compose.runtime.*
 import androidx.lifecycle.viewmodel.compose.viewModel
-
-
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.Modifier
@@ -240,11 +237,23 @@ fun App(
 
             // Connection Error Dialog
             val errorDetailsValue = uiState.errorDetails
+            val errorMessage = uiState.errorMessage
             if (uiState.showErrorDialog && errorDetailsValue != null) {
                 ConnectionErrorDialog(
                     errorDetails = errorDetailsValue,
                     onDismiss = { finalViewModel.dismissErrorDialog() },
                     onRetry = { finalViewModel.retryAfterError() }
+                )
+            } else if (uiState.showErrorDialog && !errorMessage.isNullOrBlank()) {
+                MicDialog(
+                    onDismissRequest = finalViewModel::dismissErrorDialog,
+                    title = { Text(stringResource(R.string.statusError)) },
+                    text = { Text(errorMessage, Modifier.verticalScroll(rememberScrollState())) },
+                    confirmButton = {
+                        MicButton(finalViewModel::dismissErrorDialog) {
+                            Text(stringResource(R.string.errorDialogDismiss))
+                        }
+                    },
                 )
             }
         }
@@ -291,7 +300,7 @@ private fun ConnectionErrorDialog(
                     )
                     errorDetails.recoverySuggestions.forEach { suggestion ->
                         Text(
-                            text = "• $suggestion",
+                            text = if (suggestion.startsWith("•")) suggestion else "• $suggestion",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
