@@ -50,7 +50,7 @@ pub struct ModeStatus {
     /// Lock owner: "gui" | "cli" | "tui" | "none"
     pub mode: String,
     pub pid: Option<u32>,
-    /// Whether a live process owns the lock
+    /// Whether a running MicYou process owns the lock
     pub running: bool,
 }
 
@@ -64,7 +64,7 @@ pub fn mode_status() -> ModeStatus {
             }
             .to_string(),
             pid: Some(lock.pid),
-            running: mode_lock::pid_alive(lock.pid),
+            running: mode_lock::owner_alive(lock.pid),
         },
         None => ModeStatus {
             mode: "none".to_string(),
@@ -114,7 +114,7 @@ pub async fn switch_to_terminal(state: &ServerState, target: TerminalMode) -> Re
     let switch_guard = ModeSwitchGuard::acquire(&MODE_SWITCH_IN_PROGRESS)?;
 
     if let Some(info) = mode_lock::read_lock() {
-        if matches!(info.mode, RunMode::Cli | RunMode::Tui) && mode_lock::pid_alive(info.pid) {
+        if matches!(info.mode, RunMode::Cli | RunMode::Tui) && mode_lock::owner_alive(info.pid) {
             return Err(format!(
                 "{:?} mode is already running (pid {}) - stop it first",
                 info.mode, info.pid,
