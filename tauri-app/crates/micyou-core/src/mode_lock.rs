@@ -156,6 +156,12 @@ pub fn read_lock() -> Option<ModeLock> {
     serde_json::from_str(&raw).ok()
 }
 
+/// Ignore abandoned locks when reporting a running server. A read-only command
+/// must not delete the file, as a new owner may have acquired it in the meantime.
+pub fn read_active_lock() -> Option<ModeLock> {
+    read_lock().filter(|lock| owner_alive(lock.pid))
+}
+
 /// Acquire the mode lock for `mode`. Returns Ok(()) when acquired or the lock
 /// is stale (its owner is no longer running; it is overwritten). Returns Err with
 /// a helpful message when another running MicYou process owns the lock.
@@ -232,13 +238,19 @@ mod tests {
         std::fs::write(super::lock_path(), raw).unwrap();
 
         let status = mode_status();
+        let stale = super::read_active_lock();
+        let preserved = super::read_lock().map(|lock| lock.pid);
         let acquired = super::acquire(RunMode::Gui);
+        let current = super::read_active_lock().map(|lock| lock.pid);
 
         other.kill().unwrap();
         other.wait().unwrap();
         std::fs::remove_dir_all(&data_home).unwrap();
 
         assert!(!status.running);
+        assert!(stale.is_none());
+        assert_eq!(preserved, Some(other.id()));
+        assert_eq!(current, Some(std::process::id()));
         assert_eq!(acquired, Ok(()));
         // The test binary is a micyou one, so its own PID still counts.
         assert!(super::owner_alive(std::process::id()));

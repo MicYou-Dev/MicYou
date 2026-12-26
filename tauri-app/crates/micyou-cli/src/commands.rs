@@ -32,7 +32,7 @@ pub fn cmd_devices() {
 }
 
 pub fn cmd_status() {
-    match lock::read_lock() {
+    match lock::read_active_lock() {
         Some(lock_info) => {
             let mode = match lock_info.mode {
                 lock::RunMode::Gui => "GUI",
@@ -60,7 +60,7 @@ pub fn cmd_status() {
 }
 
 pub fn cmd_stop() {
-    match lock::read_lock() {
+    match lock::read_active_lock() {
         Some(lock_info) if lock_info.mode == lock::RunMode::Cli => {
             println!(
                 "the CLI server (pid {}) manages its own lifetime - stop it by pressing Ctrl+C in its terminal",
