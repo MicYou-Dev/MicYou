@@ -16,6 +16,10 @@
     <string name="autoCheckUpdateLabel">自動檢查更新</string>
     <string name="autoConfigDesc">根據連線模式自動揀最佳嘅音訊設定</string>
     <string name="autoConfigLabel">自動配置音訊</string>
+    <string name="hardwareAecLabel">裝置端回音消除</string>
+    <string name="hardwareAecDesc">嘗試減少本機揚聲器嘅聲被咪高峰再次收錄。開啟後優先使用通話音訊來源，可能影響音質。效果因裝置同播放方式而異。電腦喇叭外放請用桌面端回音消除。</string>
+    <string name="hardwareAecUnavailable">目前裝置唔支援裝置端回音消除</string>
+    <string name="hardwareAecSessionFailed">今次錄音中裝置端回音消除未能生效</string>
     <string name="autoStartDesc">應用程式啟動時自動開始串流</string>
     <string name="autoStartLabel">自動串流</string>
     <string name="autoReconnectLabel">自動重連</string>

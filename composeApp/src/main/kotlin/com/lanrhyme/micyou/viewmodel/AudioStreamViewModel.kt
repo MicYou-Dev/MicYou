@@ -32,6 +32,7 @@ import com.lanrhyme.micyou.audio.AndroidAudioSource
 import com.lanrhyme.micyou.audio.AudioEngine
 import com.lanrhyme.micyou.audio.AudioFormat
 import com.lanrhyme.micyou.audio.ChannelCount
+import com.lanrhyme.micyou.audio.HardwareAecSessionStatus
 import com.lanrhyme.micyou.audio.SampleRate
 import com.lanrhyme.micyou.audio.availableAudioFormats
 import com.lanrhyme.micyou.audio.defaultAudioFormat
@@ -68,7 +69,11 @@ data class AudioStreamUiState(
     // UDP Warning Dialog State
     val showUdpWarningDialog: Boolean = false,
 
-    val androidAudioSourceName: String = "Mic"
+    val androidAudioSourceName: String = "Mic",
+    val enableHardwareAec: Boolean = false,
+    val isHardwareAecAvailable: Boolean = false,
+    val aecSessionStatus: HardwareAecSessionStatus = HardwareAecSessionStatus.Inactive,
+    val activeAudioSource: AndroidAudioSource? = null
 )
 
 private val AudioStreamUiState.tcpPort: Int
@@ -154,6 +159,8 @@ class AudioStreamViewModel : ViewModel() {
 
         val savedSource = AndroidAudioSource.resolve(settings.getString("android_audio_source", "Mic"))
         val savedIsAutoConfig = settings.getBoolean("is_auto_config", true)
+        val aecAvailable = AudioEngine.isHardwareAecAvailable()
+        val savedEnableHardwareAec = settings.getBoolean("enable_hardware_aec", false) && aecAvailable
 
         _uiState.update {
             it.copy(
@@ -165,11 +172,14 @@ class AudioStreamViewModel : ViewModel() {
                 channelCount = savedChannelCount,
                 audioFormat = effectiveAudioFormat,
                 androidAudioSourceName = savedSource.name,
-                isAutoConfig = savedIsAutoConfig
+                isAutoConfig = savedIsAutoConfig,
+                enableHardwareAec = savedEnableHardwareAec,
+                isHardwareAecAvailable = aecAvailable
             )
         }
 
         _audioEngine.setAudioSource(savedSource)
+        _audioEngine.setEnableAec(savedEnableHardwareAec)
 
         // Apply auto config on startup if enabled
         if (savedIsAutoConfig) {
@@ -205,6 +215,18 @@ class AudioStreamViewModel : ViewModel() {
         auxiliaryScope.launch {
             _audioEngine.isMuted.collect { muted ->
                 _uiState.update { it.copy(isMuted = muted) }
+            }
+        }
+
+        auxiliaryScope.launch {
+            _audioEngine.aecSessionStatus.collect { status ->
+                _uiState.update { it.copy(aecSessionStatus = status) }
+            }
+        }
+
+        auxiliaryScope.launch {
+            _audioEngine.activeAudioSource.collect { source ->
+                _uiState.update { it.copy(activeAudioSource = source) }
             }
         }
 
@@ -462,6 +484,13 @@ class AudioStreamViewModel : ViewModel() {
         _uiState.update { it.copy(androidAudioSourceName = source.name) }
         settings.putString("android_audio_source", source.name)
         _audioEngine.setAudioSource(source)
+    }
+
+    fun setEnableHardwareAec(enabled: Boolean) {
+        if (enabled && !_uiState.value.isHardwareAecAvailable) return
+        _uiState.update { it.copy(enableHardwareAec = enabled) }
+        settings.putBoolean("enable_hardware_aec", enabled)
+        _audioEngine.setEnableAec(enabled)
     }
 
     fun setAutoConfig(enabled: Boolean) {

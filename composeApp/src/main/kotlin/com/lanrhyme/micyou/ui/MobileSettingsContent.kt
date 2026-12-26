@@ -26,9 +26,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lanrhyme.micyou.R
+import com.lanrhyme.micyou.audio.AndroidAudioSource
 import com.lanrhyme.micyou.audio.ChannelCount
+import com.lanrhyme.micyou.audio.HardwareAecSessionStatus
 import com.lanrhyme.micyou.audio.SampleRate
 import com.lanrhyme.micyou.audio.availableAudioFormats
+import com.lanrhyme.micyou.audio.displayedAudioSourceName
 import com.lanrhyme.micyou.audio.getAudioSourceOptions
 import com.lanrhyme.micyou.theme.*
 import com.lanrhyme.micyou.ui.compose.haze.HazeState
@@ -292,11 +295,31 @@ private fun SettingsSection.AudioSettingsPage(s: AppUiState, vm: MainViewModel) 
             formats.indexOf(s.audioFormat), !s.isAutoConfig) { vm.setAudioFormat(formats[it]) }
     }
     val sources = getAudioSourceOptions()
+    val effectiveSourceName = displayedAudioSourceName(
+        savedSourceName = s.androidAudioSourceName,
+        enableAec = s.enableHardwareAec,
+        activeAudioSource = s.activeAudioSource,
+    )
     Tile {
         MicSelect(stringResource(R.string.audioSourceLabel),
             sources.map { source -> source.labelRes?.let { stringResource(it) } ?: source.label ?: source.name },
-            sources.indexOfFirst { it.name == s.androidAudioSourceName }.coerceAtLeast(0), sources.isNotEmpty(),
+            sources.indexOfFirst { it.name == effectiveSourceName }.coerceAtLeast(0),
+            sources.isNotEmpty() && !s.enableHardwareAec,
         ) { vm.setAndroidAudioSource(sources[it].name) }
+    }
+    val aecSummary = when {
+        !s.isHardwareAecAvailable -> stringResource(R.string.hardwareAecUnavailable)
+        s.aecSessionStatus == HardwareAecSessionStatus.Failed -> stringResource(R.string.hardwareAecSessionFailed)
+        else -> stringResource(R.string.hardwareAecDesc)
+    }
+    Tile {
+        MicToggle(
+            stringResource(R.string.hardwareAecLabel),
+            aecSummary,
+            s.enableHardwareAec,
+            vm::setEnableHardwareAec,
+            enabled = s.isHardwareAecAvailable,
+        )
     }
 }
 

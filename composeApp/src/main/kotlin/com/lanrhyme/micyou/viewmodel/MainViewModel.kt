@@ -25,8 +25,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.lanrhyme.micyou.audio.AudioEngine
+import com.lanrhyme.micyou.audio.AndroidAudioSource
 import com.lanrhyme.micyou.audio.AudioFormat
 import com.lanrhyme.micyou.audio.ChannelCount
+import com.lanrhyme.micyou.audio.HardwareAecSessionStatus
 import com.lanrhyme.micyou.audio.SampleRate
 import com.lanrhyme.micyou.network.ConnectionErrorDetails
 import com.lanrhyme.micyou.network.DiscoveredDevice
@@ -97,6 +99,10 @@ data class AppUiState(
     val showUdpWarningDialog: Boolean = false,
 
     val androidAudioSourceName: String = "Mic",
+    val enableHardwareAec: Boolean = false,
+    val isHardwareAecAvailable: Boolean = false,
+    val aecSessionStatus: HardwareAecSessionStatus = HardwareAecSessionStatus.Inactive,
+    val activeAudioSource: AndroidAudioSource? = null,
 
     // Settings State
     val themeMode: ThemeMode = ThemeMode.System,
@@ -230,6 +236,10 @@ class MainViewModel : ViewModel() {
                         errorDetails = audioState.errorDetails,
                         showUdpWarningDialog = audioState.showUdpWarningDialog,
                         androidAudioSourceName = audioState.androidAudioSourceName,
+                        enableHardwareAec = audioState.enableHardwareAec,
+                        isHardwareAecAvailable = audioState.isHardwareAecAvailable,
+                        aecSessionStatus = audioState.aecSessionStatus,
+                        activeAudioSource = audioState.activeAudioSource,
                         themeMode = settingsState.themeMode,
                         seedColor = settingsState.seedColor,
                         useDynamicColor = settingsState.useDynamicColor,
@@ -288,6 +298,7 @@ class MainViewModel : ViewModel() {
     fun setChannelCount(count: ChannelCount) = audioStreamViewModel.setChannelCount(count)
     fun setAudioFormat(format: AudioFormat) = audioStreamViewModel.setAudioFormat(format)
     fun setAndroidAudioSource(sourceName: String) = audioStreamViewModel.setAndroidAudioSource(sourceName)
+    fun setEnableHardwareAec(enabled: Boolean) = audioStreamViewModel.setEnableHardwareAec(enabled)
     fun setAutoConfig(enabled: Boolean) = audioStreamViewModel.setAutoConfig(enabled)
     fun dismissErrorDialog() = audioStreamViewModel.dismissErrorDialog()
     fun dismissUdpWarningDialog() = audioStreamViewModel.dismissUdpWarningDialog()
