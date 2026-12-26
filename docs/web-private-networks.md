@@ -22,7 +22,7 @@ The desktop's Web listener does not itself authenticate individual users. Restri
 For CLI testing, explicitly provide the Web port to avoid ambiguity:
 
 ```sh
-cargo run -p micyou-cli -- serve --mode web --port 8443
+cargo run -p micyou-app -- cli serve --mode web --port 8443
 ```
 
 The CLI and GUI share configuration and cannot run simultaneously. Close the GUI before running the CLI, and use the actual listening port reported by the server.

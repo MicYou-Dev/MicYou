@@ -13,13 +13,17 @@
  * GNU General Public License for more details.
  */
 
-//! Locate the sibling `micyou-cli` / `micyou-tui` binaries and launch them in
-//! a terminal emulator.
+//! Launch the current MicYou executable in a terminal emulator with the
+//! requested frontend arguments.
 
+#[cfg(any(target_os = "linux", target_os = "windows", test))]
 use std::ffi::OsStr;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(any(target_os = "windows", test))]
+use std::path::PathBuf;
 use std::process::Command;
 
+#[cfg(any(target_os = "windows", test))]
 fn find_exact_file(dir: &Path, file_name: &str) -> Option<PathBuf> {
     std::fs::read_dir(dir)
         .ok()?
@@ -30,27 +34,10 @@ fn find_exact_file(dir: &Path, file_name: &str) -> Option<PathBuf> {
 
 /// Resolve PATH entries ourselves so Windows cannot substitute a
 /// differently-cased executable for the requested filename.
+#[cfg(target_os = "windows")]
 fn find_binary_on_path(exe_name: &str) -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
     std::env::split_paths(&path).find_map(|dir| find_exact_file(&dir, exe_name))
-}
-
-/// Resolve a MicYou binary: next to the current exe (dev builds share
-/// target/debug), one level up (release layouts), then PATH.
-pub fn find_binary(name: &str) -> Option<PathBuf> {
-    let exe_name = if cfg!(target_os = "windows") {
-        format!("{name}.exe")
-    } else {
-        name.to_string()
-    };
-    let exe = std::env::current_exe().ok();
-    let dir = exe.as_deref().and_then(Path::parent);
-    dir.and_then(|dir| find_exact_file(dir, &exe_name))
-        .or_else(|| {
-            dir.and_then(Path::parent)
-                .and_then(|parent| find_exact_file(parent, &exe_name))
-        })
-        .or_else(|| find_binary_on_path(&exe_name))
 }
 
 /// Open a new terminal window running `binary args...`.
@@ -130,24 +117,24 @@ mod tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
     #[test]
-    fn binary_lookup_requires_an_exact_case_match() {
+    fn lookup_requires_an_exact_case_match() {
         let suffix = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .expect("system clock should be after the Unix epoch")
             .as_nanos();
         let dir = std::env::temp_dir().join(format!(
-            "micyou-mode-exact-name-{}-{suffix}",
+            "micyou-terminal-exact-name-{}-{suffix}",
             std::process::id()
         ));
         fs::create_dir_all(&dir).expect("temporary test directory should be created");
-        fs::write(dir.join("MicYou-CLI.exe"), b"wrong case")
-            .expect("case-variant CLI fixture should be written");
+        fs::write(dir.join("Other-Tool.exe"), b"wrong case")
+            .expect("case-variant fixture should be written");
 
-        assert_eq!(find_exact_file(&dir, "micyou-cli.exe"), None);
+        assert_eq!(find_exact_file(&dir, "other-tool.exe"), None);
 
-        let cli = dir.join("micyou-cli.exe");
-        fs::write(&cli, b"cli").expect("CLI fixture should be written");
-        assert_eq!(find_exact_file(&dir, "micyou-cli.exe"), Some(cli));
+        let tool = dir.join("other-tool.exe");
+        fs::write(&tool, b"tool").expect("exact-case fixture should be written");
+        assert_eq!(find_exact_file(&dir, "other-tool.exe"), Some(tool));
 
         fs::remove_dir_all(dir).expect("temporary test directory should be removed");
     }

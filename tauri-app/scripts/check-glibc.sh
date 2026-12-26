@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Inspect the shipped binaries, including both independently built sidecars.
+# Inspect the shipped desktop executable.
 set -euo pipefail
 export LC_ALL=C
 baseline=2.35
@@ -12,7 +12,7 @@ root=$(mktemp -d)
 trap 'rm -rf -- "$root"' EXIT
 dpkg-deb -x "$1" "$root"
 failed=0
-for name in micyou micyou-cli micyou-tui; do
+for name in micyou; do
     required=$(readelf --version-info --wide "$root/usr/bin/$name" |
         sed -nE 's/.*Name: GLIBC_([0-9.]+) .*/\1/p' | sort -V | tail -n 1)
     echo "$name requires glibc ${required:-unknown}"

@@ -13,7 +13,8 @@
  * GNU General Public License for more details.
  */
 
-//! Handing the audio server over from the GUI to a terminal frontend.
+//! Handing the audio server over from the GUI to a terminal frontend in the
+//! same executable through its launch arguments.
 
 use crate::mode_lock::{self, RunMode};
 use crate::platform::terminal;
@@ -29,17 +30,11 @@ pub enum TerminalMode {
 }
 
 impl TerminalMode {
-    fn binary(self) -> &'static str {
-        match self {
-            Self::Cli => "micyou-cli",
-            Self::Tui => "micyou-tui",
-        }
-    }
-
+    /// Launch arguments after the executable name.
     fn args(self) -> &'static [&'static str] {
         match self {
-            Self::Cli => &["serve"],
-            Self::Tui => &[],
+            Self::Cli => &["cli", "serve"],
+            Self::Tui => &["tui"],
         }
     }
 }
@@ -106,8 +101,20 @@ impl Drop for ModeSwitchGuard<'_> {
     }
 }
 
+/// The running executable. On Linux an AppImage mount disappears when this
+/// process exits, so relaunch the original AppImage instead of the mounted
+/// binary it contains.
+fn current_binary() -> Result<std::path::PathBuf, String> {
+    #[cfg(target_os = "linux")]
+    if let Some(appimage) = std::env::var_os("APPIMAGE").filter(|path| !path.is_empty()) {
+        return Ok(std::path::PathBuf::from(appimage));
+    }
+    std::env::current_exe().map_err(|e| format!("cannot locate the current executable: {e}"))
+}
+
 /// Stop the server, release the GUI lock and open a terminal running the
-/// target frontend. The caller should exit after this succeeds.
+/// target frontend from the current executable. The caller should exit after
+/// this succeeds.
 pub async fn switch_to_terminal(state: &ServerState, target: TerminalMode) -> Result<(), String> {
     // Tray and webview events can arrive close together. Reserve the handoff
     // before the first await so only one target can ever be launched.
@@ -121,9 +128,7 @@ pub async fn switch_to_terminal(state: &ServerState, target: TerminalMode) -> Re
             ));
         }
     }
-    let binary = terminal::find_binary(target.binary()).ok_or_else(|| {
-        format!("{} binary not found - install it or add it to PATH", target.binary())
-    })?;
+    let binary = current_binary()?;
 
     // Stop before handing off, otherwise the GUI's audio thread would still
     // hold the output device while the terminal frontend starts.

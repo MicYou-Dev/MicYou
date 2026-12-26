@@ -290,8 +290,8 @@
       "desc": "CLI 同 TUI 模式用少啲記憶體，喺終端機入面運行",
       "switchButton": "切換到 CLI 模式",
       "switchTuiButton": "切換到 TUI 模式",
-      "confirmSwitch": "要切換到 CLI 模式？圖形介面會關閉，終端機會打開運行 micyou-cli serve",
-      "confirmSwitchTui": "要切換到 TUI 模式？圖形介面會關閉，終端機會打開運行 micyou-tui",
+      "confirmSwitch": "要切換到 CLI 模式？圖形介面會關閉，終端機會打開運行 micyou cli serve",
+      "confirmSwitchTui": "要切換到 TUI 模式？圖形介面會關閉，終端機會打開運行 micyou tui",
       "switchFailed": "切換失敗",
       "guiCurrent": "圖形介面 (GUI)",
       "cliRunningShort": "CLI 運行中",
@@ -595,7 +595,7 @@
     "complete": "設定完成",
     "completeDesc": "搞掂晒！你而家可以開始用 MicYou 喇！",
     "startUsing": "開始使用",
-    "cliTuiHint": "CLI/TUI：安裝程式亦包含 micyou-cli 同 micyou-tui，可以喺 設定 → 執行模式 切換，適合無介面或者終端使用。"
+    "cliTuiHint": "CLI/TUI：同一個程式可透過啟動參數啟用無介面或者終端模式（micyou cli / micyou tui），可以喺 設定 → 執行模式 切換，適合無介面或者終端使用。"
   },
   "vbcableDetect": {
     "title": "需要虛擬咪高峰驅動",

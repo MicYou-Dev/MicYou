@@ -4,11 +4,7 @@ version.workspace = true
 authors.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "MicYou interactive terminal interface"
-
-[[bin]]
-name = "micyou-tui"
-path = "src/main.rs"
+description = "MicYou interactive terminal frontend library"
 
 [dependencies]
 micyou-core = { workspace = true, features = ["headless-host", "vbcable", "web-server"] }
@@ -19,6 +15,3 @@ crossterm = "0.29"
 ratatui = "0.30"
 sysinfo = "0.39.6"
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
-
-[build-dependencies]
-tauri-winres.workspace = true
