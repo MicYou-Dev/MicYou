@@ -32,6 +32,7 @@ import com.lanrhyme.micyou.audio.AndroidAudioSource
 import com.lanrhyme.micyou.audio.AudioEngine
 import com.lanrhyme.micyou.audio.AudioFormat
 import com.lanrhyme.micyou.audio.ChannelCount
+import com.lanrhyme.micyou.audio.HardwareAecSessionStatus
 import com.lanrhyme.micyou.audio.SampleRate
 import com.lanrhyme.micyou.audio.availableAudioFormats
 import com.lanrhyme.micyou.audio.defaultAudioFormat
@@ -70,7 +71,9 @@ data class AudioStreamUiState(
 
     val androidAudioSourceName: String = "Mic",
     val enableHardwareAec: Boolean = false,
-    val isHardwareAecAvailable: Boolean = false
+    val isHardwareAecAvailable: Boolean = false,
+    val aecSessionStatus: HardwareAecSessionStatus = HardwareAecSessionStatus.Inactive,
+    val activeAudioSource: AndroidAudioSource? = null
 )
 
 private val AudioStreamUiState.tcpPort: Int
@@ -212,6 +215,18 @@ class AudioStreamViewModel : ViewModel() {
         auxiliaryScope.launch {
             _audioEngine.isMuted.collect { muted ->
                 _uiState.update { it.copy(isMuted = muted) }
+            }
+        }
+
+        auxiliaryScope.launch {
+            _audioEngine.aecSessionStatus.collect { status ->
+                _uiState.update { it.copy(aecSessionStatus = status) }
+            }
+        }
+
+        auxiliaryScope.launch {
+            _audioEngine.activeAudioSource.collect { source ->
+                _uiState.update { it.copy(activeAudioSource = source) }
             }
         }
 

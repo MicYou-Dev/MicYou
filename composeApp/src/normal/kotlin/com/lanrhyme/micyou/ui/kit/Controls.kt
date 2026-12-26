@@ -99,11 +99,7 @@ internal fun MicToggle(
     checked: Boolean,
     onChange: (Boolean) -> Unit,
     enabled: Boolean = true,
-) = if (enabled) {
-    RevoSettingSwitch(title, checked, onChange, summary = summary)
-} else {
-    RevoSettingItem(title, summary = summary)
-}
+) = RevoSettingSwitch(title, checked, onChange, enabled = enabled, summary = summary)
 
 @Composable
 internal fun MicSelect(

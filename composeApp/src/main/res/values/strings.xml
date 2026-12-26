@@ -23,9 +23,10 @@
     <string name="autoCheckUpdateLabel">Auto Check for Updates</string>
     <string name="autoConfigDesc">Automatically select optimal audio settings based on connection mode</string>
     <string name="autoConfigLabel">Auto Configure Audio</string>
-    <string name="hardwareAecLabel">Hardware Echo Cancellation</string>
-    <string name="hardwareAecDesc">Use device AcousticEchoCanceler with VOICE_COMMUNICATION to reduce speaker loopback (may affect audio quality)</string>
-    <string name="hardwareAecUnavailable">Hardware echo cancellation is not available on this device</string>
+    <string name="hardwareAecLabel">Device Echo Cancellation</string>
+    <string name="hardwareAecDesc">Attempts to reduce this device\'s speaker sound being picked up by its mic. Prefers the call audio source and may affect audio quality. Results vary by device and playback app. Use desktop AEC for PC speaker output.</string>
+    <string name="hardwareAecUnavailable">Device echo cancellation is not available on this device</string>
+    <string name="hardwareAecSessionFailed">Device echo cancellation failed to activate for this session</string>
     <string name="autoStartDesc">Start streaming automatically on app launch</string>
     <string name="autoStartLabel">Auto Start</string>
     <string name="autoReconnectLabel">Auto reconnect</string>

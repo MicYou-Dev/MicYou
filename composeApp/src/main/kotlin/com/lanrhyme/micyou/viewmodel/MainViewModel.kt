@@ -25,8 +25,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.lanrhyme.micyou.audio.AudioEngine
+import com.lanrhyme.micyou.audio.AndroidAudioSource
 import com.lanrhyme.micyou.audio.AudioFormat
 import com.lanrhyme.micyou.audio.ChannelCount
+import com.lanrhyme.micyou.audio.HardwareAecSessionStatus
 import com.lanrhyme.micyou.audio.SampleRate
 import com.lanrhyme.micyou.network.ConnectionErrorDetails
 import com.lanrhyme.micyou.network.DiscoveredDevice
@@ -99,6 +101,8 @@ data class AppUiState(
     val androidAudioSourceName: String = "Mic",
     val enableHardwareAec: Boolean = false,
     val isHardwareAecAvailable: Boolean = false,
+    val aecSessionStatus: HardwareAecSessionStatus = HardwareAecSessionStatus.Inactive,
+    val activeAudioSource: AndroidAudioSource? = null,
 
     // Settings State
     val themeMode: ThemeMode = ThemeMode.System,
@@ -234,6 +238,8 @@ class MainViewModel : ViewModel() {
                         androidAudioSourceName = audioState.androidAudioSourceName,
                         enableHardwareAec = audioState.enableHardwareAec,
                         isHardwareAecAvailable = audioState.isHardwareAecAvailable,
+                        aecSessionStatus = audioState.aecSessionStatus,
+                        activeAudioSource = audioState.activeAudioSource,
                         themeMode = settingsState.themeMode,
                         seedColor = settingsState.seedColor,
                         useDynamicColor = settingsState.useDynamicColor,

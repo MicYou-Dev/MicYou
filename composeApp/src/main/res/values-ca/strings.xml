@@ -16,9 +16,10 @@
     <string name="autoCheckUpdateLabel">自动检查更新喵~</string>
     <string name="autoConfigDesc">根据连接模式自动选择最佳音频设置喵~</string>
     <string name="autoConfigLabel">自动配置音频喵~</string>
-    <string name="hardwareAecLabel">硬件回声消除喵~</string>
-    <string name="hardwareAecDesc">启用设备 AcousticEchoCanceler 并使用 VOICE_COMMUNICATION 音频源以减少扬声器回流（可能会影响音质）喵~</string>
-    <string name="hardwareAecUnavailable">当前设备不支持硬件回声消除喵~</string>
+    <string name="hardwareAecLabel">设备端回声消除喵~</string>
+    <string name="hardwareAecDesc">尝试减少本机扬声器的声音被麦克风再次收录喵~ 开启后优先使用通话音源，可能会影响音质。效果因设备和播放方式而异，电脑音箱外放请用桌面端回声消除喵~</string>
+    <string name="hardwareAecUnavailable">当前设备不支持设备端回声消除喵~</string>
+    <string name="hardwareAecSessionFailed">本次录音中设备端回声消除没能生效喵~</string>
     <string name="autoStartDesc">应用启动时自动开始传输喵~</string>
     <string name="autoStartLabel">自动启动喵~</string>
     <string name="autoReconnectLabel">自动重连喵~</string>
