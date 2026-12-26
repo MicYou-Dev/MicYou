@@ -3465,7 +3465,9 @@ dependencies = [
  "gtk",
  "libc",
  "log",
+ "micyou-cli",
  "micyou-core",
+ "micyou-tui",
  "objc",
  "serde",
  "serde_json",
@@ -3511,7 +3513,6 @@ dependencies = [
  "micyou-plugin",
  "semver",
  "serde_json",
- "tauri-winres",
  "tokio",
  "wat",
  "zip",
@@ -3597,7 +3598,6 @@ dependencies = [
  "micyou-core",
  "ratatui",
  "sysinfo",
- "tauri-winres",
  "tokio",
 ]
 

@@ -5,9 +5,9 @@
   "version": "2.3.0",
   "identifier": "com.lanrhyme.micyou",
   "build": {
-    "beforeDevCommand": "bun run build-tray-icon && bun run prepare-sidecars:dev && bun run dev",
+    "beforeDevCommand": "bun run build-tray-icon && bun run dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "bun run sync-version && bun run build-tray-icon && bun run prepare-sidecars && bun run build",
+    "beforeBuildCommand": "bun run sync-version && bun run build-tray-icon && bun run build",
     "beforeBundleCommand": "bun run clean-bundles && bun run build-macos-icon && bun run build-dmg-background",
     "frontendDist": "../dist"
   },
@@ -44,10 +44,6 @@
       "appimage"
     ],
     "category": "Music",
-    "externalBin": [
-      "binaries/micyou-cli",
-      "binaries/micyou-tui"
-    ],
     "resources": [
       "resources/*"
     ],

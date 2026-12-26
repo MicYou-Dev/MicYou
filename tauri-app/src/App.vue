@@ -155,8 +155,9 @@ const toggleStreaming = async () => {
 const streamingRef = computed(() => server.isStreaming(server.serverState.value));
 const visibilityRef = computed(() => !win.isHidden.value);
 
-// Handing the GUI over to the CLI/TUI closes this app and opens a terminal, so
-// it is confirmed first. Shared by the tray and the native app menu.
+// Handing the GUI over to the CLI/TUI closes this app and opens a terminal
+// running the same executable with a mode argument, so it is confirmed first.
+// Shared by the tray and the native app menu.
 async function switchToCli() {
   const confirmSwitch = confirm(t('settings.runMode.confirmSwitch'));
   if (!confirmSwitch) return;

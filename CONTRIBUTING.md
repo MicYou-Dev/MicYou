@@ -15,8 +15,8 @@ We welcome bug reports, feature requests, code contributions, and translations.
     - `micyou-protocol` — network protocol definitions (Protobuf)
     - `micyou-audio` — audio transport, buffering, and DSP processing chain
     - `micyou-plugin` — plugin framework (Native and WASM runtimes)
-    - `micyou-cli` — command-line server (binary `micyou-cli`)
-    - `micyou-tui` — interactive terminal dashboard (binary `micyou-tui`)
+    - `micyou-cli` — command-line frontend library (launched as `micyou cli ...`)
+    - `micyou-tui` — interactive terminal frontend library (launched as `micyou tui`)
 - `plugins/` — example plugins and development resources
 - `docs/` — project documentation (including plugin specifications and development guides)
 - `img/` — README and project screenshots
@@ -87,7 +87,7 @@ path-filtered **Web Client** workflow without building Android or the desktop.
 
 The production server embeds the HTML at Rust compile time. For an end-to-end
 phone/audio test after editing it, close the installed app and run
-`cargo run -p micyou-cli -- serve --mode web --port 8443` from `tauri-app`, or
+`cargo run -p micyou-app -- cli serve --mode web --port 8443` from `tauri-app`, or
 rebuild the desktop GUI. Opening the static preview does not modify an installed
 MicYou executable.
 
@@ -105,11 +105,11 @@ The desktop server can also run without the GUI:
 
 ```bash
 cd tauri-app
-cargo run -p micyou-cli -- serve    # CLI (headless; run `cargo run -p micyou-cli -- --help` for all commands)
-cargo run -p micyou-tui             # interactive TUI dashboard
+cargo run -p micyou-app -- cli serve    # CLI (headless; run `cargo run -p micyou-app -- cli --help` for all commands)
+cargo run -p micyou-app -- tui          # interactive TUI dashboard
 ```
 
-The GUI, CLI, and TUI all share the same server configuration and DSP settings.
+The GUI, CLI, and TUI are modes of the same `micyou` executable and share the same server configuration and DSP settings.
 
 ### Versioning
 

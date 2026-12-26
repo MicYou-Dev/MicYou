@@ -290,8 +290,8 @@
       "desc": "CLI 和 TUI 模式使用較少記憶體，在終端機中執行",
       "switchButton": "切換到 CLI 模式",
       "switchTuiButton": "切換到 TUI 模式",
-      "confirmSwitch": "切換到 CLI 模式？圖形介面將關閉，終端機會開啟並執行 micyou-cli serve",
-      "confirmSwitchTui": "切換到 TUI 模式？圖形介面將關閉，終端機會開啟並執行 micyou-tui",
+      "confirmSwitch": "切換到 CLI 模式？圖形介面將關閉，終端機會開啟並執行 micyou cli serve",
+      "confirmSwitchTui": "切換到 TUI 模式？圖形介面將關閉，終端機會開啟並執行 micyou tui",
       "switchFailed": "切換失敗",
       "guiCurrent": "圖形介面 (GUI)",
       "cliRunningShort": "CLI 執行中",
@@ -595,7 +595,7 @@
     "complete": "設定完成",
     "completeDesc": "一切就緒！您現在可以開始使用 MicYou 了！",
     "startUsing": "開始使用",
-    "cliTuiHint": "CLI/TUI：安裝程式同時包含 micyou-cli 與 micyou-tui，可在 設定 → 執行模式 中切換，適合無介面或終端使用。"
+    "cliTuiHint": "CLI/TUI：同一個程式可透過啟動參數啟用無介面或終端模式（micyou cli / micyou tui），可在 設定 → 執行模式 中切換，適合無介面或終端使用。"
   },
   "vbcableDetect": {
     "title": "需要虛擬麥克風驅動程式",

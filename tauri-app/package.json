@@ -17,8 +17,6 @@
     "web:preview": "node scripts/web-preview.mjs",
     "test:web": "node --test tests/*.test.cjs",
     "test:web:browser": "playwright test --config playwright.web.config.ts",
-    "prepare-sidecars": "bun prepare-sidecars.js",
-    "prepare-sidecars:dev": "bun prepare-sidecars.js --debug",
     "tauri": "bun run-tauri.js",
     "sync-version": "bun sync-version.js"
   },

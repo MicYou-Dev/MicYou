@@ -23,10 +23,12 @@ license = "GPL-3.0-or-later"
 
 [workspace.dependencies]
 micyou-audio = { path = "crates/micyou-audio" }
+micyou-cli = { path = "crates/micyou-cli" }
 micyou-core = { path = "crates/micyou-core", default-features = false }
 micyou-infer = { path = "crates/micyou-infer" }
 micyou-plugin = { path = "crates/micyou-plugin" }
 micyou-protocol = { path = "crates/micyou-protocol" }
+micyou-tui = { path = "crates/micyou-tui" }
 
 clap = { version = "4", features = ["derive"] }
 cpal = "0.18.2"
@@ -37,7 +39,6 @@ reqwest = { version = "0.13.4", features = ["json", "blocking"] }
 semver = "1.0.28"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.150"
-tauri-winres = "0.3.6"
 tokio = "1.52.3"
 wat = "1.255.0"
 zip = { version = "8", default-features = false, features = ["deflate"] }

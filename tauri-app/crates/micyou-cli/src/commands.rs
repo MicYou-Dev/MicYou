@@ -186,7 +186,7 @@ pub fn cmd_mics() {
         println!("  available: {}", status.available);
         println!("  virtual sink: {}", status.device_exists);
         if status.available && !status.device_exists {
-            println!("  run `micyou-cli serve` to auto-setup the virtual sink, or use the GUI");
+            println!("  run `micyou cli serve` to auto-setup the virtual sink, or use the GUI");
         }
         if !status.available {
             println!("  PipeWire not detected (is pipewire-pulse running?)");
@@ -214,7 +214,7 @@ pub fn cmd_mics() {
             micyou_core::platform::steam_audio::driver_present()
         );
         if !installed {
-            println!("  run `micyou-cli mics install` to configure Steam Streaming Microphone");
+            println!("  run `micyou cli mics install` to configure Steam Streaming Microphone");
         }
     }
     #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]

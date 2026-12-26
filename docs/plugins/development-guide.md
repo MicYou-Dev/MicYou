@@ -163,13 +163,13 @@ Manifest 示例（`plugin.json`）：
   - 要求：按平台分别编译（.so / .dylib / .dll），须声明 `arches`
   - 注意：process() 内禁止调用宿主 API（实时安全）
 
-### 开发工具（micyou-cli plugin）
+### 开发工具（micyou cli plugin）
 
 ```bash
-micyou-cli plugin create dev.micyou.myplugin          # 生成 wasm 骨架（默认）
-micyou-cli plugin create dev.micyou.mynative --runtime native
-micyou-cli plugin validate ./myplugin                 # 校验 plugin.json 与入口产物
-micyou-cli plugin package ./myplugin -o out.zip       # 打包为可导入 zip
+micyou cli plugin create dev.micyou.myplugin          # 生成 wasm 骨架（默认）
+micyou cli plugin create dev.micyou.mynative --runtime native
+micyou cli plugin validate ./myplugin                 # 校验 plugin.json 与入口产物
+micyou cli plugin package ./myplugin -o out.zip       # 打包为可导入 zip
 ```
 
 - `create` 生成 plugin.json + 入口模板 + panel.html + README
@@ -310,7 +310,7 @@ C 插件直接 `#include "micyou_plugin_abi.h"` 实现符号即可，导出宏�
 WASM 插件是 core wasm 模块（无需 WASI），在 `wasmi` 纯 Rust 解释器中沙箱执行
 
 > **用高级语言写，别手写 WAT**
-> 推荐用 Rust 编译到 `wasm32-unknown-unknown`（`micyou-cli plugin create --runtime wasm`
+> 推荐用 Rust 编译到 `wasm32-unknown-unknown`（`micyou cli plugin create --runtime wasm`
 > 默认就生成 Rust 骨架并自动编译），类型安全、可维护、标准库可用
 > WAT 手写仅保留给体积极致或零工具链的高级场景（`--lang wat`）
 
@@ -345,7 +345,7 @@ WASM 插件是 core wasm 模块（无需 WASI），在 `wasmi` 纯 Rust 解释�
 
 ### 完整最小示例（Rust）
 
-`micyou-cli plugin create dev.micyou.hello --runtime wasm` 生成完整 Rust 骨架（推荐路径）
+`micyou cli plugin create dev.micyou.hello --runtime wasm` 生成完整 Rust 骨架（推荐路径）
 
 #### 构建
 
@@ -355,7 +355,7 @@ cargo build --release                      # 骨架内执行（.cargo/config.tom
 cp target/wasm32-unknown-unknown/release/myplugin.wasm main.wasm
 ```
 
-`micyou-cli plugin create` 已内置编译：检测到 wasm32 目标时自动产出 `main.wasm`
+`micyou cli plugin create` 已内置编译：检测到 wasm32 目标时自动产出 `main.wasm`
 
 #### 核心骨架（src/lib.rs）
 
@@ -405,14 +405,14 @@ pub extern "C" fn handle_message(ptr: *const u8, len: i32) -> i32 {
 ```
 
 > 完整模板含全部工具函数（字符串写入/读取、payload 读取）与 `process` DSP 示例，
-> 见 `micyou-cli plugin create --runtime wasm` 生成的骨架
+> 见 `micyou cli plugin create --runtime wasm` 生成的骨架
 
 ### 高级场景：手写 WAT（仅限特殊需求）
 
 仅在需要极致体积或无法引入完整编译器时，可手写 WebAssembly 文本格式（WAT）：
 
 ```bash
-micyou-cli plugin create <id> --runtime wasm --lang wat
+micyou cli plugin create <id> --runtime wasm --lang wat
 ```
 
 要点说明：
@@ -585,7 +585,7 @@ await call('play', { id: 'beep' });
 
 ## 端到端开发流程
 
-从零到市场发布的完整流程（配合 `micyou-cli plugin` 工具链）
+从零到市场发布的完整流程（配合 `micyou cli plugin` 工具链）
 
 ### 第 0 步：规划
 
@@ -601,11 +601,11 @@ await call('play', { id: 'beep' });
 
 ```bash
 # WASM 插件（默认 Rust 骨架，自动编译 main.wasm）
-micyou-cli plugin create dev.yourname.myplugin \
+micyou cli plugin create dev.yourname.myplugin \
   --kind utility --capabilities config.read,config.write
 
 # Native 插件
-micyou-cli plugin create dev.yourname.mydsp \
+micyou cli plugin create dev.yourname.mydsp \
   --runtime native --kind dsp
 ```
 
@@ -614,7 +614,7 @@ micyou-cli plugin create dev.yourname.mydsp \
 ### 第 2 步：开发循环（热重装）
 
 ```bash
-micyou-cli plugin dev <插件目录>
+micyou cli plugin dev <插件目录>
 ```
 
 - 首次自动 validate + install（部署到 `~/.config/micyou/plugins/<id>/`）
@@ -625,7 +625,7 @@ micyou-cli plugin dev <插件目录>
 ### 第 3 步：验证
 
 ```bash
-micyou-cli plugin validate <插件目录>
+micyou cli plugin validate <插件目录>
 # 校验 manifest 结构 + 入口产物存在性
 ```
 
@@ -634,7 +634,7 @@ micyou-cli plugin validate <插件目录>
 ### 第 4 步：打包
 
 ```bash
-micyou-cli plugin package <插件目录> -o myplugin.zip
+micyou cli plugin package <插件目录> -o myplugin.zip
 # zip 根目录含 plugin.json，应用内可导入
 ```
 
@@ -654,11 +654,11 @@ MicYou 插件市场索引仅维护元数据，插件二进制由开发者仓库�
 
 ```bash
 # 升级小版本 (patch +1) 或指定版本
-micyou-cli plugin bump <插件目录>
-micyou-cli plugin bump <插件目录> 1.1.0
+micyou cli plugin bump <插件目录>
+micyou cli plugin bump <插件目录> 1.1.0
 
 # 重新打包
-micyou-cli plugin package <插件目录> -o plugin.zip
+micyou cli plugin package <插件目录> -o plugin.zip
 ```
 
 发布新版本只需在代码仓库创建新 Release 并向市场仓库同步更新 `plugin.json` 中的 `version` 与 `downloadUrl`，客户端检测到新版本后即可一键无感更新。
