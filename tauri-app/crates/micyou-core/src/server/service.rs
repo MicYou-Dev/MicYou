@@ -494,7 +494,7 @@ pub async fn stop_server(state: &ServerState) -> Result<String, String> {
         .await;
     // Restore the original input device (BlackHole cleanup).
     #[cfg(target_os = "macos")]
-    crate::platform::blackhole::sync_input_with_connection(false).await;
+    crate::platform::blackhole::restore_input().await;
     audio_result?;
     if !had_token {
         return Err("Server is not running".to_string());

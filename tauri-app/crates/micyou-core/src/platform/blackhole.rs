@@ -22,19 +22,7 @@ pub struct BlackHoleStatus {
     pub device_name: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub struct BlackHoleResult {
-    pub success: bool,
-    pub message: Option<String>,
-}
-
-#[derive(Debug, Clone)]
-struct AudioDevice {
-    id: String,
-    name: String,
-}
-
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", test))]
 fn is_blackhole_name(name: &str) -> bool {
     let lower = name.to_lowercase();
     lower.contains("blackhole")
@@ -87,7 +75,7 @@ fn find_blackhole_device_name() -> Option<String> {
 }
 
 /// Get the path to SwitchAudioSource, checking Homebrew paths on macOS
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", test))]
 fn get_switch_audio_source_cmd() -> std::path::PathBuf {
     let paths = [
         "/opt/homebrew/bin/SwitchAudioSource",
@@ -122,119 +110,6 @@ pub async fn is_switch_audio_source_installed() -> bool {
     false
 }
 
-#[cfg(not(target_os = "macos"))]
-async fn get_current_input_device() -> Option<AudioDevice> {
-    None
-}
-
-/// Get the current default input device via SwitchAudioSource
-#[cfg(target_os = "macos")]
-async fn get_current_input_device() -> Option<AudioDevice> {
-    let cmd = get_switch_audio_source_cmd();
-    let output = tokio::process::Command::new(&cmd)
-        .args(["-c", "-t", "input", "-f", "json"])
-        .output()
-        .await
-        .ok()?;
-
-    if !output.status.success() {
-        return None;
-    }
-
-    let json_str = String::from_utf8_lossy(&output.stdout);
-    parse_device_json(&json_str)
-}
-
-#[cfg(not(target_os = "macos"))]
-async fn set_default_input_device(_device_id: &str) -> bool {
-    false
-}
-
-/// Set the default input device via SwitchAudioSource
-#[cfg(target_os = "macos")]
-async fn set_default_input_device(device_id: &str) -> bool {
-    let cmd = get_switch_audio_source_cmd();
-    tokio::process::Command::new(&cmd)
-        .args(["-t", "input", "-i", device_id])
-        .output()
-        .await
-        .map(|o| o.status.success())
-        .unwrap_or(false)
-}
-
-#[cfg(not(target_os = "macos"))]
-async fn find_blackhole_input_device() -> Option<AudioDevice> {
-    None
-}
-
-/// Find BlackHole device in the input device list
-#[cfg(target_os = "macos")]
-async fn find_blackhole_input_device() -> Option<AudioDevice> {
-    let cmd = get_switch_audio_source_cmd();
-    let output = tokio::process::Command::new(&cmd)
-        .args(["-a", "-t", "input", "-f", "json"])
-        .output()
-        .await
-        .ok()?;
-
-    if !output.status.success() {
-        return None;
-    }
-
-    let json_str = String::from_utf8_lossy(&output.stdout);
-    let content = json_str
-        .trim()
-        .trim_start_matches('[')
-        .trim_end_matches(']');
-
-    for obj_str in content.split("},").map(|s| {
-        if s.contains('}') {
-            s.to_string()
-        } else {
-            format!("{}}}", s)
-        }
-    }) {
-        if let Some(device) = parse_device_json_single(&obj_str) {
-            if is_blackhole_name(&device.name) {
-                return Some(device);
-            }
-        }
-    }
-    None
-}
-#[cfg(target_os = "macos")]
-fn parse_device_json(json: &str) -> Option<AudioDevice> {
-    let content = json.trim().trim_start_matches('[').trim_end_matches(']');
-    parse_device_json_single(content)
-}
-
-#[cfg(target_os = "macos")]
-fn parse_device_json_single(obj_str: &str) -> Option<AudioDevice> {
-    let id = extract_json_field(obj_str, "id")?;
-    let name = extract_json_field(obj_str, "name")?;
-    Some(AudioDevice { id, name })
-}
-
-#[cfg(target_os = "macos")]
-fn extract_json_field(json: &str, field: &str) -> Option<String> {
-    let needle = format!("\"{}\"", field);
-    let start = json.find(&needle)? + needle.len();
-    let rest = &json[start..];
-    let colon = rest.find(':')?;
-    let after_colon = rest[colon + 1..].trim_start();
-    if !after_colon.starts_with('"') {
-        return None;
-    }
-    let value_start = 1;
-    let value_end = after_colon[value_start..].find('"')?;
-    Some(after_colon[value_start..value_start + value_end].to_string())
-}
-
-// State for saving/restoring the original input device
-use std::sync::Mutex;
-
-static ORIGINAL_INPUT_DEVICE: Mutex<Option<AudioDevice>> = Mutex::new(None);
-
 /// Get full BlackHole status for the frontend
 pub async fn check_blackhole() -> Result<BlackHoleStatus, String> {
     let installed = is_installed();
@@ -252,114 +127,238 @@ pub async fn check_blackhole() -> Result<BlackHoleStatus, String> {
     })
 }
 
-/// Set BlackHole as the system default input device, saving the original
-pub async fn set_blackhole_as_input() -> Result<BlackHoleResult, String> {
-    if !is_installed() {
-        return Ok(BlackHoleResult {
-            success: false,
-            message: Some("BlackHole is not installed".to_string()),
-        });
-    }
-
-    if !is_switch_audio_source_installed().await {
-        return Ok(BlackHoleResult {
-            success: false,
-            message: Some(
-                "SwitchAudioSource is not installed. Install with: brew install switchaudio-osx"
-                    .to_string(),
-            ),
-        });
-    }
-
-    // Save current input device before switching, only if we haven't saved one already
-    {
-        let already_saved = ORIGINAL_INPUT_DEVICE
-            .lock()
-            .map(|g| g.is_some())
-            .unwrap_or(false);
-        if !already_saved {
-            if let Some(current) = get_current_input_device().await {
-                if let Ok(mut orig) = ORIGINAL_INPUT_DEVICE.lock() {
-                    if orig.is_none() {
-                        *orig = Some(current);
-                    }
-                }
-            }
-        }
-    }
-
-    // Find BlackHole in input devices
-    let blackhole = find_blackhole_input_device().await;
-    let device = match blackhole {
-        Some(d) => d,
-        None => {
-            return Ok(BlackHoleResult {
-                success: false,
-                message: Some("BlackHole input device not found".to_string()),
-            });
-        }
-    };
-
-    let success = set_default_input_device(&device.id).await;
-    Ok(BlackHoleResult {
-        success,
-        message: if success {
-            Some(format!("Set default input to: {}", device.name))
-        } else {
-            Some("Failed to set default input device".to_string())
-        },
-    })
-}
-
-/// Restore the original input device (internal logic, callable from stop_server)
-pub async fn do_restore_input_device() -> Result<(), String> {
-    let original = {
-        ORIGINAL_INPUT_DEVICE
-            .lock()
-            .ok()
-            .and_then(|guard| (*guard).clone())
-    };
-
-    let device = match original {
-        Some(d) => d,
-        None => return Ok(()),
-    };
-
-    if !is_switch_audio_source_installed().await {
-        return Err("SwitchAudioSource is not installed".to_string());
-    }
-
-    let success = set_default_input_device(&device.id).await;
-    if success {
-        if let Ok(mut guard) = ORIGINAL_INPUT_DEVICE.lock() {
-            *guard = None;
-        }
-    }
-    // On failure, keep the device in ORIGINAL_INPUT_DEVICE for retry
-    Ok(())
-}
-
-/// Switch the macOS input device while a client is connected and restore it otherwise.
 #[cfg(target_os = "macos")]
-pub async fn sync_input_with_connection(connected: bool) {
-    // Serialize external SwitchAudioSource runs so a switch and a restore never overlap.
-    static SWITCH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-    let _guard = SWITCH_LOCK.lock().await;
-    let result = if connected {
-        set_blackhole_as_input().await.and_then(|result| {
-            if result.success {
-                Ok(())
-            } else {
-                Err(result.message.unwrap_or_else(|| "unknown error".to_string()))
-            }
+pub(crate) use routing::{follow_input, restore_input};
+
+#[cfg(any(target_os = "macos", test))]
+mod routing {
+    use super::is_blackhole_name;
+    use tokio_util::sync::CancellationToken;
+
+    #[derive(serde::Deserialize)]
+    struct Device {
+        name: String,
+        id: String,
+    }
+
+    // SwitchAudioSource -a emits one JSON object per line, not a JSON array.
+    fn devices(output: &str) -> impl Iterator<Item = Device> + '_ {
+        output.lines().filter_map(|line| {
+            let device: Device = serde_json::from_str(line).ok()?;
+            device.id.parse::<u32>().ok().filter(|id| *id > 0)?;
+            Some(device)
         })
-    } else {
-        do_restore_input_device().await
-    };
-    if let Err(e) = result {
-        log::warn!("[BlackHole] input switch failed: {e}");
+    }
+
+    struct Route {
+        owner: CancellationToken,
+        original: String,
+        target: String,
+    }
+
+    #[derive(Default)]
+    struct InputState {
+        route: Option<Route>,
+    }
+
+    impl InputState {
+        async fn connect(
+            &mut self,
+            owner: CancellationToken,
+            mut run: impl AsyncFnMut(&[&str]) -> Result<String, String>,
+        ) -> Result<(), String> {
+            if owner.is_cancelled() {
+                return Ok(());
+            }
+            // A replacement connection inherits the original microphone.
+            if let Some(route) = &mut self.route {
+                route.owner = owner;
+                return Ok(());
+            }
+            let list = run(&["-a", "-t", "input", "-f", "json"]).await?;
+            let Some(target) = devices(&list).find(|dev| is_blackhole_name(&dev.name)) else {
+                return Ok(());
+            };
+            let current = run(&["-c", "-t", "input", "-f", "json"]).await?;
+            let original = devices(&current)
+                .next()
+                .ok_or("Cannot identify current input")?;
+            if is_blackhole_name(&original.name) || owner.is_cancelled() {
+                return Ok(());
+            }
+            run(&["-t", "input", "-i", &target.id]).await?;
+            self.route = Some(Route {
+                owner,
+                original: original.id,
+                target: target.id,
+            });
+            Ok(())
+        }
+
+        async fn restore(
+            &mut self,
+            force: bool,
+            mut run: impl AsyncFnMut(&[&str]) -> Result<String, String>,
+        ) -> Result<(), String> {
+            let Some(route) = &self.route else {
+                return Ok(());
+            };
+            if !force && !route.owner.is_cancelled() {
+                return Ok(());
+            }
+            let current = run(&["-c", "-t", "input", "-f", "json"]).await?;
+            let device = devices(&current)
+                .next()
+                .ok_or("Cannot identify current input")?;
+            // A manual input change takes precedence. Keep failed restores for stop/quit to retry.
+            if device.id == route.target && is_blackhole_name(&device.name) {
+                run(&["-t", "input", "-i", &route.original]).await?;
+            }
+            self.route = None;
+            Ok(())
+        }
+    }
+
+    static INPUT: tokio::sync::Mutex<InputState> =
+        tokio::sync::Mutex::const_new(InputState { route: None });
+
+    async fn run(args: &[&str]) -> Result<String, String> {
+        use std::time::Duration;
+        let mut command = tokio::process::Command::new(super::get_switch_audio_source_cmd());
+        command.args(args).kill_on_drop(true);
+        let output = tokio::time::timeout(Duration::from_secs(2), command.output())
+            .await
+            .map_err(|_| "SwitchAudioSource timed out")?
+            .map_err(|err| err.to_string())?;
+        if !output.status.success() {
+            return Err(format!("SwitchAudioSource exited with {}", output.status));
+        }
+        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+    }
+
+    // Keep external commands off the network handshake. Dropping the child guard also
+    // covers task aborts without cancelling the transport's own token.
+    pub(crate) fn follow_input(parent: &CancellationToken) -> tokio_util::sync::DropGuard {
+        let session = parent.child_token();
+        let guard = session.clone().drop_guard();
+        tokio::spawn(async move {
+            if let Err(error) = INPUT.lock().await.connect(session.clone(), run).await {
+                log::warn!("[BlackHole] input switch failed: {error}");
+                return;
+            }
+            session.cancelled().await;
+            if let Err(error) = INPUT.lock().await.restore(false, run).await {
+                log::warn!("[BlackHole] restore failed: {error}");
+            }
+        });
+        guard
+    }
+
+    pub(crate) async fn restore_input() {
+        if let Err(error) = INPUT.lock().await.restore(true, run).await {
+            log::warn!("[BlackHole] restore on stop failed: {error}");
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        const MIC: &str = r#"{"name":"Built-in Mic","id":"11"}"#;
+        const BLACKHOLE: &str = r#"{"name":"BlackHole 2ch","id":"22"}"#;
+        const DEVICES: &str = r#"{"name":"Built-in Mic","id":"11"}
+{"name":"BlackHole 2ch","id":"22"}"#;
+
+        async fn switch(args: &[&str]) -> Result<String, String> {
+            match args {
+                ["-a", "-t", "input", "-f", "json"] => Ok(DEVICES.into()),
+                ["-c", "-t", "input", "-f", "json"] => Ok(MIC.into()),
+                ["-t", "input", "-i", "22"] => Ok(String::new()),
+                _ => panic!("Unexpected switch: {args:?}"),
+            }
+        }
+
+        #[tokio::test]
+        async fn takeover_keeps_original_and_failed_restore_retries_on_quit() {
+            let mut state = InputState::default();
+            let first = CancellationToken::new();
+            let second = CancellationToken::new();
+            state.connect(first.clone(), switch).await.unwrap();
+            assert_eq!(state.route.as_ref().unwrap().original, "11");
+            first.cancel();
+            state
+                .connect(second.clone(), async |_| panic!("duplicate switch"))
+                .await
+                .unwrap();
+            state
+                .restore(false, async |_| panic!("stale disconnect"))
+                .await
+                .unwrap();
+            second.cancel();
+            let failed = state
+                .restore(false, async |args| match args {
+                    ["-c", ..] => Ok(BLACKHOLE.into()),
+                    ["-t", "input", "-i", "11"] => Err("device busy".into()),
+                    _ => panic!("wrong device"),
+                })
+                .await;
+            assert!(failed.is_err());
+            let mut restored = false;
+            state
+                .restore(true, async |args| match args {
+                    ["-c", ..] => Ok(BLACKHOLE.into()),
+                    ["-t", "input", "-i", "11"] => {
+                        restored = true;
+                        Ok(String::new())
+                    }
+                    _ => panic!("wrong device"),
+                })
+                .await
+                .unwrap();
+            assert!(restored && state.route.is_none());
+        }
+
+        #[tokio::test]
+        async fn manual_change_wins_even_on_forced_shutdown() {
+            let mut state = InputState::default();
+            state
+                .connect(CancellationToken::new(), switch)
+                .await
+                .unwrap();
+            state
+                .restore(true, async |args| {
+                    assert_eq!(args[0], "-c");
+                    Ok(r#"{"name":"USB Mic","id":"33"}"#.into())
+                })
+                .await
+                .unwrap();
+            assert!(state.route.is_none());
+        }
+
+        #[tokio::test]
+        async fn no_switch_without_a_restorable_input() {
+            for current in [BLACKHOLE, "", r#"{"id":"","name":"Mic"}"#] {
+                let mut state = InputState::default();
+                let result = state
+                    .connect(CancellationToken::new(), async |args| match args[0] {
+                        "-a" => Ok(DEVICES.into()),
+                        "-c" => Ok(current.into()),
+                        _ => panic!("unsafe switch"),
+                    })
+                    .await;
+                assert_eq!(result.is_ok(), current == BLACKHOLE);
+                assert!(state.route.is_none());
+            }
+        }
+
+        #[tokio::test]
+        async fn cancelled_session_never_launches_commands() {
+            let parent = CancellationToken::new();
+            parent.cancel();
+            let _guard = follow_input(&parent);
+            tokio::task::yield_now().await;
+            restore_input().await;
+            assert!(INPUT.lock().await.route.is_none());
+        }
     }
 }
-
-#[cfg(not(target_os = "macos"))]
-pub async fn sync_input_with_connection(_connected: bool) {}
