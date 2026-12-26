@@ -38,7 +38,7 @@ flowchart LR
 - `service/MicYouTileService.kt`: Quick Settings tile that starts and stops streaming
 - Settings live in SharedPreferences (`android_mic_prefs`), not DataStore, modelled as enums in `audio/AudioSettings.kt`; wire constants live in `util/Constants.kt` and `network/Protocol.kt`
 - `AudioStreamViewModel` owns the connection policy: `auto_start` connects once the microphone permission is granted at launch, and `auto_reconnect` retries an unexpected disconnect `reconnect_retry_count` times every `reconnect_interval_seconds`, then repeats the burst every `reconnect_periodic_minutes` (0 = off). An explicit stop or a manual connect cancels the retry loop; retries stay silent and only the final failure opens the error dialog
-- Haze is reached only through `ui/compose/haze/HazeBridge.kt`, which exists twice: `src/normal` maps onto Haze 2 `hazeBlur`, `src/compat` draws a plain background
+- Haze is reached only through `ui/compose/haze/HazeBridge.kt`, which exists twice: `src/normal` uses the Haze 1 `hazeEffect` API required by RevoUI 0.1.1, `src/compat` draws a plain background
 
 ### api21 compat build
 

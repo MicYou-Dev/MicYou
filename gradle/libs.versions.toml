@@ -16,7 +16,8 @@ ktor = "3.6.0"
 kotlinx-serialization = "1.11.0"
 materialKolor = "5.0.1"
 concentus = "1.0.2"
-haze = "2.0.1"
+# RevoUI 0.1.1 uses the Haze 1 glass APIs removed in Haze 2.
+haze = "1.7.2"
 
 # === 兼容模式版本（启用: -Pmicyou.androidCompat=true）===
 # 兼容 Android 5.0+ (API 21+) 的降级版本
@@ -63,7 +64,6 @@ ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx
 materialKolor = { module = "com.materialkolor:material-kolor", version.ref = "materialKolor" }
 concentus = { module = "io.github.jaredmdobson:concentus", version.ref = "concentus" }
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
-haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "haze" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
