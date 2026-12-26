@@ -1,1045 +1,445 @@
-/*
- * MicYou — Turns your Android device into a high-quality PC microphone.
- * Copyright (C) 2026 LanRhyme <https://github.com/MicYou-Dev/MicYou>
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version, with the MicYou Plugin Exception.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- */
-
+// SPDX-License-Identifier: GPL-3.0-or-later
 package com.lanrhyme.micyou.ui
 
-import com.lanrhyme.micyou.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColor
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.LinkOff
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.Error
-import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.HourglassTop
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.MicOff
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Usb
-import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import com.lanrhyme.micyou.animation.EasingFunctions
-import com.lanrhyme.micyou.animation.rememberBreathAnimation
-import com.lanrhyme.micyou.animation.rememberGlowAnimation
-import com.lanrhyme.micyou.animation.rememberPulseAnimation
-import com.lanrhyme.micyou.animation.rememberRotationAnimation
-import com.lanrhyme.micyou.animation.rememberWaveAnimation
-import com.lanrhyme.micyou.ui.compose.material3.*
-import com.lanrhyme.micyou.ui.compose.haze.HazeState
-import com.lanrhyme.micyou.ui.compose.haze.rememberHazeState
-import kotlinx.coroutines.delay
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.min
-import kotlin.math.sin
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import com.lanrhyme.micyou.settings.Settings
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.lanrhyme.micyou.R
+import com.lanrhyme.micyou.audio.ChannelCount
 import com.lanrhyme.micyou.theme.isDarkThemeActive
-import com.lanrhyme.micyou.ui.visualizer.AudioVisualizer
 import com.lanrhyme.micyou.ui.background.CustomBackground
 import com.lanrhyme.micyou.ui.background.HazeSurface
-import com.lanrhyme.micyou.ui.MobileHome
-import com.lanrhyme.micyou.ui.ShardTextField
+import com.lanrhyme.micyou.ui.compose.haze.HazeState
+import com.lanrhyme.micyou.ui.compose.haze.rememberHazeState
+import com.lanrhyme.micyou.ui.kit.*
+import com.lanrhyme.micyou.ui.visualizer.AudioVisualizer
 import com.lanrhyme.micyou.ui.visualizer.ConnectingAnimation
-import com.lanrhyme.micyou.soundpad.SoundPadUiState
-import com.lanrhyme.micyou.viewmodel.AppUiState
-import com.lanrhyme.micyou.viewmodel.ConnectionMode
-import com.lanrhyme.micyou.viewmodel.MainViewModel
-import com.lanrhyme.micyou.viewmodel.StreamState
-import com.lanrhyme.micyou.viewmodel.VisualizerStyle
+import com.lanrhyme.micyou.viewmodel.*
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MobileHome(viewModel: MainViewModel) {
     val state by viewModel.uiState.collectAsState()
-    val audioLevel by viewModel.audioLevels.collectAsState(initial = 0f)
-    val soundPad by viewModel.soundPadState.collectAsState()
-    // SoundPad 面板展开时收起连接配置卡片，把纵向空间让给音效网格
-    val soundPadPanelOpen = soundPad.showPanel && soundPad.available
-    
-    val snackbarHostState = remember { SnackbarHostState() }
-    val isDarkTheme = isDarkThemeActive(state.themeMode)
-    val forcePureBlackBackground = state.oledPureBlack && isDarkTheme
-    
-    var showSettings by remember { mutableStateOf(false) }
-    var contentVisible by remember { mutableStateOf(false) }
-
-    // Handle Android system back gesture to close settings page (no-op on desktop)
-    BackHandler(enabled = showSettings) {
-        showSettings = false
-    }
-    val hazeState = if (state.backgroundSettings.enableHazeEffect && state.backgroundSettings.hasCustomBackground) {
-        rememberHazeState()
-    } else null
-    
-    LaunchedEffect(Unit) {
-        delay(100)
-        contentVisible = true
-    }
+    val pad by viewModel.soundPadState.collectAsState()
+    val padOpen = pad.available && pad.showPanel
+    var settingsPage by rememberSaveable { mutableStateOf<SettingsStart?>(null) }
+    val settings = settingsPage != null
+    val snackbar = remember { SnackbarHostState() }
+    val focus = LocalFocusManager.current
+    val background = state.backgroundSettings
+    val black = state.oledPureBlack && isDarkThemeActive(state.themeMode)
+    val haze = if (!black && background.enableHazeEffect && background.hasCustomBackground) rememberHazeState() else null
+    val opacity = if (background.hasCustomBackground && !black) background.cardOpacity else 1f
+    BackHandler(settings) { settingsPage = null }
 
     LaunchedEffect(state.snackbarMessage) {
         state.snackbarMessage?.let {
-            snackbarHostState.showSnackbar(it)
+            snackbar.showSnackbar(it)
             viewModel.clearSnackbar()
         }
     }
-
-    LaunchedEffect(soundPad.errorMessage) {
-        soundPad.errorMessage?.let {
-            snackbarHostState.showSnackbar(it)
+    LaunchedEffect(pad.errorMessage) {
+        pad.errorMessage?.let {
+            snackbar.showSnackbar(it)
             viewModel.soundPadConsumeError()
         }
     }
 
-    val focusManager = LocalFocusManager.current
-    LaunchedEffect(showSettings) {
-        if (showSettings) {
-            focusManager.clearFocus()
-        }
-    }
-
-    // settings overlay handled below via AnimatedVisibility so exit animation can run
-
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.surfaceContainer) { padding ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            CustomBackground(
-                settings = state.backgroundSettings,
-                modifier = Modifier.fillMaxSize(),
-                hazeState = hazeState,
-                forcePureBlackBackground = forcePureBlackBackground
-            )
-            
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // Header
-                AnimatedCardVisibility(
-                    visible = contentVisible,
-                    delayMillis = 50
-                ) {
-                    MobileHeaderSection(
-                                                state = state,
-                        onOpenSettings = { showSettings = true },
-                                                cardOpacity = state.backgroundSettings.cardOpacity,
-                        hazeState = hazeState
-                    )
-                }
-
-                // Connection config（SoundPad 面板展开时收起）
-                AnimatedVisibility(
-                    visible = !soundPadPanelOpen,
-                    enter = expandVertically(animationSpec = tween(300, easing = EasingFunctions.EaseOutExpo))
-                            + fadeIn(animationSpec = tween(220)),
-                    exit = shrinkVertically(animationSpec = tween(220, easing = EasingFunctions.EaseInOutExpo))
-                            + fadeOut(animationSpec = tween(150))
-                ) {
-                    AnimatedCardVisibility(
-                        visible = contentVisible,
-                        delayMillis = 150
-                    ) {
-                        ConnectionConfigCard(
-                            state = state,
-                            viewModel = viewModel,
-                                                    cardOpacity = state.backgroundSettings.cardOpacity,
-                            hazeState = hazeState
-                        )
-                    }
-                }
-
-                // Main control
-                AnimatedCardVisibility(
-                    visible = contentVisible,
-                    delayMillis = 250,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    MainControlCard(
-                        state = state,
-                        viewModel = viewModel,
-                        audioLevel = audioLevel,
-                                                cardOpacity = state.backgroundSettings.cardOpacity,
-                        hazeState = hazeState
-                    )
-                }
-
-                // SoundPad Panel（桌面端音效板遥控；从底部滑入，沿袭旧版布局）
-                AnimatedVisibility(
-                    visible = soundPadPanelOpen && contentVisible,
-                    enter = slideInVertically(
-                        initialOffsetY = { it },
-                        animationSpec = tween(300, easing = EasingFunctions.EaseOutExpo)
-                    ) + fadeIn(animationSpec = tween(200)),
-                    exit = slideOutVertically(
-                        targetOffsetY = { it },
-                        animationSpec = tween(250, easing = EasingFunctions.EaseInOutExpo)
-                    ) + fadeOut(animationSpec = tween(150))
-                ) {
-                    SoundPadPanel(
-                        soundPad = soundPad,
-                        viewModel = viewModel,
-                        cardOpacity = state.backgroundSettings.cardOpacity,
-                        hazeState = hazeState,
-                        enableHazeEffect = state.backgroundSettings.enableHazeEffect,
-                        modifier = Modifier.fillMaxHeight(2f / 3f)
-                    )
-                }
-
-                // Bottom bar (mute + soundpad + status)
-                AnimatedCardVisibility(
-                    visible = contentVisible,
-                    delayMillis = 350
-                ) {
-                    MobileBottomBar(
-                        state = state,
-                        viewModel = viewModel,
-                        soundPad = soundPad,
-                                                cardOpacity = state.backgroundSettings.cardOpacity,
-                        hazeState = hazeState
-                    )
-                }
-            }
-            // Settings page overlay
-            AnimatedVisibility(
-                visible = showSettings,
-                enter = slideInHorizontally(
-                    initialOffsetX = { it },
-                    animationSpec = tween(360, easing = EasingFunctions.EaseOutExpo)
-                ) + fadeIn(animationSpec = tween(240)),
-                exit = slideOutHorizontally(
-                    targetOffsetX = { it },
-                    animationSpec = tween(300, easing = EasingFunctions.EaseInOutExpo)
-                ) + fadeOut(animationSpec = tween(200))
-            ) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    shadowElevation = 0.dp,
-                    tonalElevation = 0.dp
-                ) {
-                    MobileSettingsPage(viewModel = viewModel, onClose = { showSettings = false }, hazeState = hazeState)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AnimatedCardVisibility(
-    visible: Boolean,
-    delayMillis: Int,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    val cardAlpha by animateFloatAsState(
-        targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(400, delayMillis, easing = EasingFunctions.EaseOutExpo)
-    )
-    val cardOffsetY by animateFloatAsState(
-        targetValue = if (visible) 0f else 30f,
-        animationSpec = tween(500, delayMillis, easing = EasingFunctions.EaseOutExpo)
-    )
-
-    Box(
-        modifier = modifier.graphicsLayer {
-            this.alpha = cardAlpha
-            translationY = cardOffsetY
-        }
-    ) {
-        content()
-    }
-}
-
-// ==================== Header ====================
-
-@Composable
-private fun MobileHeaderSection(
-    state: AppUiState,
-    onOpenSettings: () -> Unit,
-    cardOpacity: Float = 1f,
-    hazeState: HazeState? = null
-) {
-    HazeSurface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceBright.copy(alpha = cardOpacity),
-        hazeColor = MaterialTheme.colorScheme.surfaceBright.copy(alpha = cardOpacity * 0.7f),
-        modifier = Modifier.fillMaxWidth(),
-        hazeState = hazeState,
-        enabled = state.backgroundSettings.enableHazeEffect
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // App icon badge
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painterResource(R.drawable.icon_pip),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-                
-                Column {
-                    // Animated gradient title
-                    val color1 = MaterialTheme.colorScheme.primary
-                    val color2 = MaterialTheme.colorScheme.tertiary
-                    val infiniteTransition = rememberInfiniteTransition(label = "MobileTitleColor")
-    val animatedColor by infiniteTransition.animateColor(
-                        initialValue = color1,
-                        targetValue = color2,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(4000, easing = LinearEasing),
-                            repeatMode = RepeatMode.Reverse
-                        ),
-                        label = "Color"
-                    )
-                    
-                    Text(
-                        stringResource(R.string.appName),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = animatedColor
-                    )
-                    Text(
-                        "${stringResource(R.string.ipLabel)}${"Client"}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-    val settingsInteractionSource = remember { MutableInteractionSource() }
-    val isSettingsPressed by settingsInteractionSource.collectIsPressedAsState()
-    val settingsScale by animateFloatAsState(
-                targetValue = if (isSettingsPressed) 0.85f else 1f,
-                animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy)
-            )
-            
-            IconButton(
-                onClick = onOpenSettings,
-                interactionSource = settingsInteractionSource,
-                modifier = Modifier.size(32.dp).scale(settingsScale)
-            ) {
-                Icon(
-                    Icons.Rounded.Settings,
-                    contentDescription = stringResource(R.string.settingsTitle),
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-// ==================== Connection Config ====================
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ConnectionConfigCard(
-    state: AppUiState,
-    viewModel: MainViewModel,
-    cardOpacity: Float = 1f,
-    hazeState: HazeState? = null
-) {
-    HazeSurface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceBright.copy(alpha = cardOpacity),
-        hazeColor = MaterialTheme.colorScheme.surfaceBright.copy(alpha = cardOpacity * 0.7f),
-        modifier = Modifier.fillMaxWidth(),
-        hazeState = hazeState,
-        enabled = state.backgroundSettings.enableHazeEffect
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Mode label
-            Text(
-                stringResource(R.string.connectionModeLabel),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            // Mode selector
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                val modes = listOf(
-                    ConnectionMode.Wifi to (stringResource(R.string.modeWifi) to Icons.Rounded.Wifi),
-                    ConnectionMode.Usb to (stringResource(R.string.modeUsb) to Icons.Rounded.Usb)
-                )
-
-                modes.forEach { (mode, info) ->
-                    val (label, icon) = info
-                    val isSelected = state.mode == mode
-
-                    val bgColor by animateColorAsState(
-                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.surfaceContainerHighest,
-                        animationSpec = tween(200)
-                    )
-    val contentColor by animateColorAsState(
-                        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                        animationSpec = tween(200)
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .clip(MaterialTheme.shapes.medium)
-                            .background(bgColor)
-                            .hoverable(interactionSource = remember { MutableInteractionSource() })
-                            .clickable { viewModel.setMode(mode) }
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(icon, null, tint = contentColor, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                label,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = contentColor,
-                                maxLines = 1
-                            )
+    TextFocusBox(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
+        CustomBackground(background, Modifier.fillMaxSize(), haze, black)
+        AnimatedVisibility(!settings, enter = fadeIn(), exit = fadeOut()) {
+            Box(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), contentAlignment = Alignment.TopCenter) {
+                BoxWithConstraints(Modifier.widthIn(max = 1000.dp).fillMaxSize()) {
+                    val height = maxHeight
+                    val gap = Arrangement.spacedBy(12.dp)
+                    val full = Modifier.fillMaxWidth()
+                    val header: @Composable () -> Unit = {
+                        val openSettings = {
+                            focus.clearFocus()
+                            settingsPage = SettingsStart.General
                         }
+                        if (background.hasCustomBackground && !black) {
+                            Panel(opacity, haze, full) { Header(state, openSettings) }
+                        } else Header(state, openSettings)
                     }
-                }
-            }
-
-
-
-            // Discovered devices list (WiFi mode only, always visible during connection)
-            if (state.mode == ConnectionMode.Wifi) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    // Header row: label + refresh button
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        if (state.isDiscovering && state.discoveredDevices.isEmpty()) {
-                            Icon(
-                                Icons.Rounded.Dns, null,
-                                modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                stringResource(R.string.scanningForDevices),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f)
-                            )
+                    val controls: @Composable (Modifier) -> Unit = { modifier ->
+                        if (padOpen) {
+                            // Leave room for the grid below the transport even on short landscape screens.
+                            BoxWithConstraints(modifier) {
+                                val panel = Modifier.verticalScroll(rememberScrollState())
+                                    .height(maxHeight.coerceAtLeast(300.dp))
+                                SoundPadPanel(pad, viewModel, opacity, haze, haze != null, panel)
+                            }
                         } else {
-                            Text(
-                                stringResource(R.string.discoveredDevicesLabel),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        IconButton(
-                            onClick = { viewModel.restartDiscovery() },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            val infiniteTransition = rememberInfiniteTransition()
-                            val rotation by infiniteTransition.animateFloat(
-                                initialValue = 0f,
-                                targetValue = 360f,
-                                animationSpec = infiniteRepeatable(
-                                    animation = tween(1000, easing = LinearEasing),
-                                    repeatMode = RepeatMode.Restart
-                                )
-                            )
-                            Icon(
-                                Icons.Filled.Refresh, null,
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .graphicsLayer { rotationZ = if (state.isDiscovering) rotation else 0f },
-                                tint = MaterialTheme.colorScheme.primary
-                            )
+                            Panel(opacity, haze, modifier) { ConnectionControls(state, viewModel) }
                         }
                     }
-                    // Device list
-                    state.discoveredDevices.forEach { device ->
-                        val isSelected = state.ipAddress == device.hostAddress &&
-                                state.port == device.port.toString()
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                viewModel.selectDiscoveredDevice(device)
-                            }
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    if (isSelected) Icons.Rounded.CheckCircle else Icons.Rounded.Dns,
-                                    null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = if (isSelected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(device.name, style = MaterialTheme.typography.bodySmall)
-                                    Text(
-                                        "${device.hostAddress}:${device.port}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                    val console: @Composable (Modifier) -> Unit = { modifier ->
+                        Panel(opacity, haze, modifier) { StreamConsole(state, viewModel) }
+                    }
+                    val footer: @Composable () -> Unit = {
+                        Panel(opacity, haze, full) {
+                            BottomBar(state, viewModel, pad.available, padOpen) {
+                                focus.clearFocus()
+                                settingsPage = SettingsStart.Audio
                             }
                         }
                     }
-                }
-            }
-
-            // IP/Port input
-            AnimatedVisibility(
-                visible = true,
-                enter = fadeIn(tween(300)) + expandVertically(),
-                exit = fadeOut(tween(200)) + shrinkVertically()
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (state.mode != ConnectionMode.Usb) {
-                        ShardTextField(
-                            value = state.ipAddress,
-                            onValueChange = { viewModel.setIp(it) },
-                            label = stringResource(R.string.targetIpLabel),
-                            modifier = Modifier.weight(1f),
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    ShardTextField(
-                        value = state.port,
-                        onValueChange = { viewModel.setPort(it) },
-                        label = stringResource(R.string.portLabel),
-                        modifier = if (state.mode != ConnectionMode.Usb)
-                            Modifier.width(100.dp) else Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
-        }
-    }
-}
-
-// ==================== Main Control ====================
-
-@Composable
-private fun MainControlCard(
-    state: AppUiState,
-    viewModel: MainViewModel,
-    audioLevel: Float,
-    cardOpacity: Float = 1f,
-    hazeState: HazeState? = null
-) {
-    val isRunning = state.streamState == StreamState.Streaming
-    val isConnecting = state.streamState == StreamState.Connecting
-
-    HazeSurface(
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceBright.copy(alpha = cardOpacity),
-        hazeColor = MaterialTheme.colorScheme.surfaceBright.copy(alpha = cardOpacity * 0.7f),
-        modifier = Modifier.fillMaxWidth(),
-        hazeState = hazeState,
-        enabled = state.backgroundSettings.enableHazeEffect
-    ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            // Status indicator at top
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // Status icon
-                val statusColor by animateColorAsState(
-                    targetValue = when (state.streamState) {
-                        StreamState.Idle -> MaterialTheme.colorScheme.onSurfaceVariant
-                        StreamState.Connecting -> MaterialTheme.colorScheme.tertiary
-                        StreamState.Streaming -> MaterialTheme.colorScheme.primary
-                        StreamState.Error -> MaterialTheme.colorScheme.error
-                    },
-                    animationSpec = tween(300)
-                )
-
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = statusColor.copy(alpha = 0.12f),
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            when (state.streamState) {
-                                StreamState.Idle -> Icons.Rounded.Info
-                                StreamState.Connecting -> Icons.Rounded.HourglassTop
-                                StreamState.Streaming -> Icons.Rounded.CheckCircle
-                                StreamState.Error -> Icons.Rounded.Error
-                            },
-                            contentDescription = null,
-                            tint = statusColor,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-                
-                // Status text
-                val statusText = when (state.streamState) {
-                    StreamState.Idle -> stringResource(R.string.clickToStart)
-                    StreamState.Connecting -> stringResource(R.string.statusConnecting)
-                    StreamState.Streaming -> stringResource(R.string.statusStreaming)
-                    StreamState.Error -> state.errorMessage ?: stringResource(R.string.statusError)
-                }
-                
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        statusText,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = statusColor,
-                        fontWeight = FontWeight.Medium
-                    )
-                    if (isRunning) {
-                        Surface(
-                            shape = MaterialTheme.shapes.extraSmall,
-                            color = statusColor
-                        ) {
-                            Text(
-                                "LIVE",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                            )
+                    if (maxWidth >= 560.dp) {
+                        Row(Modifier.fillMaxSize(), horizontalArrangement = gap) {
+                            Column(Modifier.weight(1f), verticalArrangement = gap) {
+                                if (height >= 260.dp || !WindowInsets.isImeVisible) header()
+                                controls(full.weight(1f))
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = gap) {
+                                console(full.weight(1f))
+                                if (height >= 180.dp || !WindowInsets.isImeVisible) footer()
+                            }
                         }
-                    }
-                }
-                
-                // Error message
-                AnimatedVisibility(
-                    visible = state.streamState == StreamState.Error && state.errorMessage != null,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically()
-                ) {
-                    if (state.errorMessage != null) {
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
-                            modifier = Modifier.padding(horizontal = 24.dp)
+                    } else {
+                        // Keep one focus tree when the IME opens. The page can scroll on small screens.
+                        val pageHeight = height.coerceAtLeast(480.dp)
+                        Column(
+                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).height(pageHeight),
+                            verticalArrangement = gap,
                         ) {
-                            Text(
-                                state.errorMessage ?: "",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.padding(8.dp),
-                                maxLines = 3,
-                                textAlign = TextAlign.Center
-                            )
+                            header()
+                            if (padOpen) {
+                                controls(full.weight(1f))
+                                console(full.height((pageHeight * 0.26f).coerceAtMost(200.dp)))
+                            } else {
+                                controls(full.heightIn(max = pageHeight - 276.dp))
+                                console(full.weight(1f))
+                            }
+                            footer()
                         }
                     }
                 }
             }
-
-            // Audio visualizer
-            if (isRunning) {
-                MobileAudioVisualizer(
-                    modifier = Modifier.size(240.dp),
-                    audioLevel = audioLevel,
-                    color = MaterialTheme.colorScheme.primary,
-                    style = state.visualizerStyle
-                )
-            }
-            
-            // Connecting animation
-            if (isConnecting) {
-                ConnectingAnimation(
-                    modifier = Modifier.size(200.dp),
-                    color = MaterialTheme.colorScheme.secondary
-                )
-            }
-            
-            // Main button
-            MobileMainButton(
-                isRunning = isRunning,
-                isConnecting = isConnecting,
-                viewModel = viewModel)
         }
+        AnimatedVisibility(
+            visible = settings,
+            enter = slideInHorizontally { it } + fadeIn(),
+            exit = slideOutHorizontally { it } + fadeOut(),
+        ) {
+            MobileSettingsPage(viewModel, { settingsPage = null }, haze, settingsPage ?: SettingsStart.General)
+        }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().imePadding())
     }
 }
 
-// ==================== Bottom Bar ====================
-
 @Composable
-private fun MobileBottomBar(
-    state: AppUiState,
-    viewModel: MainViewModel,
-    soundPad: SoundPadUiState,
-    cardOpacity: Float = 1f,
-    hazeState: HazeState? = null
+internal fun Panel(
+    opacity: Float, haze: HazeState?, modifier: Modifier, shape: Shape = panelShape(), content: @Composable () -> Unit,
 ) {
+    val surface = MaterialTheme.colorScheme.surfaceBright
     HazeSurface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceBright.copy(alpha = cardOpacity),
-        hazeColor = MaterialTheme.colorScheme.surfaceBright.copy(alpha = cardOpacity * 0.7f),
-        modifier = Modifier.fillMaxWidth(),
-        hazeState = hazeState,
-        enabled = state.backgroundSettings.enableHazeEffect
+        hazeState = haze, enabled = haze != null, modifier = modifier, shape = shape,
+        color = surface.copy(alpha = opacity), hazeColor = surface.copy(alpha = opacity * 0.75f),
+        content = content,
+    )
+}
+
+@Composable
+private fun Header(state: AppUiState, onSettings: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val status = when (state.streamState) {
+        StreamState.Idle -> R.string.statusIdle
+        StreamState.Connecting -> R.string.statusConnecting
+        StreamState.Streaming -> R.string.statusStreaming
+        StreamState.Error -> R.string.statusError
+    }
+    val tint = when (state.streamState) {
+        StreamState.Idle -> colors.onSurfaceVariant
+        StreamState.Connecting -> colors.tertiary
+        StreamState.Streaming -> colors.primary
+        StreamState.Error -> colors.error
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(start = 6.dp, top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MobileMuteButton(
-                    isMuted = state.isMuted,
-                    onToggle = { viewModel.toggleMute() }
-                )
-                // 仅在桌面端确认存在 soundpad 插件（hello 有回包）后出现
-                if (soundPad.available) {
-                    SoundPadToggleButton(
-                        isActive = soundPad.showPanel,
-                        onToggle = { viewModel.toggleSoundPadPanel() }
-                    )
-                }
-            }
-            
-            val dotColor by animateColorAsState(
-                targetValue = when (state.streamState) {
-                    StreamState.Idle -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-                    StreamState.Connecting -> MaterialTheme.colorScheme.tertiary
-                    StreamState.Streaming -> MaterialTheme.colorScheme.primary
-                    StreamState.Error -> MaterialTheme.colorScheme.error
-                },
-                animationSpec = tween(300)
-            )
-            val dotPulse = if (state.streamState == StreamState.Streaming)
-                rememberPulseAnimation(0.8f, 1.2f, 1200) else 1f
-            
-            Surface(
-                shape = CircleShape,
-                color = dotColor,
-                modifier = Modifier.size(8.dp).scale(dotPulse)
-            ) {}
+        Box(Modifier.size(36.dp).background(colors.primary, MaterialTheme.shapes.small), Alignment.Center) {
+            Icon(painterResource(R.drawable.icon_pip), null, Modifier.size(22.dp), colors.onPrimary)
         }
+        Text(
+            stringResource(R.string.appName), fontWeight = FontWeight.Bold, fontSize = 21.sp,
+            letterSpacing = (-0.5).sp, maxLines = 1,
+        )
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            Row(
+                Modifier.background(tint.copy(alpha = 0.09f), CircleShape).padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(Modifier.size(6.dp).background(tint, CircleShape))
+                Text(
+                    stringResource(status), fontSize = 12.sp, lineHeight = 16.sp,
+                    color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        MicIcon(Icons.Rounded.Settings, stringResource(R.string.settingsTitle), onSettings)
     }
 }
 
 @Composable
-private fun MobileMuteButton(
-    isMuted: Boolean,
-    onToggle: () -> Unit
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.9f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy)
-    )
-    val bgColor by animateColorAsState(
-        targetValue = if (isMuted) MaterialTheme.colorScheme.errorContainer
-        else MaterialTheme.colorScheme.surfaceContainerHighest,
-        animationSpec = tween(200)
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (isMuted) MaterialTheme.colorScheme.onErrorContainer
-        else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = tween(200)
-    )
-    
-    Surface(
-        shape = MaterialTheme.shapes.small,
-        color = bgColor,
-        modifier = Modifier.scale(scale).clickable(interactionSource, null) { onToggle() }
+private fun ConnectionControls(state: AppUiState, vm: MainViewModel) {
+    val colors = MaterialTheme.colorScheme
+    val focus = LocalFocusManager.current
+    val wifi = state.mode == ConnectionMode.Wifi
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            Modifier.fillMaxWidth().heightIn(min = 40.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Icon(
-                if (isMuted) Icons.Rounded.MicOff else Icons.Rounded.Mic,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(18.dp)
-            )
             Text(
-                if (isMuted) stringResource(R.string.unmuteLabel) else stringResource(R.string.muteLabel),
-                style = MaterialTheme.typography.labelMedium,
-                color = contentColor
+                stringResource(R.string.connectionModeLabel), Modifier.weight(1f),
+                fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp,
             )
-        }
-    }
-}
-
-// ==================== Audio Visualizers ====================
-
-@Composable
-private fun MobileAudioVisualizer(
-    modifier: Modifier = Modifier,
-    audioLevel: Float,
-    color: Color,
-    style: VisualizerStyle = VisualizerStyle.Ripple
-) {
-    AudioVisualizer(
-        modifier = modifier,
-        audioLevel = audioLevel,
-        color = color,
-        style = style
-    )
-}
-
-// Visualizer implementations moved to AudioVisualizers.kt
-
-
-
-
-
-
-
-
-
-
-
-
-
-// ==================== Main Button ====================
-
-@Composable
-private fun MobileMainButton(
-    isRunning: Boolean,
-    isConnecting: Boolean,
-    viewModel: MainViewModel
-) {
-    val buttonSize by animateDpAsState(
-        targetValue = if (isRunning) 100.dp else 80.dp,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        )
-    )
-    val buttonColor by animateColorAsState(
-        targetValue = when {
-            isRunning -> MaterialTheme.colorScheme.error
-            isConnecting -> MaterialTheme.colorScheme.tertiary
-            else -> MaterialTheme.colorScheme.primary
-        },
-        animationSpec = tween(400, easing = EasingFunctions.EaseInOutCubic)
-    )
-    val infiniteTransition = rememberInfiniteTransition(label = "MobileButton")
-    val angle by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1000, easing = LinearEasing)
-        ),
-        label = "MobileSpinner"
-    )
-    val glowAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.25f,
-        targetValue = 0.55f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1500, easing = EasingFunctions.EaseInOutCubic),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "BtnGlow"
-    )
-    val pulseScale = if (isRunning) rememberPulseAnimation(0.96f, 1.04f, 900) else 1f
-    
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (isPressed) 0.88f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioHighBouncy,
-            stiffness = Spring.StiffnessMedium
-        )
-    )
-    
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(buttonSize + 24.dp)
-            .graphicsLayer {
-                scaleX = pressScale * pulseScale
-                scaleY = pressScale * pulseScale
-            }
-    ) {
-        // Glow ring behind button
-        if (isRunning) {
-            Canvas(modifier = Modifier.size(buttonSize + 20.dp)) {
-                drawCircle(buttonColor.copy(alpha = glowAlpha * 0.35f), size.width / 2)
-            }
-        }
-        
-        if (isRunning || isConnecting) {
-            Box(
-                modifier = Modifier
-                    .size(buttonSize + 24.dp)
-                    .drawBehind {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    buttonColor.copy(alpha = 0.25f),
-                                    buttonColor.copy(alpha = 0f)
-                                ),
-                                center = Offset(size.width / 2, size.height / 2),
-                                radius = size.width / 2
-                            ),
-                            radius = size.width / 2
-                        )
-                    }
-            )
-        }
-        
-        FloatingActionButton(
-            onClick = {
-                if (isRunning || isConnecting) {
-                    viewModel.stopStream()
-                } else {
-                    viewModel.startStream()
+            if (wifi) {
+                val scanning = state.isDiscovering && state.discoveredDevices.isEmpty()
+                Row(
+                    Modifier.weight(1f, fill = false).clip(MaterialTheme.shapes.small)
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = stringResource(R.string.refreshDevices),
+                            onClick = vm::restartDiscovery,
+                        ).heightIn(min = 40.dp).padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(Icons.Rounded.Refresh, null, Modifier.size(16.dp), colors.primary)
+                    Text(
+                        when {
+                            scanning -> stringResource(R.string.scanningForDevices)
+                            state.discoveredDevices.isEmpty() -> stringResource(R.string.refreshDevices)
+                            else -> stringResource(R.string.serverCount, state.discoveredDevices.size)
+                        },
+                        color = colors.primary, fontSize = 12.sp, lineHeight = 16.sp,
+                    )
                 }
-            },
-            interactionSource = interactionSource,
-            containerColor = buttonColor,
-            modifier = Modifier.size(buttonSize),
-            shape = CircleShape,
-            elevation = FloatingActionButtonDefaults.elevation(
-                defaultElevation = if (isPressed) 2.dp else 8.dp,
-                pressedElevation = 2.dp
-            )
+            }
+        }
+        MicSegments(
+            listOf(stringResource(R.string.modeWifi), stringResource(R.string.modeUsb)),
+            if (wifi) 0 else 1,
+            { focus.clearFocus(); vm.setMode(if (it == 0) ConnectionMode.Wifi else ConnectionMode.Usb) },
+            listOf(Icons.Rounded.Wifi, Icons.Rounded.Usb),
+        )
+        if (wifi && state.discoveredDevices.isNotEmpty()) {
+            DiscoveredServers(state.discoveredDevices, state.ipAddress, state.port) {
+                focus.clearFocus()
+                vm.selectDiscoveredDevice(it)
+            }
+        }
+        ConnectionFields(wifi, state.ipAddress, state.port, { vm.setIp(it) }, vm::setPort)
+    }
+}
+
+@Composable
+private fun StreamConsole(state: AppUiState, vm: MainViewModel) {
+    val colors = MaterialTheme.colorScheme
+    val focus = LocalFocusManager.current
+    val running = state.streamState == StreamState.Streaming
+    val connecting = state.streamState == StreamState.Connecting
+    val stop = running || connecting
+    val action = stringResource(if (stop) R.string.stop else R.string.start)
+    val toggle = {
+        focus.clearFocus()
+        if (stop) vm.stopStream() else vm.startStream()
+        Unit
+    }
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val height = maxHeight
+        if (height < 126.dp) {
+            MicButton(toggle) { Text(action) }
+            return@BoxWithConstraints
+        }
+        val size = (height - 58.dp).coerceIn(86.dp, 216.dp).coerceAtMost(maxWidth)
+        val diameter = (size * 0.49f).coerceIn(50.dp, 96.dp)
+        val error = state.streamState == StreamState.Error
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            if (isConnecting) {
-                Icon(
-                    Icons.Filled.Refresh,
-                    stringResource(R.string.statusConnecting),
-                    modifier = Modifier
-                        .size(36.dp)
-                        .graphicsLayer { rotationZ = angle }
-                )
-            } else {
-                Icon(
-                    if (isRunning) Icons.Filled.LinkOff else Icons.Filled.Link,
-                    contentDescription = if (isRunning) stringResource(R.string.stop) else stringResource(R.string.start),
-                    modifier = Modifier.size(36.dp)
+            Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+                when {
+                    running -> {
+                        val level by vm.audioLevels.collectAsState(initial = 0f)
+                        AudioVisualizer(Modifier.fillMaxSize(), level, colors.primary, state.visualizerStyle)
+                    }
+                    connecting -> ConnectingAnimation(modifier = Modifier.fillMaxSize(), color = colors.tertiary)
+                    else -> StandbyDial(colors.primary)
+                }
+                val press = remember { MutableInteractionSource() }
+                FilledIconButton(
+                    onClick = toggle, interactionSource = press,
+                    modifier = Modifier.size(diameter).streamButtonPress(press), shape = CircleShape,
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = if (running) colors.error else colors.primary,
+                        contentColor = if (running) colors.onError else colors.onPrimary,
+                    ),
+                ) {
+                    Icon(
+                        when {
+                            connecting -> Icons.Rounded.Close
+                            running -> Icons.Rounded.LinkOff
+                            else -> Icons.Rounded.Link
+                        },
+                        action, Modifier.size(diameter * 0.46f),
+                    )
+                }
+            }
+            Text(
+                when {
+                    error -> state.errorMessage ?: stringResource(R.string.statusError)
+                    stop -> action
+                    else -> stringResource(R.string.clickToStart)
+                },
+                modifier = Modifier.padding(horizontal = 16.dp),
+                color = if (error) colors.error else colors.onSurface,
+                textAlign = TextAlign.Center, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** A static dial at rest. Only the live visualizer subscribes to the audio level. */
+@Composable
+private fun StandbyDial(tint: Color) {
+    Canvas(Modifier.fillMaxSize()) {
+        val radius = size.minDimension / 2f
+        if (radius < 40.dp.toPx()) return@Canvas
+        drawCircle(
+            Brush.radialGradient(listOf(tint.copy(alpha = 0.19f), Color.Transparent), radius = radius),
+            radius,
+        )
+        drawCircle(tint.copy(alpha = 0.08f), radius * 0.61f)
+        drawCircle(tint.copy(alpha = 0.20f), radius * 0.61f, style = Stroke(1.dp.toPx()))
+        val count = when {
+            radius > 80.dp.toPx() -> 60
+            radius > 52.dp.toPx() -> 36
+            else -> 24
+        }
+        repeat(count) { i ->
+            val major = i % (count / 12) == 0
+            rotate(i * 360f / count) {
+                drawLine(
+                    tint.copy(alpha = if (major) 0.48f else 0.18f),
+                    center - Offset(0f, radius * 0.72f),
+                    center - Offset(0f, radius * if (major) 0.81f else 0.76f),
+                    if (major) 2.dp.toPx() else 1.5.dp.toPx(), cap = StrokeCap.Round,
                 )
             }
         }
     }
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BottomBar(
+    state: AppUiState, vm: MainViewModel, padAvailable: Boolean, padOpen: Boolean, onAudioSettings: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        FlowRow(
+            if (padAvailable) Modifier.fillMaxWidth() else Modifier.widthIn(max = 160.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            MicButton(vm::toggleMute, primary = state.isMuted) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(if (state.isMuted) Icons.Rounded.MicOff else Icons.Rounded.Mic, null, Modifier.size(18.dp))
+                    Text(stringResource(if (state.isMuted) R.string.unmuteLabel else R.string.muteLabel))
+                }
+            }
+            if (padAvailable) SoundPadToggleButton(padOpen, vm::toggleSoundPadPanel)
+        }
+        if (!padAvailable) {
+            Row(
+                Modifier.weight(1f).clip(MaterialTheme.shapes.small)
+                    .clickable(
+                        onClickLabel = stringResource(R.string.audioSection),
+                        role = Role.Button, onClick = onAudioSettings,
+                    )
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+            ) {
+                AudioSummary(state, Modifier.weight(1f))
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.size(18.dp),
+                    MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AudioSummary(state: AppUiState, modifier: Modifier) {
+    val rate = state.sampleRate.value
+    val channels = state.channelCount.localizedLabel()
+    val format = state.audioFormat.label
+    val summary = stringResource(R.string.streamFormat, rate, channels, format)
+    val style = LocalTextStyle.current.copy(
+        fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier, contentAlignment = Alignment.CenterEnd) {
+        // Wrap between fields so that the sample size and codec always stay together.
+        val fits = measurer.measure(summary, style, softWrap = false).size.width <= constraints.maxWidth
+        Text(
+            if (fits) summary else stringResource(R.string.streamFormatCompact, rate, channels, format),
+            style = style, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+internal fun ChannelCount.localizedLabel() = stringResource(
+    if (this == ChannelCount.Mono) R.string.channelMono else R.string.channelStereo
+)

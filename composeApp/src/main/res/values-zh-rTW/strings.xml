@@ -33,6 +33,20 @@
     <string name="backgroundSettingsLabel">背景</string>
     <string name="cancel">取消</string>
     <string name="cardOpacityLabel">卡片透明度</string>
+    <string name="channelMono">單聲道</string>
+    <string name="channelStereo">立體聲</string>
+    <string name="serverCount">找到 %1$d 台</string>
+    <string name="keypadBackspace">退格</string>
+    <string name="keypadClear">清除</string>
+    <string name="keypadLeft">游標向左移</string>
+    <string name="keypadRight">游標向右移</string>
+    <string name="refreshDevices">重新整理伺服器列表</string>
+    <string name="paletteStyleNeutral">中性</string>
+    <string name="paletteStyleFruitSalad">水果沙拉</string>
+    <string name="paletteStyleFidelity">原色</string>
+    <string name="paletteStyleContent">內容</string>
+    <string name="streamFormat">%1$d Hz  ·  %2$s  ·  %3$s</string>
+    <string name="streamFormatCompact">%1$d Hz  ·  %2$s\n%3$s</string>
     <string name="channelCountLabel">聲道數</string>
     <string name="checkUpdate">檢查更新</string>
     <string name="checkingUpdate">正在檢查更新...</string>
@@ -287,7 +301,7 @@
     
     <string name="useDynamicColorDesc">使用系統主題色作為應用程式主題</string>
     <string name="useDynamicColorLabel">開啟動態取色</string>
-    <string name="useExpressiveShapesDesc">使用更大的圓角（Material 3 Expressive）</string>
+    <string name="useExpressiveShapesDesc">使用更大的圓角</string>
     <string name="useExpressiveShapesLabel">表達性形狀</string>
     
     
@@ -320,6 +334,7 @@
     <string name="connectionReset">連線被重設：遠端裝置強制關閉了連線</string>
     <string name="connectionSocketClosed">通訊端已關閉</string>
     <string name="connectionTimeout">連線逾時：請檢查網路連線或 IP 位址是否正確</string>
+    <string name="errorUdpPortRange">Wi-Fi 使用 TCP + UDP 時，連接埠範圍為 1 至 65534</string>
     <string name="errorIpAddressEmpty">IP 位址不能為空</string>
     <string name="connectionUnreachable">無法到達主機：請確保手機和電腦在同一個 Wi-Fi 網路下</string>
     <string name="done">完成</string>

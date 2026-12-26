@@ -39,6 +39,7 @@ compat-multidex = "2.0.1"
 compat-desugarJdkLibs = "2.1.4"
 
 [libraries]
+revo-ui = { module = "io.github.reverienook:revo-ui", version = "0.1.1" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 androidx-lifecycle-viewmodelCompose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidx-lifecycle" }

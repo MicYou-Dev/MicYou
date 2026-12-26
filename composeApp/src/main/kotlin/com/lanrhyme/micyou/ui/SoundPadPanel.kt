@@ -18,12 +18,9 @@ package com.lanrhyme.micyou.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -32,8 +29,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -61,18 +58,14 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.rounded.RecordVoiceOver
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -82,12 +75,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lanrhyme.micyou.R
+import com.lanrhyme.micyou.ui.kit.*
 import com.lanrhyme.micyou.soundpad.SoundPadSession
 import com.lanrhyme.micyou.soundpad.SoundPadSound
 import com.lanrhyme.micyou.soundpad.SoundPadUiState
@@ -108,47 +101,10 @@ fun SoundPadToggleButton(
     isActive: Boolean,
     onToggle: () -> Unit
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.9f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy),
-        label = "soundpadBtnScale"
-    )
-    val bgColor by animateColorAsState(
-        targetValue = if (isActive) MaterialTheme.colorScheme.primaryContainer
-        else MaterialTheme.colorScheme.surfaceContainerHighest,
-        animationSpec = tween(200),
-        label = "soundpadBtnBg"
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (isActive) MaterialTheme.colorScheme.onPrimaryContainer
-        else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = tween(200),
-        label = "soundpadBtnContent"
-    )
-
-    Surface(
-        shape = MaterialTheme.shapes.small,
-        color = bgColor,
-        modifier = Modifier.scale(scale).clickable(interactionSource, null) { onToggle() }
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Icon(
-                Icons.Filled.MusicNote,
-                contentDescription = stringResource(R.string.soundpadLabel),
-                tint = contentColor,
-                modifier = Modifier.size(18.dp)
-            )
-            Text(
-                stringResource(R.string.soundpadLabel),
-                style = MaterialTheme.typography.labelMedium,
-                color = contentColor
-            )
+    MicButton(onToggle, primary = isActive) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Filled.MusicNote, null, Modifier.size(18.dp))
+            Text(stringResource(R.string.soundpadLabel))
         }
     }
 }
@@ -173,7 +129,7 @@ fun SoundPadPanel(
     val selected = soundPad.selectedSession
 
     HazeSurface(
-        shape = MaterialTheme.shapes.medium,
+        shape = panelShape(),
         color = MaterialTheme.colorScheme.surfaceBright.copy(alpha = cardOpacity),
         hazeColor = MaterialTheme.colorScheme.surfaceBright.copy(alpha = cardOpacity * 0.7f),
         modifier = modifier.fillMaxWidth(),
@@ -210,6 +166,7 @@ fun SoundPadPanel(
                 Text(
                     text = if (soundPad.currentDir.isEmpty()) stringResource(R.string.soundpadLabel)
                            else soundPad.currentDir.substringAfterLast('/'),
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -222,8 +179,8 @@ fun SoundPadPanel(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Spacer(Modifier.weight(1f))
                 if (soundPad.sessions.isNotEmpty()) {
+                    Spacer(Modifier.width(6.dp))
                     Text(
                         text = "${soundPad.sessions.size}",
                         style = MaterialTheme.typography.labelSmall,
@@ -303,7 +260,10 @@ fun SoundPadPanel(
             // === 音效网格 ===
             if (soundPad.sounds.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         Icon(
                             Icons.Filled.Folder,
                             null,
@@ -323,7 +283,7 @@ fun SoundPadPanel(
                             textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(14.dp))
-                        Button(onClick = { viewModel.soundPadRefresh() }) {
+                        MicButton(onClick = { viewModel.soundPadRefresh() }) {
                             Text(stringResource(R.string.soundpadRefresh))
                         }
                     }
@@ -437,7 +397,7 @@ private fun SoundPadTransportRow(
         // 同排、循环钮收尾；窄屏拆两行——进度条独占一行，音量条+循环钮一行。
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val progressSlider: @Composable RowScope.() -> Unit = {
-                Slider(
+                MicSlider(
                     value = displayProgress,
                     onValueChange = { localDragProgress = it },
                     onValueChangeFinished = {
@@ -447,11 +407,6 @@ private fun SoundPadTransportRow(
                         localDragProgress = null
                     },
                     modifier = Modifier.weight(1f).height(30.dp).padding(horizontal = 4.dp),
-                    colors = SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.primary,
-                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                        inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    )
                 )
             }
             val loopButton: @Composable () -> Unit = {
@@ -468,7 +423,7 @@ private fun SoundPadTransportRow(
                 }
             }
             val volumeSlider: @Composable RowScope.(Float) -> Unit = { w ->
-                Slider(
+                MicSlider(
                     value = displayVolume.coerceIn(0f, 1f),
                     onValueChange = { localDragVolume = it },
                     onValueChangeFinished = {
@@ -497,7 +452,7 @@ private fun SoundPadTransportRow(
                         modifier = Modifier.width(44.dp)
                     )
                     Icon(
-                        Icons.Filled.VolumeUp,
+                        Icons.AutoMirrored.Filled.VolumeUp,
                         contentDescription = stringResource(R.string.soundpadVolume),
                         modifier = Modifier.size(36.dp).padding(start = 8.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -523,7 +478,7 @@ private fun SoundPadTransportRow(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            Icons.Filled.VolumeUp,
+                            Icons.AutoMirrored.Filled.VolumeUp,
                             contentDescription = stringResource(R.string.soundpadVolume),
                             modifier = Modifier.size(36.dp).padding(start = 8.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant

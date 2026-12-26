@@ -33,6 +33,20 @@
     <string name="backgroundSettingsLabel">背景喵~</string>
     <string name="cancel">取消喵~</string>
     <string name="cardOpacityLabel">卡片透明度喵~</string>
+    <string name="channelMono">单声道</string>
+    <string name="channelStereo">立体声</string>
+    <string name="serverCount">找到 %1$d 台喵</string>
+    <string name="keypadBackspace">退格</string>
+    <string name="keypadClear">清空</string>
+    <string name="keypadLeft">光标左移</string>
+    <string name="keypadRight">光标右移</string>
+    <string name="refreshDevices">再找找服务器喵~</string>
+    <string name="paletteStyleNeutral">中性</string>
+    <string name="paletteStyleFruitSalad">水果沙拉</string>
+    <string name="paletteStyleFidelity">原色</string>
+    <string name="paletteStyleContent">内容</string>
+    <string name="streamFormat">%1$d Hz  ·  %2$s  ·  %3$s</string>
+    <string name="streamFormatCompact">%1$d Hz  ·  %2$s\n%3$s</string>
     <string name="channelCountLabel">声道数喵~</string>
     <string name="checkUpdate">检查更新喵~</string>
     <string name="checkingUpdate">正在检查更新喵... (・_・)</string>
@@ -293,7 +307,7 @@
     
     <string name="useDynamicColorDesc">用系统主题色做应用主题喵~</string>
     <string name="useDynamicColorLabel">开启动态取色喵~ 🌈</string>
-    <string name="useExpressiveShapesDesc">使用更大的圆角（Material 3 Expressive）喵~ (´・ω・`)</string>
+    <string name="useExpressiveShapesDesc">使用更大的圆角喵~ (´・ω・`)</string>
     <string name="useExpressiveShapesLabel">表达性形状喵~</string>
     
     
@@ -326,6 +340,7 @@
     <string name="connectionReset">连接被重置喵：远程设备强制关闭了连接。</string>
     <string name="connectionSocketClosed">套接字已关闭喵~</string>
     <string name="connectionTimeout">连接超时喵: 请检查网络连接或 IP 地址。</string>
+    <string name="errorUdpPortRange">Wi-Fi 用 TCP + UDP 时，端口要在 1 到 65534 之间喵</string>
     <string name="errorIpAddressEmpty">IP 地址不能是空的喵</string>
     <string name="connectionUnreachable">无法到达主机喵: 请确保手机和电脑在同一个 Wi-Fi 网络下。</string>
     <string name="done">完成喵~</string>
