@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -29,7 +30,9 @@ import androidx.compose.ui.unit.sp
 import com.lanrhyme.micyou.R
 import top.reverienook.revo.ui.*
 
-internal fun Modifier.streamButtonPress(source: MutableInteractionSource) = pressScale(source, 0.86f)
+// Only the API 21 fallback needs the button's interaction source. Jelly observes the touch directly.
+internal fun Modifier.streamButtonPress(@Suppress("UNUSED_PARAMETER") source: MutableInteractionSource) =
+    liquidJelly(maxOffset = 4.dp, clipShape = CircleShape)
 
 @Composable
 internal fun ConnectionFields(
