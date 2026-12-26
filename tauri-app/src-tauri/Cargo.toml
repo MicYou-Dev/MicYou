@@ -38,7 +38,7 @@ serde_json.workspace = true
 tauri-build = { version = "2", features = [] }
 
 [target.'cfg(windows)'.dependencies]
-winapi = { version = "0.3", features = ["winuser", "dwmapi"] }
+winapi = { version = "0.3", features = ["winuser", "wingdi", "dwmapi"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = { version = "0.18", default-features = false }
