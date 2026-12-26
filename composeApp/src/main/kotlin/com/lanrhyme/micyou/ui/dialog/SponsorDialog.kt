@@ -20,7 +20,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,9 +32,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -46,12 +42,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.plugins.contentnegotiation.*
@@ -70,6 +63,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import androidx.compose.ui.res.stringResource
 import com.lanrhyme.micyou.R
+import com.lanrhyme.micyou.ui.kit.MicButton
 import com.lanrhyme.micyou.util.currentTimeSeconds
 import com.lanrhyme.micyou.util.getAifadianApiToken
 import com.lanrhyme.micyou.util.getAifadianUserId
@@ -230,153 +224,30 @@ fun SponsorsDialog(onDismiss: () -> Unit) {
         }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+    CommunityDialog(
+        title = stringResource(R.string.sponsorsLabel),
+        count = if (sponsors.isEmpty()) null else stringResource(R.string.sponsorsCount, sponsors.size.toString()),
+        loading = if (isLoading) stringResource(R.string.sponsorsLoading) else null,
+        error = error,
+        dismiss = onDismiss,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize(0.92f)
-                .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surface)
-        ) {
-            when {
-                isLoading -> {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        CircularProgressIndicator(
-                            color = MaterialTheme.colorScheme.primary,
-                            strokeWidth = 3.dp
-                        )
-                        Text(
-                            stringResource(R.string.sponsorsLoading),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+        if (sponsors.isEmpty()) {
+            Text(stringResource(R.string.sponsorsEmpty), style = MaterialTheme.typography.bodyMedium)
+        } else {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    Text(stringResource(R.string.sponsorsDisclaimer), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                error != null -> {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center).padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text("\u26A0\uFE0F", fontSize = 48.sp)
-                        error?.let { errorMsg ->
-                            Text(
-                                errorMsg,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyMedium,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                }
-                sponsors.isEmpty() -> {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center).padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text("\u2764\uFE0F", fontSize = 48.sp)
-                        Text(
-                            stringResource(R.string.sponsorsEmpty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-                else -> {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .padding(horizontal = 20.dp, vertical = 14.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column {
-                                    Text(
-                                        stringResource(R.string.sponsorsLabel),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Text(
-                                        String.format(stringResource(R.string.sponsorsCount), sponsors.size.toString()),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                FilledIconButton(
-                                    onClick = onDismiss,
-                                    colors = IconButtonDefaults.filledIconButtonColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                                    ),
-                                    modifier = Modifier.size(32.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Default.Close,
-                                        contentDescription = stringResource(R.string.close),
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 2.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                ),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text(
-                                    stringResource(R.string.sponsorsDisclaimer),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                                )
-                            }
-
-                            Spacer(Modifier.height(4.dp))
-
-                            LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 80.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                items(sponsors, key = { it.userId.ifBlank { sponsors.indexOf(it).toString() } }) { item ->
-                                    SponsorListItem(item)
-                                }
-                            }
-                        }
-
-                        FloatingActionButton(
-                            onClick = { uriHandler.openUri("https://afdian.com/a/LanRhyme") },
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(20.dp),
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        ) {
-                            Icon(
-                                Icons.Default.Favorite,
-                                contentDescription = stringResource(R.string.sponsorsGoToAifadian),
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
+                items(sponsors, key = { it.userId.ifBlank { sponsors.indexOf(it).toString() } }) { item ->
+                    SponsorListItem(item)
                 }
             }
+        }
+        Spacer(Modifier.height(14.dp))
+        MicButton({ uriHandler.openUri("https://afdian.com/a/LanRhyme") }, Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.sponsorsGoToAifadian))
         }
     }
 }

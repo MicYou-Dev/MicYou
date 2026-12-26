@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import com.lanrhyme.micyou.ui.kit.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.res.stringResource
-import com.lanrhyme.micyou.settings.Settings
 import com.lanrhyme.micyou.util.PermissionState
 import com.lanrhyme.micyou.util.PermissionType
 
@@ -182,7 +182,7 @@ fun PermissionDialog(
 ) {
     val realActivity = activity ?: (LocalContext.current as? ComponentActivity)
         ?: return
-    var currentPermissions by remember { mutableStateOf(permissions) }
+    var currentPermissions by remember(permissions) { mutableStateOf(permissions) }
     var refreshKey by remember { mutableStateOf(0) }
 
     LaunchedEffect(Unit) {
@@ -197,7 +197,7 @@ fun PermissionDialog(
     val hasRequiredPermissions = hasAllRequiredPermissions(currentPermissions)
     val ungrantedPermissions = currentPermissions.filter { !it.isGranted }
 
-    AlertDialog(
+    MicDialog(
         onDismissRequest = {
             // 只有当所有必选权限都已授予时才能关闭对话框
             if (hasRequiredPermissions) {
@@ -219,8 +219,6 @@ fun PermissionDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
-
                 // 权限列表
                 currentPermissions.forEach { permission ->
                     PermissionCard(
@@ -235,11 +233,11 @@ fun PermissionDialog(
         },
         confirmButton = {
             if (hasRequiredPermissions) {
-                TextButton(onClick = onDismiss) {
+                MicButton(onClick = onDismiss) {
                     Text(stringResource(R.string.permissionAllGranted))
                 }
             } else {
-                Button(onClick = {
+                MicButton(onClick = {
                     val toRequest = ungrantedPermissions.map { it.manifestPermission }
                     if (toRequest.isNotEmpty()) {
                         onRequestPermissions(toRequest)
@@ -276,6 +274,7 @@ private fun PermissionCard(
     val canRequest = !permission.isGranted
 
     Card(
+        shape = panelShape(),
         modifier = Modifier
             .fillMaxWidth()
             .then(

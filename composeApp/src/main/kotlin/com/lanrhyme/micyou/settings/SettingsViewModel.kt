@@ -30,6 +30,7 @@ import com.lanrhyme.micyou.settings.SettingsFactory
 import com.lanrhyme.micyou.settings.SettingsUiState
 import com.lanrhyme.micyou.settings.SettingsViewModel
 import com.lanrhyme.micyou.theme.ThemeMode
+import com.lanrhyme.micyou.theme.DefaultSeedArgb
 import com.lanrhyme.micyou.ui.background.BackgroundImagePicker
 import com.lanrhyme.micyou.ui.background.BackgroundSettings
 import com.lanrhyme.micyou.ui.overlay.FloatingMuteOverlay
@@ -38,7 +39,7 @@ import com.lanrhyme.micyou.util.Logger
 import com.lanrhyme.micyou.viewmodel.VisualizerStyle
 data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.System,
-    val seedColor: Long = 0xFF4A672D,
+    val seedColor: Long = DefaultSeedArgb,
     val useDynamicColor: Boolean = false,
     val oledPureBlack: Boolean = false,
     val paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
@@ -74,7 +75,7 @@ class SettingsViewModel : ViewModel() {
     private fun loadSettings() {
         val savedThemeModeName = settings.getString("theme_mode", ThemeMode.System.name)
     val savedThemeMode = try { ThemeMode.valueOf(savedThemeModeName) } catch(e: Exception) { ThemeMode.System }
-    val savedSeedColor = settings.getLong("seed_color", 0xFF4A672D)
+    val savedSeedColor = settings.getLong("seed_color", DefaultSeedArgb)
     val savedUseDynamicColor = settings.getBoolean("use_dynamic_color", false)
     val savedOledPureBlack = settings.getBoolean("oled_pure_black", false)
     val savedPaletteStyleName = settings.getString("palette_style", PaletteStyle.TonalSpot.name)

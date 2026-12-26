@@ -36,6 +36,7 @@ import com.lanrhyme.micyou.settings.SettingsViewModel
 import com.lanrhyme.micyou.soundpad.SoundPadController
 import com.lanrhyme.micyou.soundpad.SoundPadUiState
 import com.lanrhyme.micyou.theme.ThemeMode
+import com.lanrhyme.micyou.theme.DefaultSeedArgb
 import com.lanrhyme.micyou.ui.background.BackgroundSettings
 import com.lanrhyme.micyou.update.UpdateCheckResult
 import com.lanrhyme.micyou.update.UpdateInfo
@@ -99,7 +100,7 @@ data class AppUiState(
 
     // Settings State
     val themeMode: ThemeMode = ThemeMode.System,
-    val seedColor: Long = 0xFF1565C0,
+    val seedColor: Long = DefaultSeedArgb,
     val useDynamicColor: Boolean = false,
     val oledPureBlack: Boolean = false,
     val paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,

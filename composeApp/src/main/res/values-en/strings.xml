@@ -40,6 +40,15 @@
     <string name="backgroundSettingsLabel">Background</string>
     <string name="cancel">Cancel</string>
     <string name="cardOpacityLabel">Card Opacity</string>
+    <string name="channelMono">Mono</string>
+    <string name="channelStereo">Stereo</string>
+    <string name="refreshDevices">Refresh servers</string>
+    <string name="paletteStyleNeutral">Neutral</string>
+    <string name="paletteStyleFruitSalad">Fruit salad</string>
+    <string name="paletteStyleFidelity">Fidelity</string>
+    <string name="paletteStyleContent">Content</string>
+    <string name="streamFormat">%1$d Hz  ·  %2$s  ·  %3$s</string>
+    <string name="streamFormatCompact">%1$d Hz  ·  %2$s\n%3$s</string>
     <string name="channelCountLabel">Channels</string>
     <string name="checkUpdate">Check for Updates</string>
     <string name="checkingUpdate">Checking for updates...</string>
@@ -329,7 +338,7 @@
     
     <string name="useDynamicColorDesc">Use system accent color for app theme</string>
     <string name="useDynamicColorLabel">Enable Dynamic Color</string>
-    <string name="useExpressiveShapesDesc">Use larger rounded corners (Material 3 Expressive)</string>
+    <string name="useExpressiveShapesDesc">Use larger rounded corners</string>
     <string name="useExpressiveShapesLabel">Expressive Shapes</string>
     
     

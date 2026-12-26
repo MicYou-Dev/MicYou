@@ -33,6 +33,15 @@
     <string name="backgroundSettingsLabel">背景</string>
     <string name="cancel">取消</string>
     <string name="cardOpacityLabel">卡片透明度</string>
+    <string name="channelMono">單聲道</string>
+    <string name="channelStereo">立體聲</string>
+    <string name="refreshDevices">重新整理伺服器清單</string>
+    <string name="paletteStyleNeutral">中性</string>
+    <string name="paletteStyleFruitSalad">水果沙拉</string>
+    <string name="paletteStyleFidelity">原色</string>
+    <string name="paletteStyleContent">內容</string>
+    <string name="streamFormat">%1$d Hz  ·  %2$s  ·  %3$s</string>
+    <string name="streamFormatCompact">%1$d Hz  ·  %2$s\n%3$s</string>
     <string name="channelCountLabel">聲道數目</string>
     <string name="checkUpdate">檢查更新</string>
     <string name="checkingUpdate">檢查更新緊...</string>
@@ -287,7 +296,7 @@
     
     <string name="useDynamicColorDesc">用系統主題色做應用程式主題</string>
     <string name="useDynamicColorLabel">開啟動態取色</string>
-    <string name="useExpressiveShapesDesc">用更大嘅圓角（Material 3 Expressive）</string>
+    <string name="useExpressiveShapesDesc">用更大嘅圓角</string>
     <string name="useExpressiveShapesLabel">表達性形狀</string>
     
     

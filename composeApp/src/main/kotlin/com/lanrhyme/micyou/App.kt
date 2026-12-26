@@ -18,27 +18,25 @@ package com.lanrhyme.micyou
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import com.lanrhyme.micyou.ui.kit.*
 import androidx.compose.runtime.*
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
+
+
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import com.lanrhyme.micyou.network.ConnectionErrorDetails
 import com.lanrhyme.micyou.theme.AppTheme
-import com.lanrhyme.micyou.theme.ThemeMode
 import com.lanrhyme.micyou.ui.dialog.PermissionDialog
 import com.lanrhyme.micyou.ui.MobileHome
-import com.lanrhyme.micyou.update.UpdateInfo
 import com.lanrhyme.micyou.util.currentTimeSeconds
 import com.lanrhyme.micyou.util.formatBytes
 import com.lanrhyme.micyou.util.setAppLocale
@@ -100,7 +98,7 @@ fun App(
                 val isInstalling = downloadState == UpdateDownloadState.Installing
                 val isFailed = downloadState == UpdateDownloadState.Failed
 
-                AlertDialog(
+                MicDialog(
                     onDismissRequest = {
                         if (!isDownloading && !isInstalling) {
                             finalViewModel.dismissUpdateDialog()
@@ -108,7 +106,7 @@ fun App(
                     },
                     title = { Text(stringResource(R.string.updateTitle)) },
                     text = {
-                        Column {
+                        Column(Modifier.verticalScroll(rememberScrollState())) {
                             if (isFailed) {
                                 Text(String.format(stringResource(R.string.updateDownloadFailed), updateError ?: ""))
                             } else if (isInstalling) {
@@ -116,10 +114,7 @@ fun App(
                             } else if (isDownloading) {
                                 Text(stringResource(R.string.updateDownloading))
                                 Spacer(Modifier.height(12.dp))
-                                LinearProgressIndicator(
-                                    progress = { downloadProgress },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                                MicProgress(downloadProgress)
                                 Spacer(Modifier.height(4.dp))
                                 Text(
                                     formatBytes(downloadedBytes) + " / " + formatBytes(totalBytes),
@@ -147,13 +142,13 @@ fun App(
                     },
                     confirmButton = {
                         if (isFailed) {
-                            TextButton(onClick = {
+                            MicButton(onClick = {
                                 finalViewModel.openGitHubRelease()
                             }) {
                                 Text(stringResource(R.string.updateGoToGitHub))
                             }
                         } else if (!isDownloading && !isInstalling) {
-                            TextButton(onClick = {
+                            MicButton(onClick = {
                                 finalViewModel.downloadAndInstallUpdate()
                             }) {
                                 Text(stringResource(R.string.updateNow))
@@ -162,7 +157,7 @@ fun App(
                     },
                     dismissButton = {
                         if (!isDownloading && !isInstalling) {
-                            TextButton(onClick = { finalViewModel.dismissUpdateDialog() }) {
+                            MicButton(primary = false, onClick = { finalViewModel.dismissUpdateDialog() }) {
                                 Text(stringResource(R.string.updateLater))
                             }
                         }
@@ -172,7 +167,7 @@ fun App(
 
             // First Launch Dialog
             if (showFirstLaunchDialog) {
-                AlertDialog(
+                MicDialog(
                     onDismissRequest = { },
                     title = { Text(stringResource(R.string.firstLaunchTitle)) },
                     text = {
@@ -196,76 +191,35 @@ fun App(
                                 fontWeight = FontWeight.Bold
                             )
 
-                            // Step 1: Install PC Server
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                                )
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(
-                                        text = stringResource(R.string.firstLaunchStep1Title),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.firstLaunchStep1Desc),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                            }
-
-                            // Step 2: Connect
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                                )
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(
-                                        text = stringResource(R.string.firstLaunchStep2Title),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.firstLaunchStep2Desc),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                            }
-
-                            // Step 3: Start
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                                )
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(
-                                        text = stringResource(R.string.firstLaunchStep3Title),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.firstLaunchStep3Desc),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
+                            listOf(
+                                R.string.firstLaunchStep1Title to R.string.firstLaunchStep1Desc,
+                                R.string.firstLaunchStep2Title to R.string.firstLaunchStep2Desc,
+                                R.string.firstLaunchStep3Title to R.string.firstLaunchStep3Desc,
+                            ).forEach { (title, description) ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = panelShape(),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                                    ),
+                                ) {
+                                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+                                        Text(stringResource(description), style = MaterialTheme.typography.bodySmall)
+                                    }
                                 }
                             }
                         }
                     },
                     confirmButton = {
-                        TextButton(onClick = {
+                        MicButton(onClick = {
                             openUrl("https://github.com/MicYou-Dev/MicYou")
                         }) {
                             Text(stringResource(R.string.firstLaunchDownloadPc))
                         }
                     },
                     dismissButton = {
-                        TextButton(onClick = {
+                        MicButton(primary = false, onClick = {
                             finalViewModel.dismissFirstLaunchDialog()
                         }) {
                             Text(stringResource(R.string.firstLaunchGotItButton))
@@ -306,7 +260,7 @@ private fun ConnectionErrorDialog(
     onDismiss: () -> Unit,
     onRetry: () -> Unit
 ) {
-    AlertDialog(
+    MicDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
@@ -346,12 +300,12 @@ private fun ConnectionErrorDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onRetry) {
+            MicButton(onClick = onRetry) {
                 Text(stringResource(R.string.errorDialogRetry))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            MicButton(primary = false, onClick = onDismiss) {
                 Text(stringResource(R.string.errorDialogDismiss))
             }
         }
