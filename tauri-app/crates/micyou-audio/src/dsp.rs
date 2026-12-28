@@ -1152,11 +1152,9 @@ impl DspProcessor {
 
         let mut to_process = std::mem::take(&mut self.to_process_buf);
 
-        let settings = self
-            .settings
-            .read()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .clone();
+        let arc = Arc::clone(&self.settings);
+        let guard = arc.read().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let settings: &AudioDspSettings = &guard;
         self.equalizer.update_filters(&settings.equalizer);
 
         for (chain_position, effect) in settings.processing_chain.iter().enumerate() {
