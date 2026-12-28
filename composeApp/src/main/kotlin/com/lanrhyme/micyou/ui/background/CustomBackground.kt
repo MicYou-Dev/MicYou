@@ -26,22 +26,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lanrhyme.micyou.ui.compose.haze.HazeState
 import com.lanrhyme.micyou.ui.compose.haze.HazeStyle
 import com.lanrhyme.micyou.ui.compose.haze.HazeTint
 import com.lanrhyme.micyou.ui.compose.haze.hazeEffect
 import com.lanrhyme.micyou.ui.compose.haze.hazeSource
-import com.lanrhyme.micyou.settings.Settings
-import com.lanrhyme.micyou.ui.background.BackgroundSettings
-import com.lanrhyme.micyou.ui.background.CustomBackground
-import com.lanrhyme.micyou.ui.background.HazeSurface
-import com.lanrhyme.micyou.ui.background.loadImageBitmap
 
 @Composable
 fun rememberHazeState(): HazeState {
@@ -98,33 +90,6 @@ fun CustomBackground(
 }
 
 @Composable
-fun HazeCard(
-    hazeState: HazeState?,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-    hazeColor: Color = Color.White.copy(alpha = 0.7f),
-    content: @Composable () -> Unit
-) {
-    if (enabled && hazeState != null) {
-        Box(
-            modifier = modifier.hazeEffect(
-                state = hazeState,
-                style = HazeStyle(
-                    backgroundColor = hazeColor,
-                    tints = listOf(HazeTint(color = hazeColor))
-                )
-            )
-        ) {
-            content()
-        }
-    } else {
-        Box(modifier = modifier) {
-            content()
-        }
-    }
-}
-
-@Composable
 fun HazeSurface(
     hazeState: HazeState?,
     enabled: Boolean,
@@ -156,16 +121,5 @@ fun HazeSurface(
         ) {
             content()
         }
-    }
-}
-
-@Composable
-fun CardWithOpacity(
-    opacity: Float,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    Box(modifier = modifier.graphicsLayer { alpha = opacity }) {
-        content()
     }
 }

@@ -66,9 +66,6 @@ data class AudioStreamUiState(
     val showErrorDialog: Boolean = false,
     val errorDetails: ConnectionErrorDetails? = null,
 
-    // UDP Warning Dialog State
-    val showUdpWarningDialog: Boolean = false,
-
     val androidAudioSourceName: String = "Mic",
     val enableHardwareAec: Boolean = false,
     val isHardwareAecAvailable: Boolean = false,
@@ -204,11 +201,7 @@ class AudioStreamViewModel : ViewModel() {
 
         auxiliaryScope.launch {
             _audioEngine.lastError.collect { error ->
-                if (error == "UDP_AUDIO_WARNING") {
-                    _uiState.update { it.copy(showUdpWarningDialog = true) }
-                } else {
-                    _uiState.update { it.copy(errorMessage = error) }
-                }
+                _uiState.update { it.copy(errorMessage = error) }
             }
         }
 
@@ -510,10 +503,6 @@ class AudioStreamViewModel : ViewModel() {
                 it.copy(showErrorDialog = false)
             }
         }
-    }
-
-    fun dismissUdpWarningDialog() {
-        _uiState.update { it.copy(showUdpWarningDialog = false) }
     }
 
     fun retryAfterError() {

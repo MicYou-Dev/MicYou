@@ -20,8 +20,6 @@ import com.lanrhyme.micyou.R
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.ComponentActivity
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -33,8 +31,6 @@ import com.lanrhyme.micyou.ui.kit.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -43,27 +39,6 @@ import androidx.core.content.ContextCompat
 import androidx.compose.ui.res.stringResource
 import com.lanrhyme.micyou.util.PermissionState
 import com.lanrhyme.micyou.util.PermissionType
-
-/**
- * 设置项容器组件 (与 DesktopSettings.kt 中保持一致)
- */
-@Composable
-private fun SettingsItemContainer(
-    modifier: Modifier = Modifier,
-    cardOpacity: Float = 1f,
-    onClick: (() -> Unit)? = null,
-    content: @Composable () -> Unit
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = cardOpacity * 0.5f))
-            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-    ) {
-        content()
-    }
-}
 
 /**
  * 获取所有需要检查的权限列表 (Android implementation)
@@ -101,73 +76,6 @@ fun getRequiredPermissions(activity: ComponentActivity): List<PermissionState> {
  */
 fun hasAllRequiredPermissions(permissions: List<PermissionState>): Boolean {
     return permissions.filter { it.type.isRequired }.all { it.isGranted }
-}
-
-/**
- * Android 权限管理设置部分 (implementation)
- */
-@Composable
-fun AndroidPermissionManagementSection(cardOpacity: Float) {
-    var showPermissionDialog by remember { mutableStateOf(false) }
-    val activity = (LocalContext.current as? ComponentActivity)
-        ?: return
-
-    // Use rememberLauncherForActivityResult to handle permission requests
-    val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions()
-    ) { _ ->
-        // Permissions result handled - the dialog will refresh permissions on next render
-    }
-    var permissions by remember { mutableStateOf<List<PermissionState>>(emptyList()) }
-
-    // Refresh permissions whenever showPermissionDialog changes to true
-    LaunchedEffect(showPermissionDialog) {
-        if (showPermissionDialog) {
-            permissions = getRequiredPermissions(activity)
-        }
-    }
-
-    // Initial load
-    LaunchedEffect(Unit) {
-        permissions = getRequiredPermissions(activity)
-    }
-    val grantedCount = permissions.count { it.isGranted }
-    val totalCount = permissions.size
-    val hasAllRequired = hasAllRequiredPermissions(permissions)
-
-    // Use same style as other settings items - headline and supporting text only
-    SettingsItemContainer(
-        cardOpacity = cardOpacity,
-        onClick = { showPermissionDialog = true }
-    ) {
-        ListItem(
-            headlineContent = {
-                Text(stringResource(R.string.permissionManagementLabel))
-            },
-            supportingContent = {
-                Text(
-                    text = if (totalCount == 0) {
-                        stringResource(R.string.permissionChecking)
-                    } else if (hasAllRequired) {
-                        String.format(stringResource(R.string.permissionAllGrantedStatus), grantedCount, totalCount)
-                    } else {
-                        String.format(stringResource(R.string.permissionMissingWarning), grantedCount, totalCount)
-                    }
-                )
-            },
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-        )
-    }
-
-    if (showPermissionDialog) {
-        PermissionDialog(
-            permissions = permissions,
-            onDismiss = { showPermissionDialog = false },
-            onRequestPermissions = { perms ->
-                permissionLauncher.launch(perms.toTypedArray())
-            }
-        )
-    }
 }
 
 /**
