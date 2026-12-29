@@ -15,7 +15,6 @@
 
 package com.lanrhyme.micyou.ui.visualizer
 
-import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween

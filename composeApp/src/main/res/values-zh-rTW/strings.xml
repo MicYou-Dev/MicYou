@@ -4,8 +4,6 @@
     
     
     
-    <string name="androidAudioProcessingDesc">開啟後可能會影響輸出的最終效果</string>
-    <string name="androidAudioProcessingLabel">手機硬體內建音訊處理</string>
     <string name="appName">MicYou</string>
     <string name="appearanceSection">外觀</string>
     
@@ -31,7 +29,6 @@
     <string name="reconnectPeriodicLabel">定時重連</string>
     <string name="reconnectPeriodicValue">%1$d 分鐘</string>
     <string name="reconnectPeriodicOff">關閉</string>
-    <string name="autoSourceAuto">自動 (推薦)</string>
     <string name="backgroundBlurLabel">模糊</string>
     <string name="backgroundBrightnessLabel">明度</string>
     <string name="backgroundSettingsLabel">背景</string>
@@ -61,27 +58,15 @@
     
     
     
-    <string name="closeConfirmCancel">取消</string>
-    <string name="closeConfirmExit">直接退出應用程式</string>
-    <string name="closeConfirmMessage">關閉應用程式時，您想要執行什麼操作？</string>
-    <string name="closeConfirmMinimize">最小化到系統匣</string>
-    <string name="closeConfirmRemember">不再提示</string>
-    <string name="closeConfirmTitle">退出確認</string>
     <string name="confirm">確定</string>
     <string name="connectionModeLabel">連線模式</string>
     <string name="transportProtocolLabel">傳輸協定</string>
     <string name="contributorsDesc">感謝每一位為本專案做出貢獻的人</string>
     <string name="contributorsLabel">貢獻者</string>
     <string name="contributorsLoading">正在載入貢獻者...</string>
-    <string name="contributorsPeopleCount">%d 位貢獻者</string>
-    <string name="delete">刪除</string>
     
     <string name="developerLabel">開發者</string>
-    <string name="discoveredDevicesLabel">可用伺服器</string>
     <string name="scanningForDevices">掃描中...</string>
-    <string name="tapToConnect">點擊連線</string>
-    <string name="dynamicColorActiveHint">目前正在使用系統動態顏色</string>
-    <string name="dynamicColorEnabledHint">動態取色已啟用</string>
     
     
     <string name="enableHazeEffectDesc">為卡片添加毛玻璃模糊效果</string>
@@ -148,11 +133,7 @@
     
     <string name="exportLog">匯出日誌</string>
     <string name="exportLogDesc">匯出應用程式日誌以供除錯</string>
-    <string name="expressiveStyleLabel">表達性樣式</string><string name="udpWarningTitle">UDP 音訊警告</string>
-    <string name="udpWarningMessage">TCP 連線已建立，但未收到任何 UDP 音訊封包，音訊傳輸需要 TCP 和 UDP 連接埠均可存取\n\n請檢查：\n• 兩台裝置應在同一網路中\n• 嘗試重新連線</string>
-    <string name="udpWarningConfirm">確定</string>
     <string name="firstLaunchGotItButton">我很清楚怎麼使用</string>
-    <string name="firstLaunchGuideButton">讓我看看使用指南</string>
     <string name="firstLaunchMessage">您似乎是第一次使用 MicYou，本應用可以將您的 Android 裝置透過 Wi-Fi 或 USB 變成電腦的高品質麥克風</string>
     <string name="firstLaunchQuickStartTitle">快速入門指南</string>
     <string name="firstLaunchStep1Desc">在电脑上下载并安装 MicYou 桌面版</string>
@@ -166,11 +147,9 @@
     
     
     <string name="generalSection">一般</string>
-    <string name="githubDownloadLabel">GitHub 下載</string>
     <string name="githubRepoLabel">Github 倉庫</string>
     <string name="hexFormatError">格式: #RRGGBB</string>
     <string name="introText">MicYou 是一款開源的麥克風工具，可以將您的 Android 裝置變成電腦的高品質麥克風，支援 Wi-Fi (TCP) 和 USB 連線，提供低延遲的音訊傳輸體驗</string>
-    <string name="ipLabel">IP： </string>
     <string name="isLatestVersion">目前已是最新版本</string>
     <string name="keepScreenOnDesc">使用應用程式時防止螢幕自動關閉</string>
     <string name="floatingMuteLabel">靜音懸浮按鈕</string>
@@ -185,26 +164,17 @@
     <string name="licensesTitle">開源函式庫與許可證</string>
     <string name="logExportFailed">匯出日誌失敗</string>
     <string name="logExported">日誌已匯出至: %s</string>
-    <string name="logsSection">日誌</string>
-    <string name="micMuted">麥克風已靜音</string>
-    <string name="micNormal">麥克風正常</string>
-    <string name="minimize">最小化</string>
-    <string name="minimizeToTrayLabel">關閉時最小化到系統匣</string>
     <string name="mirrorCdkDesc">使用Mirror醬鏡像下載更新，速度更快</string>
-    <string name="mirrorCdkExpiredTime">過期時間: %s</string>
     <string name="mirrorCdkExpiredWarning">CDK 即將過期</string>
     <string name="mirrorCdkGetLink">沒有 CDK？去Mirror醬取得</string>
     <string name="mirrorCdkLabel">Mirror醬 CDK</string>
     <string name="mirrorCdkPlaceholder">輸入 CDK...</string>
     <string name="mirrorDownloadDesc">使用Mirror醬鏡像下載更新，速度更快</string>
     <string name="mirrorDownloadLabel">鏡像下載</string>
-    <string name="missingOn">缺少於</string>
     <string name="modeUsb">USB</string>
     <string name="modeWifi">Wi-Fi</string>
     
     <string name="muteLabel">靜音</string>
-    <string name="newVersionReleased">發現新版本</string>
-    <string name="noGeneralSettings">暫無一般設定</string>
     
     
     
@@ -237,16 +207,8 @@
     
     
     <string name="permissionAllGranted">完成</string>
-    <string name="permissionAllGrantedStatus">所有權限已授予 (%1$d/%2$d)</string>
-    <string name="permissionChecking">正在檢查權限...</string>
-    <string name="permissionClickToGrant">點擊授權</string>
     <string name="permissionDialogMessage">MicYou 需要一些權限才能正常運作，請檢視並授予以下權限：</string>
     <string name="permissionDialogTitle">應用程式權限</string>
-    <string name="permissionGranted">已授權</string>
-    <string name="permissionManagementLabel">權限管理</string>
-    <string name="permissionMissingWarning">部分權限缺失 (%1$d/%2$d 已授予)</string>
-    <string name="permissionOpenSettings">開啟系統設定</string>
-    <string name="permissionOpenSettingsDesc">如果您拒絕了某個權限，需要在系統設定中手動授予</string>
     <string name="permissionOptional">可選</string>
     <string name="permissionPostNotificationsDesc">顯示串流狀態通知，提供更好的使用者體驗</string>
     <string name="permissionPostNotificationsLabel">通知</string>
@@ -254,8 +216,6 @@
     <string name="permissionRecordAudioLabel">麥克風</string>
     <string name="permissionRequestButton">授予權限</string>
     <string name="permissionRequired">必選</string>
-    <string name="permissionRequiredHint">必選權限必須授予才能使用本應用程式</string>
-    <string name="permissionSettingsTitle">應用程式權限</string>
     
     
     <string name="portLabel">連接埠</string>
@@ -268,10 +228,8 @@
     <string name="statusConnecting">連線中...</string>
     <string name="statusError">錯誤</string>
     <string name="statusIdle">空閒</string>
-    <string name="statusLabel">狀態: </string>
     <string name="statusStreaming">正在傳輸</string>
     <string name="stop">停止</string>
-    <string name="systemConfigTitle">系統配置中</string>
     <string name="targetIpLabel">目標 IP</string>
     
     <string name="themeColorLabel">主題顏色</string>
@@ -321,8 +279,6 @@
     <string name="contributorsCount">%s contributors</string>
     <string name="updateAvailableMsg">New version available: %s</string>
     
-    <string name="showMore">Show More</string>
-    <string name="showLess">Show Less</string>
     <string name="audioSourceCamcorder">CAMCORDER (攝影機)</string>
     <string name="audioSourceMic">MIC (預設)</string>
     <string name="audioSourceUnprocessed">UNPROCESSED (原始音訊)</string>
@@ -330,18 +286,13 @@
     <string name="audioSourceVoicePerformance">VOICE_PERFORMANCE (低延遲)</string>
     <string name="audioSourceVoiceRecognition">VOICE_RECOGNITION (語音辨識)</string>
     <string name="audioStreamingService">音訊串流服務</string>
-    <string name="connectionChannelClosed">連線通道已關閉</string>
     <string name="connectionDisconnected">連線意外關閉：遠端裝置斷開了連線</string>
     
-    <string name="connectionPipeBroken">管道中斷：無法向已關閉的連線傳送資料</string>
     <string name="connectionRejected">連線被拒：請確保電腦端已開啟並處於連線中狀態，且電腦端已開啟並處於連線中狀態</string>
-    <string name="connectionReset">連線被重設：遠端裝置強制關閉了連線</string>
-    <string name="connectionSocketClosed">通訊端已關閉</string>
     <string name="connectionTimeout">連線逾時：請檢查網路連線或 IP 位址是否正確</string>
     <string name="errorUdpPortRange">Wi-Fi 使用 TCP + UDP 時，連接埠範圍為 1 至 65534</string>
     <string name="errorIpAddressEmpty">IP 位址不能為空</string>
     <string name="connectionUnreachable">無法到達主機：請確保手機和電腦在同一個 Wi-Fi 網路下</string>
-    <string name="done">完成</string>
     
     <string name="errorAudioFormatNotSupported">音訊格式不支援：裝置不支援 %1$s (%2$s) 格式或目前取樣率 %3$dHz</string>
     <string name="errorAudioRecordInitFailed">AudioRecord 初始化失敗</string>
@@ -410,8 +361,6 @@
     
     
     
-    <string name="ipAllInterfaces">全部</string>
-    <string name="ipAllInterfacesDesc">監聽所有網路介面</string>
     
     <string name="app_name">MicYou</string>
     <string name="streaming_notification_title">MicYou 正在傳輸</string>

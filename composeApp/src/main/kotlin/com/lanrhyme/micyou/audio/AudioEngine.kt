@@ -18,7 +18,6 @@ import com.lanrhyme.micyou.R
 
 import android.content.Intent
 import android.media.AudioRecord
-import android.media.MediaRecorder
 import android.os.Build
 import android.os.SystemClock
 import android.media.audiofx.AcousticEchoCanceler
@@ -90,6 +89,7 @@ import com.lanrhyme.micyou.network.UDP_MAX_DATAGRAM_SIZE
 import com.lanrhyme.micyou.network.UDP_PACKET_MAGIC
 import com.lanrhyme.micyou.network.UDP_PCM_PAYLOAD_SIZE
 import com.lanrhyme.micyou.service.AudioService
+import com.lanrhyme.micyou.util.Constants
 import com.lanrhyme.micyou.util.ContextHelper
 import com.lanrhyme.micyou.util.getString
 import com.lanrhyme.micyou.util.Logger
@@ -548,7 +548,10 @@ class AudioEngine constructor() {
                     // Monotonic clock: a wall-clock jump must not fake a heartbeat timeout.
                     // Written by the reader coroutine, read by the capture loop.
                     val sessionLastPingReceivedTime = java.util.concurrent.atomic.AtomicLong(SystemClock.elapsedRealtime())
-                    val channel = Channel<MessageWrapper>(capacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+                    val channel = Channel<MessageWrapper>(
+                        capacity = Constants.MESSAGE_CHANNEL_CAPACITY,
+                        onBufferOverflow = BufferOverflow.DROP_OLDEST
+                    )
                     startStopMutex.withLock {
                         if (lifecycleGeneration == sessionGeneration && desiredRunning) {
                             sendChannel = channel
@@ -659,6 +662,9 @@ class AudioEngine constructor() {
                             throw IllegalStateException(msg)
                         }
 
+                        // Keep creating and holding these effects even though enableNS/enableAGC
+                        // stay false: attaching them affects system audio behavior on some devices,
+                        // so this block is intentional and must not be removed as dead code.
                         try {
                             if (NoiseSuppressor.isAvailable()) {
                                 sessionNoiseSuppressor = NoiseSuppressor.create(sessionRecorder.audioSessionId)

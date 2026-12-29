@@ -15,9 +15,6 @@
 
 package com.lanrhyme.micyou.util
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import com.lanrhyme.micyou.BuildConfig
@@ -31,14 +28,6 @@ fun openUrl(url: String) {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(intent)
-    }
-}
-
-fun copyToClipboard(text: String) {
-    ContextHelper.getContext()?.let { context ->
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val clip = ClipData.newPlainText("MicYou", text)
-        clipboard.setPrimaryClip(clip)
     }
 }
 

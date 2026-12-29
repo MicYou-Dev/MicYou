@@ -15,7 +15,6 @@
 
 package com.lanrhyme.micyou.ui.background
 
-import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.ui.graphics.ImageBitmap

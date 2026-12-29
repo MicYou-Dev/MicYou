@@ -95,9 +95,6 @@ data class AppUiState(
     val showErrorDialog: Boolean = false,
     val errorDetails: ConnectionErrorDetails? = null,
 
-    // UDP Warning Dialog State
-    val showUdpWarningDialog: Boolean = false,
-
     val androidAudioSourceName: String = "Mic",
     val enableHardwareAec: Boolean = false,
     val isHardwareAecAvailable: Boolean = false,
@@ -234,7 +231,6 @@ class MainViewModel : ViewModel() {
                         isAutoConfig = audioState.isAutoConfig,
                         showErrorDialog = audioState.showErrorDialog,
                         errorDetails = audioState.errorDetails,
-                        showUdpWarningDialog = audioState.showUdpWarningDialog,
                         androidAudioSourceName = audioState.androidAudioSourceName,
                         enableHardwareAec = audioState.enableHardwareAec,
                         isHardwareAecAvailable = audioState.isHardwareAecAvailable,
@@ -301,7 +297,6 @@ class MainViewModel : ViewModel() {
     fun setEnableHardwareAec(enabled: Boolean) = audioStreamViewModel.setEnableHardwareAec(enabled)
     fun setAutoConfig(enabled: Boolean) = audioStreamViewModel.setAutoConfig(enabled)
     fun dismissErrorDialog() = audioStreamViewModel.dismissErrorDialog()
-    fun dismissUdpWarningDialog() = audioStreamViewModel.dismissUdpWarningDialog()
     fun retryAfterError() = audioStreamViewModel.retryAfterError()
 
     // Settings methods
