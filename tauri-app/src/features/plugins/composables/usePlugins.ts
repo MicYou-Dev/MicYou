@@ -8,6 +8,7 @@ import {
   type PluginView,
 } from '@/platform';
 import { i18n } from '@/i18n';
+import { askConfirm } from '@/shared/lib/confirm';
 
 /** Permission preview shown before a .zip plugin is installed. */
 function formatImportPreview(preview: PluginPreview): string {
@@ -210,9 +211,11 @@ export function usePlugins() {
     try {
       const isZip = /\.zip$/i.test(path);
       if (isZip) {
-        // 权限预览：名称/作者/许可/请求的能力
         const preview: PluginPreview = await previewPlugin(path);
-        const confirmed = window.confirm(formatImportPreview(preview));
+        const confirmed = await askConfirm({
+          title: preview.name || preview.id,
+          message: formatImportPreview(preview),
+        });
         if (!confirmed) return false;
       }
       busyId.value = 'import';

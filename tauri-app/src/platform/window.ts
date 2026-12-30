@@ -4,10 +4,6 @@ import { getCurrentWindow, LogicalSize } from '@tauri-apps/api/window';
 
 /** Operations on the window this webview lives in. */
 
-export function closeCurrentWindow(): Promise<void> {
-  return getCurrentWindow().close();
-}
-
 /** Closes without emitting a close request, for windows that intercept it. */
 export function destroyCurrentWindow(): Promise<void> {
   return getCurrentWindow().destroy();

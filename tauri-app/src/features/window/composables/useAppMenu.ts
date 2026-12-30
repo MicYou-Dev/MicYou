@@ -1,6 +1,9 @@
-import { onMounted, onBeforeUnmount, watch, type Ref } from 'vue';
+import { onMounted, watch, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { command, onEvent, type MenuNode, type UnlistenFn } from '@/platform';
+import { command, onEvent, type MenuNode } from '@/platform';
+import { APP_LANGUAGES } from '@/i18n';
+import { isMacOS } from '@/shared/lib/os';
+import { useListeners } from '@/shared/lib/listeners';
 
 // The wire types live in the platform layer; re-exported so callers can build a
 // descriptor without importing from two places.
@@ -92,15 +95,8 @@ export const MENU_ID_IFACE_AUTO = `${MENU_ID_IFACE_PREFIX}auto`;
  * Language self-names: every language reads the same in any locale, so these are
  * shown verbatim — the same choice the settings dialog makes for its selector.
  */
-export const APP_MENU_LANGUAGES: ReadonlyArray<{ code: string; label: string }> = [
-  { code: 'zh', label: '简体中文' },
-  { code: 'en', label: 'English' },
-  { code: 'cat', label: '喵喵语 (´,,•ω•,,)' },
-  { code: 'zh-hk', label: '粤语' },
-  { code: 'zh-tw', label: '繁體中文（台灣）' },
-  { code: 'zh-ss', label: '中国人（坚硬）' },
-  { code: 'lzh', label: '文言' },
-];
+export const APP_MENU_LANGUAGES: ReadonlyArray<{ code: string; label: string }> =
+  APP_LANGUAGES.map(([code, label]) => ({ code, label }));
 
 /**
  * The connection modes are product names rather than prose, so they read the same
@@ -341,8 +337,11 @@ export function findInvalidMenuNode(nodes: MenuNode[], path: string[] = []): str
 }
 
 export function useAppMenu(callbacks: AppMenuCallbacks, state: Ref<AppMenuState>) {
+  if (!isMacOS) {
+    return { push: async () => {} };
+  }
   const { t, locale } = useI18n();
-  let unlisten: UnlistenFn | null = null;
+  const track = useListeners();
   let lastPushedMenu: string | null = null;
 
   async function push() {
@@ -365,7 +364,7 @@ export function useAppMenu(callbacks: AppMenuCallbacks, state: Ref<AppMenuState>
   }
 
   onMounted(async () => {
-    unlisten = await onEvent('app-menu-action', (id) => {
+    await track(onEvent('app-menu-action', (id) => {
       if (id.startsWith(MENU_ID_LANG_PREFIX)) {
         void callbacks.onLanguage(id.slice(MENU_ID_LANG_PREFIX.length));
       } else if (id.startsWith(MENU_ID_MODE_PREFIX)) {
@@ -433,17 +432,13 @@ export function useAppMenu(callbacks: AppMenuCallbacks, state: Ref<AppMenuState>
       // and re-pushing from the authoritative frontend state puts it back.
       lastPushedMenu = null;
       void push();
-    });
+    }));
 
     await push();
   });
 
   watch([state, locale], () => {
     void push();
-  });
-
-  onBeforeUnmount(() => {
-    if (unlisten) unlisten();
   });
 
   return {

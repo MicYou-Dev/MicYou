@@ -1,8 +1,23 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import {
-  Link, Unlink, RefreshCw, Globe, ChevronDown, MoreHorizontal,
-  VolumeX, Volume2, Headphones, Loader2, Wifi, Mic, Settings, CheckCircle2, Minus, X,
+  CheckCircle2,
+  ChevronDown,
+  Globe,
+  Headphones,
+  Link,
+  Loader2,
+  Mic,
+  Minus,
+  MoreHorizontal,
+  QrCode,
+  RefreshCw,
+  Settings,
+  Unlink,
+  Volume2,
+  VolumeX,
+  Wifi,
+  X,
 } from '@lucide/vue';
 import type { ConnectionMode } from '@/features/connection/composables/useServer';
 import type { NetworkInterfaceInfo } from '@/platform';
@@ -29,23 +44,21 @@ const emit = defineEmits<{
   updateWebPort: [port: number];
   toggleMute: [];
   toggleMonitoringEnabled: [];
+  openQr: [];
   openSettings: [];
   minimize: [];
   close: [];
 }>();
 
-// The pocket window is sized to this component, so menus expand the window
-// downwards instead of opening separate popup windows.
 const activePanel = ref<'ip' | 'more' | null>(null);
+const isBusyOrActive = computed(() => props.serverState !== 'idle');
 
 const togglePanel = (panel: 'ip' | 'more') => {
   activePanel.value = activePanel.value === panel ? null : panel;
 };
-
 const closePanel = () => {
   activePanel.value = null;
 };
-
 const onKeydown = (e: KeyboardEvent) => {
   if (e.key === 'Escape') closePanel();
 };
@@ -68,19 +81,26 @@ const modes: { value: ConnectionMode; icon: typeof Wifi; label: string }[] = [
 
 const statusColor = computed(() => {
   switch (props.serverState) {
-    case 'streaming': return 'bg-primary';
-    case 'starting': return 'bg-secondary animate-pulse';
-    case 'connecting': return 'bg-tertiary animate-pulse';
-    default: return 'bg-on-surface-variant';
+    case 'streaming':
+      return 'bg-success';
+    case 'starting':
+    case 'connecting':
+      return 'bg-warning animate-pulse';
+    default:
+      return 'bg-outline';
   }
 });
 
 const buttonColor = computed(() => {
   switch (props.serverState) {
-    case 'streaming': return 'bg-error hover:bg-error/90';
-    case 'starting': return 'bg-secondary hover:bg-secondary/90';
-    case 'connecting': return 'bg-tertiary hover:bg-tertiary/90';
-    default: return 'bg-primary hover:bg-primary/90';
+    case 'streaming':
+      return 'bg-error text-on-error hover:bg-error/90';
+    case 'starting':
+      return 'bg-secondary text-on-secondary hover:bg-secondary/90';
+    case 'connecting':
+      return 'bg-tertiary text-on-tertiary hover:bg-tertiary/90';
+    default:
+      return 'bg-primary text-on-primary hover:bg-primary/90';
   }
 });
 
@@ -99,102 +119,155 @@ const portValue = (e: Event) => Number((e.target as HTMLInputElement).value);
 
 <template>
   <div class="w-max flex flex-col gap-1.5">
-    <div data-blur-region class="h-10 flex items-center haze-surface rounded-2xl px-3 gap-2">
-      <!-- macOS uses the native window controls; keep their footprint clear -->
+    <div data-blur-region class="h-10 flex items-center haze-surface rounded-2xl px-2.5 gap-1.5">
       <div v-if="isMacOS" class="macos-titlebar-spacer-pocket shrink-0" />
 
-      <!-- Status Dot -->
-      <div class="w-2 h-2 rounded-full shrink-0 pointer-events-none" :class="statusColor" />
+      <div class="w-2 h-2 rounded-full shrink-0 pointer-events-none ml-0.5" :class="statusColor" aria-hidden="true" />
 
-      <!-- Connect Button -->
       <button
-        @click="emit('toggleStream')"
-        class="h-8 px-3 rounded-lg text-xs font-bold text-on-primary flex items-center gap-1.5 transition-all duration-300 hover:scale-105 active:scale-95 hover:shadow-md shrink-0"
+        type="button"
+        class="h-7 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors active:scale-95 shrink-0"
         :class="buttonColor"
+        @click="emit('toggleStream')"
       >
-        <RefreshCw v-if="serverState === 'connecting'" class="w-3.5 h-3.5 animate-spin" />
+        <RefreshCw v-if="serverState === 'connecting'" class="w-3.5 h-3.5 animate-spin-slow" />
         <Loader2 v-else-if="serverState === 'starting'" class="w-3.5 h-3.5 animate-spin" />
         <Unlink v-else-if="serverState === 'streaming'" class="w-3.5 h-3.5" />
         <Link v-else class="w-3.5 h-3.5" />
-        <span>{{ serverState === 'streaming' ? $t('app.status.stateStreaming') : (serverState === 'connecting' ? $t('app.status.stateConnecting') : (serverState === 'starting' ? $t('app.status.stateStarting') : $t('app.start'))) }}</span>
+        <span>{{
+          serverState === 'streaming'
+            ? $t('app.status.stateStreaming')
+            : serverState === 'connecting'
+              ? $t('app.status.stateConnecting')
+              : serverState === 'starting'
+                ? $t('app.status.stateStarting')
+                : $t('app.start')
+        }}</span>
       </button>
 
-      <!-- IP Display -->
       <button
+        v-if="connectionMode === 'web' && serverState !== 'idle'"
+        type="button"
+        class="w-7 h-7 rounded-lg flex items-center justify-center bg-primary/15 text-primary hover:bg-primary/25 transition-colors shrink-0"
+        :title="$t('app.web.dialogTitle')"
+        :aria-label="$t('app.web.dialogTitle')"
+        @click="emit('openQr')"
+      >
+        <QrCode class="w-3.5 h-3.5" />
+      </button>
+
+      <button
+        type="button"
+        class="flex items-center gap-1 px-2 py-1 rounded-lg transition-colors shrink-0 max-w-[124px]"
+        :class="activePanel === 'ip' ? 'bg-surface-variant/70' : 'hover:bg-surface-variant/50'"
+        aria-haspopup="menu"
+        :aria-expanded="activePanel === 'ip'"
         @click="togglePanel('ip')"
-        class="flex items-center gap-1 px-2 py-1 rounded-md transition-all duration-300 hover:shadow-xs active:scale-95 shrink-0 max-w-[120px]"
-        :class="activePanel === 'ip' ? 'bg-surface-variant/60' : 'hover:bg-surface-variant/50'"
       >
-        <Globe class="w-3 h-3 text-primary shrink-0" />
-        <span class="text-xs font-medium text-on-surface truncate">{{ displayIp }}</span>
-        <ChevronDown class="w-3 h-3 text-on-surface-variant/50 shrink-0 transition-transform" :class="{ 'rotate-180': activePanel === 'ip' }" />
+        <Globe class="w-3 h-3 text-primary shrink-0" aria-hidden="true" />
+        <span class="text-xs font-mono font-medium text-on-surface truncate">{{ displayIp }}</span>
+        <ChevronDown
+          class="w-3 h-3 text-on-surface-variant shrink-0 transition-transform"
+          :class="{ 'rotate-180': activePanel === 'ip' }"
+          aria-hidden="true"
+        />
       </button>
 
-      <div class="w-px h-4 bg-outline/20 shrink-0 pointer-events-none" />
+      <div class="w-px h-4 bg-outline-variant/60 shrink-0 pointer-events-none" aria-hidden="true" />
 
-      <!-- Mute -->
       <button
-        @click="emit('toggleMute')"
-        class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-variant/60 transition-all duration-300 hover:scale-110 active:scale-90 shrink-0"
+        type="button"
+        class="w-7 h-7 rounded-lg flex items-center justify-center transition-colors shrink-0"
+        :class="isMuted ? 'bg-error-container text-error' : 'hover:bg-surface-variant/60 text-on-surface-variant'"
+        :aria-pressed="isMuted"
+        :aria-label="isMuted ? $t('app.status.unmute') : $t('app.status.mute')"
         :title="isMuted ? $t('app.status.unmute') : $t('app.status.mute')"
+        @click="emit('toggleMute')"
       >
-        <VolumeX v-if="isMuted" class="w-4 h-4 text-error" />
-        <Volume2 v-else class="w-4 h-4 text-on-surface-variant" />
+        <VolumeX v-if="isMuted" class="w-3.5 h-3.5" />
+        <Volume2 v-else class="w-3.5 h-3.5" />
       </button>
 
-      <div class="w-px h-4 bg-outline/20 shrink-0 pointer-events-none" />
-
-      <!-- Earback / Monitoring -->
       <button
-        @click="emit('toggleMonitoringEnabled')"
-        class="w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-90 shrink-0"
-        :class="isMonitoringEnabled ? 'bg-primary/20 text-primary' : 'hover:bg-surface-variant/60 text-on-surface-variant'"
+        type="button"
+        class="w-7 h-7 rounded-lg flex items-center justify-center transition-colors shrink-0"
+        :class="
+          isMonitoringEnabled
+            ? 'bg-primary-container text-primary'
+            : 'hover:bg-surface-variant/60 text-on-surface-variant'
+        "
+        :aria-pressed="isMonitoringEnabled"
+        :aria-label="isMonitoringEnabled ? $t('app.status.disableEarback') : $t('app.status.enableEarback')"
         :title="isMonitoringEnabled ? $t('app.status.disableEarback') : $t('app.status.enableEarback')"
+        @click="emit('toggleMonitoringEnabled')"
       >
-        <Headphones class="w-4 h-4" />
+        <Headphones class="w-3.5 h-3.5" />
       </button>
 
-      <div class="w-px h-4 bg-outline/20 shrink-0 pointer-events-none" />
-
-      <!-- More Menu -->
       <button
+        type="button"
+        class="w-7 h-7 rounded-lg flex items-center justify-center transition-colors shrink-0"
+        :class="activePanel === 'more' ? 'bg-surface-variant/70' : 'hover:bg-surface-variant/50'"
+        aria-haspopup="menu"
+        :aria-expanded="activePanel === 'more'"
+        :aria-label="$t('settings.title')"
         @click="togglePanel('more')"
-        class="w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-90 shrink-0"
-        :class="activePanel === 'more' ? 'bg-surface-variant/60' : 'hover:bg-surface-variant/50'"
       >
-        <MoreHorizontal class="w-4 h-4 text-on-surface-variant" />
+        <MoreHorizontal class="w-3.5 h-3.5 text-on-surface-variant" />
       </button>
 
-      <!-- Window Controls (non-macOS: right) -->
       <template v-if="!isMacOS">
-        <button @click="emit('minimize')" class="w-7 h-7 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors shrink-0">
+        <div class="w-px h-4 bg-outline-variant/60 shrink-0 pointer-events-none" aria-hidden="true" />
+        <button
+          type="button"
+          class="w-7 h-7 flex items-center justify-center rounded-full hover:bg-surface-variant/70 transition-colors shrink-0"
+          :aria-label="$t('app.window.minimize')"
+          @click="emit('minimize')"
+        >
           <Minus class="w-3.5 h-3.5 text-on-surface" />
         </button>
-        <button @click="emit('close')" class="w-7 h-7 flex items-center justify-center rounded-full hover:bg-error/20 hover:text-error transition-colors shrink-0">
+        <button
+          type="button"
+          class="w-7 h-7 flex items-center justify-center rounded-full hover:bg-error/15 hover:text-error transition-colors shrink-0"
+          :aria-label="$t('dialogs.close')"
+          @click="emit('close')"
+        >
           <X class="w-3.5 h-3.5 text-on-surface" />
         </button>
       </template>
     </div>
 
-    <!-- w-0 min-w-full: panels follow the bar width instead of widening the window -->
-    <div v-if="activePanel === 'ip'" data-blur-region class="popup-panel w-0 min-w-full max-h-60 overflow-y-auto overflow-x-hidden no-scrollbar">
+    <div
+      v-if="activePanel === 'ip'"
+      data-blur-region
+      role="menu"
+      class="popup-panel w-0 min-w-full max-h-60 overflow-y-auto overflow-x-hidden no-scrollbar p-1"
+    >
       <button
-        class="w-full flex items-center gap-2 px-3 py-2 hover:bg-surface-variant/50 transition-colors text-left"
+        type="button"
+        role="menuitemradio"
+        :aria-checked="isAutoBind"
+        class="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-surface-variant/50 transition-colors text-left"
         @click="selectIp('', true)"
       >
         <Globe class="w-3.5 h-3.5 text-primary shrink-0" />
-        <div class="flex-1 min-w-0 text-xs font-medium text-foreground truncate">{{ $t('app.ipSelector.allInterfaces') }}</div>
+        <div class="flex-1 min-w-0 text-xs font-medium text-on-surface truncate">
+          {{ $t('app.ipSelector.allInterfaces') }}
+        </div>
         <CheckCircle2 v-if="isAutoBind" class="w-3.5 h-3.5 text-primary shrink-0" />
       </button>
       <button
         v-for="iface in networkInterfaces"
         :key="iface.ip"
-        class="w-full flex items-center gap-2 px-3 py-2 hover:bg-surface-variant/50 transition-colors text-left"
+        type="button"
+        role="menuitemradio"
+        :aria-checked="!isAutoBind && selectedIp === iface.ip"
+        class="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl hover:bg-surface-variant/50 transition-colors text-left"
         @click="selectIp(iface.ip, false)"
       >
         <Globe class="w-3.5 h-3.5 text-on-surface-variant shrink-0" />
         <div class="flex-1 min-w-0">
-          <div class="text-xs font-medium text-foreground truncate" :title="iface.ip">{{ iface.ip }}</div>
+          <div class="text-xs font-mono font-medium text-on-surface truncate" :title="iface.ip">{{ iface.ip }}</div>
           <div class="text-[10px] text-on-surface-variant truncate">{{ iface.interface_name }}</div>
         </div>
         <CheckCircle2 v-if="!isAutoBind && selectedIp === iface.ip" class="w-3.5 h-3.5 text-primary shrink-0" />
@@ -202,15 +275,25 @@ const portValue = (e: Event) => Number((e.target as HTMLInputElement).value);
     </div>
 
     <div v-else-if="activePanel === 'more'" data-blur-region class="popup-panel w-0 min-w-full">
-      <div class="px-3 py-2">
-        <div class="text-[10px] text-on-surface-variant font-medium mb-1.5 uppercase tracking-wider">{{ $t('app.connectionMode') }}</div>
-        <div class="flex gap-1">
+      <div class="px-3 py-2.5">
+        <div class="text-[10px] text-on-surface-variant font-semibold mb-1.5 uppercase tracking-wider">
+          {{ $t('app.connectionMode') }}
+        </div>
+        <div class="flex gap-1" role="radiogroup" :aria-label="$t('app.connectionMode')">
           <button
             v-for="mode in modes"
             :key="mode.value"
+            type="button"
+            role="radio"
+            :aria-checked="connectionMode === mode.value"
+            :disabled="isBusyOrActive"
+            class="flex-1 flex flex-col items-center py-1.5 rounded-lg transition-colors text-[10px] font-semibold disabled:opacity-60"
+            :class="
+              connectionMode === mode.value
+                ? 'bg-primary text-on-primary'
+                : 'bg-surface-container text-on-surface-variant hover:bg-surface-variant/70'
+            "
             @click="emit('updateMode', mode.value)"
-            class="flex-1 flex flex-col items-center py-1.5 rounded-lg transition-colors text-[10px] font-medium"
-            :class="connectionMode === mode.value ? 'bg-primary text-on-primary' : 'bg-surface-variant/40 text-on-surface-variant hover:bg-surface-variant/60'"
           >
             <component :is="mode.icon" class="w-3.5 h-3.5 mb-0.5" />
             {{ mode.label }}
@@ -218,32 +301,42 @@ const portValue = (e: Event) => Number((e.target as HTMLInputElement).value);
         </div>
       </div>
 
-      <div class="px-3 py-2 border-t border-outline/10">
-        <div class="text-[10px] text-on-surface-variant font-medium mb-1.5 uppercase tracking-wider">{{ $t('app.port') }}</div>
+      <div class="px-3 py-2.5 border-t border-outline-variant/40">
+        <label for="pocket-port-input" class="block text-[10px] text-on-surface-variant font-semibold mb-1.5 uppercase tracking-wider">
+          {{ $t('app.port') }}
+        </label>
         <input
           v-if="connectionMode !== 'web'"
+          id="pocket-port-input"
           :value="serverPort"
-          @input="emit('updatePort', portValue($event))"
+          :disabled="isBusyOrActive"
           type="number"
+          min="1"
           max="65534"
-          class="w-full bg-surface-variant/40 border border-white/5 rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+          class="w-full bg-surface-container border border-outline-variant/50 rounded-lg px-2.5 py-1.5 text-xs font-mono text-on-surface disabled:opacity-60"
+          @input="emit('updatePort', portValue($event))"
         />
         <input
           v-else
+          id="pocket-port-input"
           :value="webPort"
-          @input="emit('updateWebPort', portValue($event))"
+          :disabled="isBusyOrActive"
           type="number"
-          class="w-full bg-surface-variant/40 border border-white/5 rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+          min="1"
+          max="65535"
+          class="w-full bg-surface-container border border-outline-variant/50 rounded-lg px-2.5 py-1.5 text-xs font-mono text-on-surface disabled:opacity-60"
+          @input="emit('updateWebPort', portValue($event))"
         />
       </div>
 
-      <div class="border-t border-outline/10 py-1">
+      <div class="border-t border-outline-variant/40 p-1">
         <button
+          type="button"
+          class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-surface-variant/60 transition-colors text-left"
           @click="openSettings"
-          class="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-surface-variant/60 transition-colors text-left"
         >
           <Settings class="w-3.5 h-3.5 text-on-surface-variant" />
-          <span class="text-xs text-on-surface">{{ $t('settings.title') }}</span>
+          <span class="text-xs font-medium text-on-surface">{{ $t('settings.title') }}</span>
         </button>
       </div>
     </div>

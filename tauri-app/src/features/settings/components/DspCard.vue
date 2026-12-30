@@ -15,21 +15,22 @@ const toggle = () => {
 </script>
 
 <template>
-  <!-- A DSP stage: the header toggles it, the slot holds its parameters. -->
-  <div class="bg-surface-bright rounded-2xl p-4 shadow-xs space-y-4">
+  <div class="surface-card space-y-4">
     <div
-      class="flex justify-between items-center"
-      :class="disabled ? '' : 'cursor-pointer'"
+      class="flex justify-between items-center gap-4"
+      :class="disabled ? 'opacity-70' : 'cursor-pointer'"
       @click="toggle"
     >
-      <div>
-        <span class="font-medium text-on-surface">{{ title }}</span>
+      <div class="min-w-0">
+        <span class="text-sm font-semibold text-on-surface">{{ title }}</span>
         <p v-if="desc" class="text-xs text-on-surface-variant mt-0.5">{{ desc }}</p>
         <slot name="hint" />
       </div>
-      <MD3Switch v-model="enabled" :disabled="disabled" />
+      <div @click.stop>
+        <MD3Switch v-model="enabled" :disabled="disabled" :aria-label="title" />
+      </div>
     </div>
-    <div v-if="enabled && $slots.default" class="pt-4 border-t border-surface-variant/20">
+    <div v-if="enabled && $slots.default" class="pt-4 border-t border-outline-variant/40">
       <slot />
     </div>
   </div>

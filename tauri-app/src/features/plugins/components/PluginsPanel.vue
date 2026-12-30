@@ -196,21 +196,22 @@ async function applyUpdate(id: string) {
         </button>
       </div>
     </div>
-    <PluginMarketDialog :is-open="marketOpen" @close="marketOpen = false" />
-    <p v-if="p.error.value" class="px-4 py-2 rounded-lg bg-red-500/10 text-red-400 text-sm">
+    <PluginMarketDialog v-if="marketOpen" :is-open="marketOpen" @close="marketOpen = false" />
+    <p v-if="p.error.value" class="px-4 py-2.5 rounded-xl bg-error-container text-on-error-container text-sm select-text">
       {{ p.error.value }}
     </p>
-    <!-- Update banner: filled by the background startup check or a manual one -->
+    <!-- Update banner -->
     <div
       v-if="p.updates.value.length"
-      class="rounded-lg border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-xs text-sky-300 space-y-2"
+      class="rounded-xl border border-primary/30 bg-primary-container/60 px-4 py-3 text-xs text-on-primary-container space-y-2"
     >
       <div v-for="u in p.updates.value" :key="u.id" class="flex items-center justify-between gap-3">
-        <span> {{ u.id }}: {{ u.currentVersion }} → {{ u.latestVersion }} </span>
+        <span> {{ u.id }}: {{ u.currentVersion }} -> {{ u.latestVersion }} </span>
         <button
-          @click="applyUpdate(u.id)"
+          type="button"
           :disabled="p.busyId.value === u.id + ':update'"
-          class="px-3 py-1 rounded-full bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 text-xs font-medium disabled:opacity-50"
+          class="px-3 py-1 rounded-full bg-primary text-on-primary hover:bg-primary/90 text-xs font-semibold disabled:opacity-50"
+          @click="applyUpdate(u.id)"
         >
           {{ p.busyId.value === u.id + ':update' ? $t('plugins.updating') : $t('plugins.updateNow') }}
         </button>
@@ -355,20 +356,24 @@ async function applyUpdate(id: string) {
                 <Puzzle class="w-4 h-4 text-on-surface-variant" />
               </button>
               <button
+                type="button"
                 @click="requestUninstall(plugin)"
-                class="w-9 h-9 rounded-full bg-surface-variant/40 hover:bg-red-500/20 flex items-center justify-center transition-colors"
+                class="w-9 h-9 rounded-full bg-surface-variant/40 hover:bg-error/15 flex items-center justify-center transition-colors"
                 :title="$t('plugins.uninstall')"
+                :aria-label="$t('plugins.uninstall')"
               >
-                <Trash2 class="w-4 h-4 text-on-surface-variant hover:text-red-400" />
+                <Trash2 class="w-4 h-4 text-on-surface-variant hover:text-error" />
               </button>
               <button
+                type="button"
                 @click="p.toggle(plugin)"
                 :disabled="p.busyId.value === plugin.id"
-                class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors disabled:opacity-50"
+                :aria-pressed="plugin.enabled"
+                class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors disabled:opacity-50"
                 :class="
                   plugin.enabled
-                    ? 'bg-primary/20 text-primary'
-                    : 'bg-surface-variant/40 text-on-surface-variant'
+                    ? 'bg-primary/15 text-primary'
+                    : 'bg-surface-variant/50 text-on-surface-variant'
                 "
               >
                 <ToggleRight v-if="plugin.enabled" class="w-4 h-4" />
@@ -376,27 +381,26 @@ async function applyUpdate(id: string) {
                 {{ plugin.enabled ? $t('plugins.enabled') : $t('plugins.disabled') }}
               </button>
               </div>
-              <!-- Uninstall confirm: placed in the empty area below the
-                   enable toggle / right of the plugin info (was a full-width
-                   bar under the whole card) -->
               <Transition name="fade">
                 <div
                   v-if="uninstallTarget === plugin.id"
-                  class="w-64 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3"
+                  class="w-64 rounded-xl border border-error/30 bg-error-container px-4 py-3"
                 >
-                  <p class="text-xs text-red-300">
+                  <p class="text-xs text-on-error-container">
                     {{ $t('plugins.uninstallConfirm', { name: displayName(plugin) }) }}
                   </p>
                   <div class="flex gap-2 mt-2 justify-end">
                     <button
+                      type="button"
                       @click="confirmUninstall"
-                      class="px-3 py-1.5 rounded-full text-xs bg-red-500 text-red-950 font-medium hover:bg-red-400"
+                      class="px-3 py-1.5 rounded-full text-xs bg-error text-on-error font-semibold hover:bg-error/90"
                     >
                       {{ $t('plugins.uninstall') }}
                     </button>
                     <button
+                      type="button"
                       @click="cancelUninstall"
-                      class="px-3 py-1.5 rounded-full text-xs bg-surface-variant/40 hover:bg-surface-variant"
+                      class="px-3 py-1.5 rounded-full text-xs bg-surface-container hover:bg-surface-variant text-on-surface"
                     >
                       {{ $t('plugins.cancel') }}
                     </button>

@@ -4,8 +4,6 @@ import { Check, Copy, Download, Loader2 } from '@lucide/vue';
 import { isLinux, isMacOS } from '@/shared/lib/os';
 import { supportedDistros, useOutputDevices } from '../composables/useOutputDevices';
 
-// The platform's virtual microphone: BlackHole on macOS, PipeWire on Linux,
-// Valve's Steam Streaming Microphone on Windows.
 const {
   hasVirtualAudio,
   hasBlackHole,
@@ -36,49 +34,55 @@ async function copyPipewireCommand() {
 </script>
 
 <template>
-  <div v-if="isMacOS" class="bg-surface-bright rounded-2xl p-4 space-y-4 shadow-xs">
-    <div class="flex items-center justify-between">
-      <h4 class="font-bold text-on-surface text-lg">BlackHole</h4>
+  <div v-if="isMacOS" class="surface-card space-y-3.5">
+    <div class="flex items-center justify-between gap-2">
+      <h4 class="font-bold text-on-surface text-base">BlackHole</h4>
       <span
-        class="text-xs font-medium px-2 py-1 rounded-md"
-        :class="hasBlackHole ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'"
+        class="text-xs font-semibold px-2.5 py-0.5 rounded-full"
+        :class="
+          hasBlackHole
+            ? 'bg-success-container text-on-success-container'
+            : 'bg-error-container text-on-error-container'
+        "
       >
         {{ hasBlackHole ? $t('settings.blackhole.installed') : $t('settings.blackhole.notDetected') }}
       </span>
     </div>
-    <p class="text-xs text-on-surface-variant">{{ $t('settings.blackhole.desc') }}</p>
+    <p class="text-xs text-on-surface-variant leading-relaxed">{{ $t('settings.blackhole.desc') }}</p>
     <div v-if="blackholeStatus.switch_audio_source" class="text-xs text-on-surface-variant flex items-center gap-1.5">
-      <span class="inline-block w-1.5 h-1.5 rounded-full bg-green-400"></span>
+      <span class="inline-block w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true" />
       SwitchAudioSource {{ $t('settings.blackhole.available') }}
     </div>
-    <div v-else-if="hasBlackHole" class="text-xs text-orange-400 flex items-center gap-1.5">
-      <span class="inline-block w-1.5 h-1.5 rounded-full bg-orange-400"></span>
+    <div v-else-if="hasBlackHole" class="text-xs text-warning flex items-center gap-1.5">
+      <span class="inline-block w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true" />
       {{ $t('settings.blackhole.switchAudioSourceMissing') }}
     </div>
     <div v-if="!hasBlackHole" class="space-y-2">
-      <p class="text-xs text-on-surface-variant font-mono bg-surface-container rounded-lg p-3 select-all">
+      <p class="text-xs text-on-surface font-mono bg-surface-container rounded-xl p-3 select-all border border-outline-variant/40">
         brew install blackhole-2ch
       </p>
       <button
+        type="button"
+        class="w-full py-2.5 bg-surface-variant/45 hover:bg-surface-variant/75 rounded-xl text-sm font-semibold text-on-surface flex items-center justify-center gap-2 transition-colors"
         @click="openBlackHoleDownload"
-        class="w-full py-2 bg-surface-variant hover:bg-surface-variant/80 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors"
       >
-        <Download class="w-4 h-4" /> {{ $t('settings.blackhole.download') }}
+        <Download class="w-4 h-4" />
+        {{ $t('settings.blackhole.download') }}
       </button>
     </div>
   </div>
 
-  <div v-else-if="isLinux" class="bg-surface-bright rounded-2xl p-4 space-y-4 shadow-xs">
-    <div class="flex items-center justify-between">
-      <h4 class="font-bold text-on-surface text-lg">PipeWire</h4>
+  <div v-else-if="isLinux" class="surface-card space-y-3.5">
+    <div class="flex items-center justify-between gap-2">
+      <h4 class="font-bold text-on-surface text-base">PipeWire</h4>
       <span
-        class="text-xs font-medium px-2 py-1 rounded-md"
+        class="text-xs font-semibold px-2.5 py-0.5 rounded-full"
         :class="
           pipewireStatus.available
             ? pipewireStatus.device_exists
-              ? 'bg-green-500/20 text-green-400'
-              : 'bg-yellow-500/20 text-yellow-400'
-            : 'bg-red-500/20 text-red-400'
+              ? 'bg-success-container text-on-success-container'
+              : 'bg-warning-container text-on-warning-container'
+            : 'bg-error-container text-on-error-container'
         "
       >
         {{
@@ -90,57 +94,61 @@ async function copyPipewireCommand() {
         }}
       </span>
     </div>
-    <p class="text-xs text-on-surface-variant">{{ $t('settings.pipewire.desc') }}</p>
+    <p class="text-xs text-on-surface-variant leading-relaxed">{{ $t('settings.pipewire.desc') }}</p>
     <div v-if="!pipewireStatus.available" class="space-y-2.5">
       <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
         <button
           v-for="distro in supportedDistros"
           :key="distro.id"
           type="button"
-          @click="selectedDistro = distro.id"
-          class="px-2.5 py-1 text-xs rounded-lg transition-colors font-medium cursor-pointer"
+          class="px-2.5 py-1 text-xs rounded-lg transition-colors font-medium"
           :class="
             selectedDistro === distro.id
               ? 'bg-primary text-on-primary shadow-xs'
-              : 'bg-surface-container text-on-surface-variant hover:bg-surface-variant'
+              : 'bg-surface-variant/45 text-on-surface-variant hover:bg-surface-variant/75'
           "
+          @click="selectedDistro = distro.id"
         >
           {{ distro.name }}
         </button>
       </div>
-      <div
-        class="text-xs text-on-surface-variant font-mono bg-surface-container rounded-lg p-3 select-all flex items-center justify-between gap-2"
-      >
-        <span class="break-all">{{ currentPipewireInstallCommand }}</span>
+      <div class="text-xs text-on-surface font-mono bg-surface-container rounded-xl p-3 border border-outline-variant/40 flex items-center justify-between gap-2">
+        <span class="break-all select-text">{{ currentPipewireInstallCommand }}</span>
         <button
           type="button"
+          class="shrink-0 p-1.5 hover:bg-surface-variant rounded-md text-on-surface-variant transition-colors"
+          :title="copiedPipewire ? $t('settings.about.copied') : $t('settings.pipewire.copyCommand')"
+          :aria-label="copiedPipewire ? $t('settings.about.copied') : $t('settings.pipewire.copyCommand')"
           @click="copyPipewireCommand"
-          class="shrink-0 p-1.5 hover:bg-surface-variant rounded-md text-on-surface-variant transition-colors cursor-pointer"
-          :title="copiedPipewire ? $t('settings.about.copied') : $t('settings.about.copyLog')"
         >
-          <Check v-if="copiedPipewire" class="w-3.5 h-3.5 text-primary" />
+          <Check v-if="copiedPipewire" class="w-3.5 h-3.5 text-success" />
           <Copy v-else class="w-3.5 h-3.5" />
         </button>
       </div>
     </div>
   </div>
 
-  <div v-else class="bg-surface-bright rounded-2xl p-4 space-y-4 shadow-xs">
-    <div class="flex items-center justify-between">
-      <h4 class="font-bold text-on-surface text-lg">{{ $t('settings.vbcable.title') }}</h4>
+  <div v-else class="surface-card space-y-3.5">
+    <div class="flex items-center justify-between gap-2">
+      <h4 class="font-bold text-on-surface text-base">{{ $t('settings.vbcable.title') }}</h4>
       <span
-        class="text-xs font-medium px-2 py-1 rounded-md"
-        :class="hasVirtualAudio ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'"
+        class="text-xs font-semibold px-2.5 py-0.5 rounded-full"
+        :class="
+          hasVirtualAudio
+            ? 'bg-success-container text-on-success-container'
+            : 'bg-error-container text-on-error-container'
+        "
       >
         {{ hasVirtualAudio ? $t('settings.vbcable.installed') : $t('settings.vbcable.notDetected') }}
       </span>
     </div>
-    <p class="text-xs text-on-surface-variant">{{ $t('settings.vbcable.desc') }}</p>
+    <p class="text-xs text-on-surface-variant leading-relaxed">{{ $t('settings.vbcable.desc') }}</p>
     <div v-if="!hasVirtualAudio" class="space-y-2">
       <button
-        @click="installVirtualAudio"
+        type="button"
         :disabled="virtualAudioInstalling"
-        class="w-full py-2 bg-primary disabled:opacity-50 rounded-xl text-sm font-bold text-on-primary flex items-center justify-center gap-2 transition-colors"
+        class="w-full py-2.5 bg-primary hover:bg-primary/90 disabled:opacity-50 rounded-xl text-sm font-semibold text-on-primary flex items-center justify-center gap-2 transition-colors"
+        @click="installVirtualAudio"
       >
         <Loader2 v-if="virtualAudioInstalling" class="w-4 h-4 animate-spin" />
         <Download v-else class="w-4 h-4" />
@@ -151,10 +159,12 @@ async function copyPipewireCommand() {
         }}
       </button>
       <button
+        type="button"
+        class="w-full py-2.5 bg-surface-variant/45 hover:bg-surface-variant/75 rounded-xl text-sm font-semibold text-on-surface flex items-center justify-center gap-2 transition-colors"
         @click="openSteamAudioDownload"
-        class="w-full py-2 bg-surface-variant hover:bg-surface-variant/80 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors"
       >
-        <Download class="w-4 h-4" /> {{ $t('settings.vbcable.download') }}
+        <Download class="w-4 h-4" />
+        {{ $t('settings.vbcable.download') }}
       </button>
     </div>
   </div>

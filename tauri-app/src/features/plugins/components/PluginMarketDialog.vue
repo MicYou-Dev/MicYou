@@ -1,9 +1,12 @@
 <template>
+  <Teleport to="body">
   <Transition name="dialog" appear>
-    <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div v-if="isOpen" class="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
       <div class="absolute inset-0" @click="emit('close')" />
       <div
-        class="relative w-full max-w-2xl max-h-[80vh] flex flex-col rounded-3xl border border-surface-variant/40 bg-surface shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        class="surface-dialog relative w-full max-w-2xl max-h-[80vh] flex flex-col"
       >
         <div class="flex items-center justify-between px-5 py-4 border-b border-surface-variant/30">
           <div class="flex items-center gap-2.5">
@@ -270,6 +273,7 @@
       </div>
     </div>
   </Transition>
+  </Teleport>
 
   <Teleport to="body">
     <Transition name="readme" appear>
@@ -338,6 +342,8 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ArrowLeft, BookOpen, Check, ExternalLink, GitPullRequest, Loader2, RefreshCw, Search, Store, TriangleAlert, X } from '@lucide/vue';
 import { command, onEvent, openUrl } from '@/platform';
+import { useListeners } from '@/shared/lib/listeners';
+import { renderSafeMarkdown } from '@/shared/lib/markdown';
 import {
   loadPluginCatalog,
   marketPluginName,
@@ -387,7 +393,6 @@ const installingId = ref<string | null>(null);
 const confirmingId = ref<string | null>(null);
 const preview = ref<{ capabilities: string[] } | null>(null);
 const downloadProgress = ref<Record<string, { downloaded: number; total: number }>>({});
-const unlistenProgress = ref<(() => void) | null>(null);
 
 const openContributionGuide = () => void openUrl(PLUGIN_CONTRIBUTING_URL);
 
@@ -530,7 +535,9 @@ function closeReadme() {
 }
 
 function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && readmePlugin.value) closeReadme();
+  if (e.key !== 'Escape') return;
+  if (readmePlugin.value) closeReadme();
+  else if (props.isOpen) emit('close');
 }
 
 watch(
@@ -540,114 +547,31 @@ watch(
   },
 );
 
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function sanitizeHtml(html: string): string {
-  let out = html.replace(
-    /<(script|style|iframe|object|embed|form|input|textarea|select|button|meta|link|base|svg|math)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,
-    '',
-  );
-  out = out.replace(
-    /<\/?(script|style|iframe|object|embed|form|input|textarea|select|button|meta|link|base|svg|math)\b[^>]*>?/gi,
-    '',
-  );
-  out = out.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)?/gi, '');
-  out = out.replace(/\s(srcdoc|formaction)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)?/gi, '');
-  out = out.replace(/(href|src)\s*=\s*(["']?)\s*(javascript|vbscript)\s*:[^"'>\s]*\2/gi, '$1="#"');
-  out = out.replace(/(href|src)\s*=\s*(["']?)\s*data\s*:\s*text\/html[^"'>\s]*\2/gi, '$1="#"');
-  return out;
-}
-
 function parseMarkdown(md: string): string {
-  const codeBlocks: string[] = [];
-  const inlineCodes: string[] = [];
-
-  let html = md.replace(/```[^\n]*\n?[\s\S]*?```/g, (block) => {
-    const code = block.replace(/```[^\n]*\n?/, '').replace(/\n?```\s*$/, '');
-    codeBlocks.push(escapeHtml(code));
-    return `\u0000CB${codeBlocks.length - 1}\u0000`;
-  });
-
-  html = html.replace(/`([^`\n]+)`/g, (_, code: string) => {
-    inlineCodes.push(escapeHtml(code));
-    return `\u0000IC${inlineCodes.length - 1}\u0000`;
-  });
-
-  html = sanitizeHtml(html);
-
-  html = html.replace(/^######\s+(.+)$/gm, '<h6 class="text-sm font-bold mt-6 mb-2 text-on-surface">$1</h6>');
-  html = html.replace(/^#####\s+(.+)$/gm, '<h5 class="text-base font-bold mt-6 mb-2 text-on-surface">$1</h5>');
-  html = html.replace(/^####\s+(.+)$/gm, '<h4 class="text-lg font-bold mt-6 mb-2 text-on-surface">$1</h4>');
-  html = html.replace(/^###\s+(.+)$/gm, '<h3 class="text-xl font-bold mt-6 mb-2 text-on-surface border-b border-surface-variant/30 pb-1">$1</h3>');
-  html = html.replace(/^##\s+(.+)$/gm, '<h2 class="text-2xl font-bold mt-6 mb-3 text-on-surface border-b border-surface-variant/30 pb-1">$1</h2>');
-  html = html.replace(/^#\s+(.+)$/gm, '<h1 class="text-3xl font-bold mt-6 mb-4 text-on-surface">$1</h1>');
-
-  html = html.replace(/\*\*\*([^*]+?)\*\*\*/g, '<strong><em>$1</em></strong>');
-  html = html.replace(/\*\*([^*]+?)\*\*/g, '<strong class="font-semibold text-on-surface">$1</strong>');
-  html = html.replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>');
-
-  html = html.replace(/!\[([^\]]*)\]\(([^)\s]+)[^)]*\)/g, '<img src="$2" alt="$1" class="max-w-full rounded-lg my-3 border border-surface-variant/30" />');
-  html = html.replace(/\[([^\]]+)\]\(([^)\s]+)[^)]*\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-primary underline hover:text-primary/80 break-all">$1</a>');
-
-  html = html.replace(/^>\s?(.+)$/gm, '<blockquote class="border-l-4 border-primary/60 pl-4 italic text-on-surface-variant my-3 bg-primary/5 py-2 pr-2 rounded-r">$1</blockquote>');
-
-  html = html.replace(/^\s*[-*]\s+(.+)$/gm, '<li class="ml-5 list-disc my-1 text-on-surface">$1</li>');
-  html = html.replace(/^\s*\d+\.\s+(.+)$/gm, '<li class="ml-5 list-decimal my-1 text-on-surface">$1</li>');
-  html = html.replace(/^(-{3,}|\*{3,}|_{3,})$/gm, '<hr class="my-6 border-surface-variant/30" />');
-
-  const blocks = html.split(/\n{2,}/);
-  html = blocks
-    .map((block) => {
-      block = block.trim();
-      if (!block) return '';
-      if (/^\u0000CB\d+\u0000$/.test(block)) return block;
-      if (/^<(h[1-6]|ul|ol|li|pre|blockquote|img|hr|div|table|p|details|figure|section)/i.test(block)) return block;
-      return `<p class="my-3 text-sm text-on-surface leading-relaxed">${block.replace(/\n/g, '<br>')}</p>`;
-    })
-    .join('\n');
-
-  html = html.replace(/(<li[\s\S]*?<\/li>\s*)+/g, (match) => `<ul class="my-3 space-y-1.5">${match}</ul>`);
-
-  html = html.replace(
-    /\u0000CB(\d+)\u0000/g,
-    (_, i: string) =>
-      `<pre class="bg-slate-800/60 p-4 rounded-lg my-4 overflow-x-auto text-xs text-gray-200 font-mono border border-white/10"><code>${codeBlocks[Number(i)]}</code></pre>`,
-  );
-  html = html.replace(
-    /\u0000IC(\d+)\u0000/g,
-    (_, i: string) =>
-      `<code class="bg-slate-800/60 px-1.5 py-0.5 rounded text-xs text-emerald-400 font-mono">${inlineCodes[Number(i)]}</code>`,
-  );
-  return html;
+  return renderSafeMarkdown(md);
 }
+
+const track = useListeners();
 
 onMounted(async () => {
   void load();
   void refreshInstalled();
   window.addEventListener('keydown', onKeydown);
 
-  unlistenProgress.value = await onEvent(
-    'plugin-download-progress',
-    (payload) => {
+  await track(
+    onEvent('plugin-download-progress', (payload) => {
       const { id, downloaded, total, done } = payload;
       if (done) {
         delete downloadProgress.value[id];
       } else {
         downloadProgress.value[id] = { downloaded, total };
       }
-    }
+    }),
   );
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown);
   rowObserver?.disconnect();
-  unlistenProgress.value?.();
 });
 </script>

@@ -11,16 +11,11 @@ export type ConnectionErrorType =
   | 'ConnectionRefused'
   | 'PermissionDenied'
   | 'FirewallBlocked'
-  | 'AdminPrivilegeRequired'
-  | 'DeviceNotFound'
   | 'UsbConnectionFailed'
   | 'AdbCommandFailed'
   | 'HandshakeFailed'
-  | 'ProtocolError'
-  | 'VersionMismatch'
   | 'UdpPortBlocked'
   | 'AudioDeviceError'
-  | 'AudioFormatError'
   | 'UnknownError';
 
 export interface ConnectionErrorDetails {
@@ -56,7 +51,7 @@ export function analyzeError(errorMessage: string): ConnectionErrorType {
     return 'PermissionDenied';
   if (msg.includes('adb')) return 'AdbCommandFailed';
   if (msg.includes('usb')) return 'UsbConnectionFailed';
-  if (msg.includes('handshake') || msg.includes('握手')) return 'HandshakeFailed';
+  if (msg.includes('handshake')) return 'HandshakeFailed';
   if (msg.includes('audio')) return 'AudioDeviceError';
   if (msg.includes('udp')) return 'UdpPortBlocked';
 
@@ -155,14 +150,6 @@ export function generateErrorDetails(
         suggestions: [t('error.suggestion.runAsAdmin'), t('error.suggestion.checkAntivirus')],
       };
 
-    case 'DeviceNotFound':
-      return {
-        ...base,
-        title: t('error.deviceNotFound.title'),
-        message: t('error.deviceNotFound.message'),
-        suggestions: [t('error.suggestion.checkNetworkConnection')],
-      };
-
     case 'UsbConnectionFailed':
       return {
         ...base,
@@ -207,14 +194,6 @@ export function generateErrorDetails(
         suggestions: [t('error.suggestion.versionMatch'), t('error.suggestion.restartApp')],
       };
 
-    case 'ProtocolError':
-      return {
-        ...base,
-        title: t('error.protocolError.title'),
-        message: t('error.protocolError.message'),
-        suggestions: [t('error.suggestion.restartApp'), t('error.suggestion.checkVersion')],
-      };
-
     case 'AudioDeviceError':
       return {
         ...base,
@@ -223,40 +202,11 @@ export function generateErrorDetails(
         suggestions: [t('error.suggestion.checkAudioDevice'), t('error.suggestion.restartApp')],
       };
 
-    case 'AudioFormatError':
-      return {
-        ...base,
-        title: t('error.audioFormat.title'),
-        message: t('error.audioFormat.message'),
-        suggestions: [
-          t('error.suggestion.changeAudioConfig'),
-          t('error.suggestion.useDefaultConfig'),
-        ],
-      };
-
-    case 'VersionMismatch':
-      return {
-        ...base,
-        title: t('error.versionMismatch.title'),
-        message: t('error.versionMismatch.message'),
-        suggestions: [t('error.suggestion.updateApp'), t('error.suggestion.checkVersion')],
-        showHelp: true,
-        helpUrl: QUICK_START_URL,
-      };
-
-    case 'AdminPrivilegeRequired':
-      return {
-        ...base,
-        title: t('error.adminPrivilege.title'),
-        message: t('error.adminPrivilege.message'),
-        suggestions: [t('error.suggestion.runAsAdmin')],
-      };
-
     case 'UdpPortBlocked':
       return {
         ...base,
         title: t('error.udpPortBlocked.title'),
-        message: t('error.udpPortBlocked.message', { port: port ? port + 1 : 6001 }),
+        message: t('error.udpPortBlocked.message', { port: port ? port + 1 : 8555 }),
         suggestions: [t('error.suggestion.addFirewallRule'), t('error.suggestion.runAsAdmin')],
         showHelp: true,
         helpUrl: FAQ_URL,

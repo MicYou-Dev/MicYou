@@ -1,19 +1,37 @@
-import { createI18n } from "vue-i18n";
+import { createI18n } from 'vue-i18n';
+import en from './shared/locales/en.json';
 
-import en from "./shared/locales/en.json";
-import zh from "./shared/locales/zh.json";
-import zhHk from "./shared/locales/zh-hk.json";
-import zhTw from "./shared/locales/zh-tw.json";
-import zhSs from "./shared/locales/zh-ss.json";
-import cat from "./shared/locales/cat.json";
-import lzh from "./shared/locales/lzh.json";
+export const APP_LANGUAGES = [
+  ['zh', '简体中文'],
+  ['en', 'English'],
+  ['cat', '喵喵语 (´,,•ω•,,)'],
+  ['zh-hk', '粤语'],
+  ['zh-tw', '繁體中文（台灣）'],
+  ['zh-ss', '中国人（坚硬）'],
+  ['lzh', '文言'],
+] as const;
 
-const getSystemLocale = (): AppLocale => {
-  return navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en";
+const LOCALES = ['en', 'zh', 'cat', 'zh-hk', 'zh-tw', 'zh-ss', 'lzh'] as const;
+export type AppLocale = (typeof LOCALES)[number];
+
+const localeLoaders: Record<Exclude<AppLocale, 'en'>, () => Promise<{ default: Record<string, unknown> }>> = {
+  zh: () => import('./shared/locales/zh.json'),
+  cat: () => import('./shared/locales/cat.json'),
+  'zh-hk': () => import('./shared/locales/zh-hk.json'),
+  'zh-tw': () => import('./shared/locales/zh-tw.json'),
+  'zh-ss': () => import('./shared/locales/zh-ss.json'),
+  lzh: () => import('./shared/locales/lzh.json'),
 };
 
-const LOCALES = ["en", "zh", "cat", "zh-hk", "zh-tw", "zh-ss", "lzh"] as const;
-export type AppLocale = (typeof LOCALES)[number];
+const loadedLocales = new Set<AppLocale>(['en']);
+
+export const getSystemLocale = (): AppLocale => {
+  const lang = (navigator.language || 'en').toLowerCase();
+  if (lang.startsWith('zh-hk') || lang.startsWith('zh-mo')) return 'zh-hk';
+  if (lang.startsWith('zh-tw') || lang.startsWith('zh-hant')) return 'zh-tw';
+  if (lang.startsWith('zh')) return 'zh';
+  return 'en';
+};
 
 export const isLocale = (value: string | null): value is AppLocale =>
   (LOCALES as readonly (string | null)[]).includes(value);
@@ -22,18 +40,48 @@ export const isLocale = (value: string | null): value is AppLocale =>
 export const resolveLocale = (saved: string | null): AppLocale =>
   isLocale(saved) ? saved : getSystemLocale();
 
-export const i18n = createI18n({
-  legacy: false,
-  locale: resolveLocale(localStorage.getItem("micyou_language")),
-  fallbackLocale: "en",
-  messages: { en, zh, "zh-hk": zhHk, "zh-tw": zhTw, "zh-ss": zhSs, cat, lzh },
-});
-
-export function setLocale(setting: string) {
-  i18n.global.locale.value = resolveLocale(setting) as typeof i18n.global.locale.value;
+function syncDocumentLang(loc: AppLocale) {
+  if (typeof document === 'undefined') return;
+  const htmlLang = loc === 'zh' || loc === 'zh-ss' || loc === 'lzh' || loc === 'cat'
+    ? 'zh-CN'
+    : loc === 'zh-tw'
+      ? 'zh-TW'
+      : loc === 'zh-hk'
+        ? 'zh-HK'
+        : 'en';
+  document.documentElement.lang = htmlLang;
 }
 
-// Windows share localStorage; follow a language change made in another window.
-window.addEventListener("storage", (event) => {
-  if (event.key === "micyou_language") setLocale(event.newValue ?? "system");
+const initialLocale = resolveLocale(localStorage.getItem('micyou_language'));
+
+export const i18n = createI18n({
+  legacy: false,
+  locale: 'en',
+  fallbackLocale: 'en',
+  messages: { en },
+});
+
+async function ensureLocaleLoaded(loc: AppLocale) {
+  if (loadedLocales.has(loc)) return;
+  const loader = localeLoaders[loc as Exclude<AppLocale, 'en'>];
+  if (!loader) return;
+  const mod = await loader();
+  i18n.global.setLocaleMessage(loc, mod.default as typeof en);
+  loadedLocales.add(loc);
+}
+
+export async function setLocale(setting: string) {
+  const target = resolveLocale(setting);
+  await ensureLocaleLoaded(target);
+  i18n.global.locale.value = target as typeof i18n.global.locale.value;
+  syncDocumentLang(target);
+}
+
+/** Loads the active locale chunk before the Vue app mounts so first paint has zero untranslated flash. */
+export async function initLocale() {
+  await setLocale(initialLocale);
+}
+
+window.addEventListener('storage', (event) => {
+  if (event.key === 'micyou_language') void setLocale(event.newValue ?? 'system');
 });
