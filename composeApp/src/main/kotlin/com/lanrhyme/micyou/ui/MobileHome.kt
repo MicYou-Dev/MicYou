@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lanrhyme.micyou.R
 import com.lanrhyme.micyou.audio.ChannelCount
+import com.lanrhyme.micyou.audio.LinkQuality
 import com.lanrhyme.micyou.theme.isDarkThemeActive
 import com.lanrhyme.micyou.ui.background.CustomBackground
 import com.lanrhyme.micyou.ui.background.HazeSurface
@@ -59,6 +60,8 @@ fun MobileHome(viewModel: MainViewModel) {
     val state by viewModel.uiState.collectAsState()
     val pad by viewModel.soundPadState.collectAsState()
     val padOpen = pad.available && pad.showPanel
+    val linkQuality by viewModel.linkQuality.collectAsState(initial = null)
+    val linkPanelOpen by viewModel.linkPanelOpen.collectAsState()
     var settingsPage by rememberSaveable { mutableStateOf<SettingsStart?>(null) }
     val settings = settingsPage != null
     val snackbar = remember { SnackbarHostState() }
@@ -116,9 +119,17 @@ fun MobileHome(viewModel: MainViewModel) {
                     }
                     val footer: @Composable () -> Unit = {
                         Panel(opacity, haze, full) {
-                            BottomBar(state, viewModel, pad.available, padOpen) {
-                                focus.clearFocus()
-                                settingsPage = SettingsStart.Audio
+                            Column {
+                                // 链路质量面板（连接后由底部栏按钮展开，数据来自桌面端回传）
+                                AnimatedVisibility(
+                                    visible = linkPanelOpen && state.streamState == StreamState.Streaming,
+                                ) {
+                                    LinkQualityPanel(linkQuality)
+                                }
+                                BottomBar(state, viewModel, pad.available, padOpen, linkQuality, linkPanelOpen) {
+                                    focus.clearFocus()
+                                    settingsPage = SettingsStart.Audio
+                                }
                             }
                         }
                     }
@@ -380,7 +391,8 @@ private fun StandbyDial(tint: Color) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BottomBar(
-    state: AppUiState, vm: MainViewModel, padAvailable: Boolean, padOpen: Boolean, onAudioSettings: () -> Unit,
+    state: AppUiState, vm: MainViewModel, padAvailable: Boolean, padOpen: Boolean,
+    linkQuality: LinkQuality?, linkPanelOpen: Boolean, onAudioSettings: () -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -397,6 +409,14 @@ private fun BottomBar(
                 }
             }
             if (padAvailable) SoundPadToggleButton(padOpen, vm::toggleSoundPadPanel)
+            // 连接后出现：桌面端每秒回传的链路质量
+            if (state.streamState == StreamState.Streaming) {
+                LinkQualityToggleButton(
+                    isActive = linkPanelOpen,
+                    rttMs = linkQuality?.rttMs,
+                    onToggle = vm::toggleLinkPanel,
+                )
+            }
         }
         if (!padAvailable) {
             Row(
