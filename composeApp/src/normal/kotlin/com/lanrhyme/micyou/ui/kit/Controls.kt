@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.reverienook.revo.ui.*
@@ -45,7 +47,11 @@ internal fun MicTheme(
 }
 
 @Composable
-internal fun MicCategoryTitle(title: String) = RevoSettingCategoryTitle(title)
+internal fun MicCategoryTitle(title: String) {
+    Box(Modifier.semantics { heading() }) {
+        RevoSettingCategoryTitle(title)
+    }
+}
 
 @Composable
 internal fun MicSettingsHeader(title: String, navigation: @Composable () -> Unit) =
@@ -62,7 +68,7 @@ internal fun MicButton(
 
 @Composable
 internal fun MicIcon(icon: ImageVector, description: String, onClick: () -> Unit) {
-    RevoIconButton(description, onClick, size = 44.dp, iconSize = 22.dp) { tint, size ->
+    RevoIconButton(description, onClick, size = 48.dp, iconSize = 22.dp) { tint, size ->
         Icon(icon, null, Modifier.size(size), tint)
     }
 }
@@ -74,7 +80,7 @@ internal fun MicSegments(
     if (icons.isEmpty()) {
         RevoSegmentedBar(labels, selected, onSelect)
     } else {
-        RevoSegmentedBar(labels.size, selected, onSelect, Modifier.fillMaxWidth().height(46.dp)) { i, active ->
+        RevoSegmentedBar(labels.size, selected, onSelect, Modifier.fillMaxWidth().height(48.dp)) { i, active ->
             val tint = if (active) RevoTheme.colors.onAccent else RevoTheme.colors.subText
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(icons[i], null, Modifier.size(18.dp), tint)

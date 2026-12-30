@@ -19,25 +19,40 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import java.io.File
-import com.lanrhyme.micyou.ui.background.loadImageBitmap
 import com.lanrhyme.micyou.util.ContextHelper
 import com.lanrhyme.micyou.util.Logger
+import java.io.File
+import java.io.InputStream
 
-fun loadImageBitmap(path: String): ImageBitmap? {
+private fun openImageStream(path: String): InputStream? {
+    val context = ContextHelper.getContext() ?: return null
+    return when {
+        path.startsWith("/") -> File(path).inputStream()
+        path.startsWith("content://") -> context.contentResolver.openInputStream(Uri.parse(path))
+        path.startsWith("file://") -> File(Uri.parse(path).path ?: return null).inputStream()
+        else -> File(path).inputStream()
+    }
+}
+
+/**
+ * Decodes an image downsampled to fit [maxDimensionPx] so full-resolution gallery
+ * photos never exhaust heap or block the main thread.
+ */
+fun loadImageBitmap(path: String, maxDimensionPx: Int = 2048): ImageBitmap? {
     return try {
-        val context = ContextHelper.getContext() ?: return null
-        
-        val inputStream = when {
-            path.startsWith("/") -> File(path).inputStream()
-            path.startsWith("content://") -> context.contentResolver.openInputStream(Uri.parse(path))
-            path.startsWith("file://") -> File(Uri.parse(path).path ?: return null).inputStream()
-            else -> File(path).inputStream()
-        } ?: return null
-        
-        val bitmap = BitmapFactory.decodeStream(inputStream)
-        inputStream.close()
-        
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        openImageStream(path)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+
+        var sampleSize = 1
+        val maxSide = maxOf(bounds.outWidth, bounds.outHeight)
+        if (maxSide > maxDimensionPx && maxDimensionPx > 0) {
+            while ((maxSide / (sampleSize * 2)) >= maxDimensionPx) {
+                sampleSize *= 2
+            }
+        }
+
+        val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+        val bitmap = openImageStream(path)?.use { BitmapFactory.decodeStream(it, null, decodeOpts) }
         bitmap?.asImageBitmap()
     } catch (e: Exception) {
         Logger.e("BackgroundImage", "Failed to load image: $path", e)

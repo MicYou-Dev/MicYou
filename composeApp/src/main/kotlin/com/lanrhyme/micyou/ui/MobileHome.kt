@@ -17,11 +17,17 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.Flow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,8 +62,8 @@ import com.lanrhyme.micyou.viewmodel.*
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MobileHome(viewModel: MainViewModel) {
-    val state by viewModel.uiState.collectAsState()
-    val pad by viewModel.soundPadState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val pad by viewModel.soundPadState.collectAsStateWithLifecycle()
     val padOpen = pad.available && pad.showPanel
     var settingsPage by rememberSaveable { mutableStateOf<SettingsStart?>(null) }
     val settings = settingsPage != null
@@ -134,8 +140,8 @@ fun MobileHome(viewModel: MainViewModel) {
                             }
                         }
                     } else {
-                        // Keep one focus tree when the IME opens. The page can scroll on small screens.
-                        val pageHeight = height.coerceAtLeast(480.dp)
+                        // Keep one focus tree when the IME opens; allow vertical scroll on compact/large-font screens.
+                        val pageHeight = height.coerceAtLeast(520.dp)
                         Column(
                             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).height(pageHeight),
                             verticalArrangement = gap,
@@ -143,10 +149,10 @@ fun MobileHome(viewModel: MainViewModel) {
                             header()
                             if (padOpen) {
                                 controls(full.weight(1f))
-                                console(full.height((pageHeight * 0.26f).coerceAtMost(200.dp)))
+                                console(full.height((pageHeight * 0.26f).coerceIn(136.dp, 200.dp)))
                             } else {
-                                controls(full.heightIn(max = pageHeight - 276.dp))
-                                console(full.weight(1f))
+                                controls(full.heightIn(max = (pageHeight * 0.56f).coerceAtLeast(220.dp)))
+                                console(full.weight(1f).heightIn(min = 160.dp))
                             }
                             footer()
                         }
@@ -201,12 +207,17 @@ private fun Header(state: AppUiState, onSettings: () -> Unit) {
             Icon(painterResource(R.drawable.icon_pip), null, Modifier.size(22.dp), colors.onPrimary)
         }
         Text(
-            stringResource(R.string.appName), fontWeight = FontWeight.Bold, fontSize = 21.sp,
+            stringResource(R.string.appName),
+            modifier = Modifier.semantics { heading() },
+            fontWeight = FontWeight.Bold, fontSize = 21.sp,
             letterSpacing = (-0.5).sp, maxLines = 1,
         )
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             Row(
-                Modifier.background(tint.copy(alpha = 0.09f), CircleShape).padding(horizontal = 10.dp, vertical = 5.dp),
+                Modifier
+                    .background(tint.copy(alpha = 0.11f), CircleShape)
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Box(Modifier.size(6.dp).background(tint, CircleShape))
@@ -230,11 +241,12 @@ private fun ConnectionControls(state: AppUiState, vm: MainViewModel) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 40.dp),
+            Modifier.fillMaxWidth().heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                stringResource(R.string.connectionModeLabel), Modifier.weight(1f),
+                stringResource(R.string.connectionModeLabel),
+                Modifier.weight(1f).semantics { heading() },
                 fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp,
             )
             if (wifi) {
@@ -245,7 +257,7 @@ private fun ConnectionControls(state: AppUiState, vm: MainViewModel) {
                             role = Role.Button,
                             onClickLabel = stringResource(R.string.refreshDevices),
                             onClick = vm::restartDiscovery,
-                        ).heightIn(min = 40.dp).padding(horizontal = 4.dp),
+                        ).heightIn(min = 48.dp).padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -305,10 +317,12 @@ private fun StreamConsole(state: AppUiState, vm: MainViewModel) {
         ) {
             Box(Modifier.size(size), contentAlignment = Alignment.Center) {
                 when {
-                    running -> {
-                        val level by vm.audioLevels.collectAsState(initial = 0f)
-                        AudioVisualizer(Modifier.fillMaxSize(), level, colors.primary, state.visualizerStyle)
-                    }
+                    running -> LiveAudioVisualizer(
+                        audioLevels = vm.audioLevels,
+                        color = colors.primary,
+                        style = state.visualizerStyle,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                     connecting -> ConnectingAnimation(modifier = Modifier.fillMaxSize(), color = colors.tertiary)
                     else -> StandbyDial(colors.primary)
                 }
@@ -337,13 +351,27 @@ private fun StreamConsole(state: AppUiState, vm: MainViewModel) {
                     stop -> action
                     else -> stringResource(R.string.clickToStart)
                 },
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .semantics { if (error) liveRegion = LiveRegionMode.Polite },
                 color = if (error) colors.error else colors.onSurface,
                 textAlign = TextAlign.Center, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
         }
     }
+}
+
+/** Isolates high-frequency audio level updates so StreamConsole does not recompose at 60 Hz. */
+@Composable
+private fun LiveAudioVisualizer(
+    audioLevels: Flow<Float>,
+    color: Color,
+    style: VisualizerStyle,
+    modifier: Modifier = Modifier,
+) {
+    val level by audioLevels.collectAsStateWithLifecycle(initialValue = 0f)
+    AudioVisualizer(modifier, level, color, style)
 }
 
 /** A static dial at rest. Only the live visualizer subscribes to the audio level. */
@@ -382,13 +410,49 @@ private fun StandbyDial(tint: Color) {
 private fun BottomBar(
     state: AppUiState, vm: MainViewModel, padAvailable: Boolean, padOpen: Boolean, onAudioSettings: () -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        FlowRow(
-            if (padAvailable) Modifier.fillMaxWidth() else Modifier.widthIn(max = 160.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+    val audioShortcut: @Composable (Modifier) -> Unit = { shortcutModifier ->
+        Row(
+            shortcutModifier.clip(MaterialTheme.shapes.small)
+                .clickable(
+                    onClickLabel = stringResource(R.string.audioSection),
+                    role = Role.Button, onClick = onAudioSettings,
+                )
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+        ) {
+            AudioSummary(state, Modifier.weight(1f))
+            Icon(
+                Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.size(18.dp),
+                MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+
+    if (padAvailable) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                MicButton(vm::toggleMute, primary = state.isMuted) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(if (state.isMuted) Icons.Rounded.MicOff else Icons.Rounded.Mic, null, Modifier.size(18.dp))
+                        Text(stringResource(if (state.isMuted) R.string.unmuteLabel else R.string.muteLabel))
+                    }
+                }
+                SoundPadToggleButton(padOpen, vm::toggleSoundPadPanel)
+            }
+            audioShortcut(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             MicButton(vm::toggleMute, primary = state.isMuted) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -396,25 +460,7 @@ private fun BottomBar(
                     Text(stringResource(if (state.isMuted) R.string.unmuteLabel else R.string.muteLabel))
                 }
             }
-            if (padAvailable) SoundPadToggleButton(padOpen, vm::toggleSoundPadPanel)
-        }
-        if (!padAvailable) {
-            Row(
-                Modifier.weight(1f).clip(MaterialTheme.shapes.small)
-                    .clickable(
-                        onClickLabel = stringResource(R.string.audioSection),
-                        role = Role.Button, onClick = onAudioSettings,
-                    )
-                    .heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
-            ) {
-                AudioSummary(state, Modifier.weight(1f))
-                Icon(
-                    Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.size(18.dp),
-                    MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            audioShortcut(Modifier.weight(1f))
         }
     }
 }
@@ -431,7 +477,9 @@ private fun AudioSummary(state: AppUiState, modifier: Modifier) {
     val measurer = rememberTextMeasurer()
     BoxWithConstraints(modifier, contentAlignment = Alignment.CenterEnd) {
         // Wrap between fields so that the sample size and codec always stay together.
-        val fits = measurer.measure(summary, style, softWrap = false).size.width <= constraints.maxWidth
+        val fits = remember(summary, style, constraints.maxWidth) {
+            measurer.measure(summary, style, softWrap = false).size.width <= constraints.maxWidth
+        }
         Text(
             if (fits) summary else stringResource(R.string.streamFormatCompact, rate, channels, format),
             style = style, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis,

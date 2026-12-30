@@ -21,7 +21,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
-import android.content.res.Configuration
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
@@ -34,9 +33,8 @@ import androidx.core.app.ServiceCompat
 import com.lanrhyme.micyou.audio.AudioEngine
 import com.lanrhyme.micyou.MainActivity
 import com.lanrhyme.micyou.ui.overlay.FloatingMuteOverlay
-import com.lanrhyme.micyou.util.AppLanguage
-import com.lanrhyme.micyou.util.appLocale
 import com.lanrhyme.micyou.util.getString
+import com.lanrhyme.micyou.util.wrapContextWithSavedLocale
 class AudioService : Service() {
 
     private var wakeLock: PowerManager.WakeLock? = null
@@ -217,7 +215,7 @@ class AudioService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title)
             .setContentText(text)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_qs_mic)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -227,29 +225,15 @@ class AudioService : Service() {
     }
 
     private fun resolveNotificationText(): Pair<String, String> {
-        val context = localizedContext()
+        val context = wrapContextWithSavedLocale(this)
         return context.getString(R.string.streaming_notification_title) to
             context.getString(R.string.streaming_notification_text)
     }
 
     private fun resolveIdleNotificationText(): Pair<String, String> {
-        val context = localizedContext()
+        val context = wrapContextWithSavedLocale(this)
         return context.getString(R.string.notification_idle_title) to
             context.getString(R.string.notification_idle_text)
-    }
-
-    /**
-     * Resources in the language picked in the app. The service can run without the
-     * activity (Quick Settings tile), so it reads the preference itself instead of
-     * relying on the locale the activity installs.
-     */
-    private fun localizedContext(): Context {
-        val saved = getSharedPreferences("android_mic_prefs", Context.MODE_PRIVATE)
-            .getString("language", AppLanguage.System.name)
-        val language = AppLanguage.entries.firstOrNull { it.name == saved } ?: AppLanguage.System
-        if (language == AppLanguage.System) return this
-        val config = Configuration(resources.configuration).apply { setLocale(appLocale(language.code)) }
-        return createConfigurationContext(config)
     }
 
     private fun createNotificationChannel() {

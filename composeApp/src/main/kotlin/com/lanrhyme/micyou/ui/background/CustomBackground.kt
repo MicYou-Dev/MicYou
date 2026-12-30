@@ -21,24 +21,24 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.lanrhyme.micyou.ui.compose.haze.HazeState
 import com.lanrhyme.micyou.ui.compose.haze.HazeStyle
 import com.lanrhyme.micyou.ui.compose.haze.HazeTint
 import com.lanrhyme.micyou.ui.compose.haze.hazeEffect
 import com.lanrhyme.micyou.ui.compose.haze.hazeSource
-
-@Composable
-fun rememberHazeState(): HazeState {
-    return remember { HazeState() }
-}
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun CustomBackground(
@@ -48,44 +48,40 @@ fun CustomBackground(
     forcePureBlackBackground: Boolean = false
 ) {
     if (forcePureBlackBackground) {
-        Box(
-            modifier = modifier.background(Color.Black)
-        )
+        Box(modifier = modifier.background(Color.Black))
         return
+    }
+    if (!settings.hasCustomBackground) return
+
+    val dm = LocalContext.current.resources.displayMetrics
+    val maxDim = maxOf(dm.widthPixels, dm.heightPixels).coerceAtLeast(1080)
+    val imageBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = settings.imagePath) {
+        value = withContext(Dispatchers.IO) { loadImageBitmap(settings.imagePath, maxDim) }
     }
 
-    if (!settings.hasCustomBackground) {
-        return
-    }
-    val imageBitmap = remember(settings.imagePath) {
-        loadImageBitmap(settings.imagePath)
-    }
-    
-    if (imageBitmap != null) {
+    val loaded = imageBitmap ?: return
+    Box(
+        modifier = modifier.then(
+            if (hazeState != null && settings.enableHazeEffect) {
+                Modifier.hazeSource(state = hazeState)
+            } else {
+                Modifier
+            }
+        )
+    ) {
+        Image(
+            bitmap = loaded,
+            contentDescription = null,
+            modifier = Modifier
+                .fillMaxSize()
+                .blur(radius = settings.blurRadius.dp),
+            contentScale = ContentScale.Crop
+        )
         Box(
-            modifier = modifier.then(
-                if (hazeState != null && settings.enableHazeEffect) {
-                    Modifier.hazeSource(state = hazeState)
-                } else {
-                    Modifier
-                }
-            )
-        ) {
-            Image(
-                bitmap = imageBitmap,
-                contentDescription = null,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .blur(radius = settings.blurRadius.dp),
-                contentScale = ContentScale.Crop
-            )
-            
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 1f - settings.brightness))
-            )
-        }
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 1f - settings.brightness))
+        )
     }
 }
 

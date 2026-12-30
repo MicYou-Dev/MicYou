@@ -22,9 +22,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.util.Locale
 import com.lanrhyme.micyou.R
 import com.lanrhyme.micyou.audio.ChannelCount
 import com.lanrhyme.micyou.audio.HardwareAecSessionStatus
@@ -49,7 +53,7 @@ internal enum class SettingsStart(val index: Int) { General(0), Audio(2) }
 internal fun MobileSettingsPage(
     viewModel: MainViewModel, onClose: () -> Unit, hazeState: HazeState?, start: SettingsStart,
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val background = state.backgroundSettings
     val wallpaper = background.hasCustomBackground && !(state.oledPureBlack && isDarkThemeActive(state.themeMode))
     val section = SettingsSection(if (wallpaper) background.cardOpacity else 1f, hazeState)
@@ -142,9 +146,15 @@ private fun SettingsSection.GeneralSettings(s: AppUiState, vm: MainViewModel, on
             s.autoReconnect, vm::setAutoReconnect)
     }
     if (s.autoReconnect) {
-        val counts = sortedSetOf(1, 2, 3, 5, 10, 20, s.reconnectRetryCount).toList()
-        val intervals = sortedSetOf(3, 5, 10, 15, 30, 60, s.reconnectIntervalSeconds).toList()
-        val periods = sortedSetOf(0, 1, 2, 5, 10, 30, 60, s.reconnectPeriodicMinutes).toList()
+        val counts = remember(s.reconnectRetryCount) {
+            sortedSetOf(1, 2, 3, 5, 10, 20, s.reconnectRetryCount).toList()
+        }
+        val intervals = remember(s.reconnectIntervalSeconds) {
+            sortedSetOf(3, 5, 10, 15, 30, 60, s.reconnectIntervalSeconds).toList()
+        }
+        val periods = remember(s.reconnectPeriodicMinutes) {
+            sortedSetOf(0, 1, 2, 5, 10, 30, 60, s.reconnectPeriodicMinutes).toList()
+        }
         Tile {
             MicSelect(stringResource(R.string.reconnectRetryCountLabel),
                 counts.map { stringResource(R.string.reconnectRetryCountValue, it) }, counts.indexOf(s.reconnectRetryCount)
@@ -266,12 +276,18 @@ private fun SettingsSection.AppearanceSettings(s: AppUiState, vm: MainViewModel)
 
 @Composable
 private fun BackgroundSlider(label: Int, value: Float, change: (Float) -> Unit, max: Float = 1f) {
+    val labelText = stringResource(label)
+    val valueText = if (max == 1f) "${(value * 100).toInt()}%" else "${value.toInt()} px"
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(stringResource(label), fontSize = 14.sp)
-        Text(if (max == 1f) "${(value * 100).toInt()}%" else "${value.toInt()} px",
-            color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+        Text(labelText, fontSize = 14.sp)
+        Text(valueText, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
     }
-    MicSlider(value, change, Modifier.fillMaxWidth(), 0f..max)
+    MicSlider(
+        value,
+        change,
+        Modifier.fillMaxWidth().semantics { contentDescription = "$labelText: $valueText" },
+        0f..max,
+    )
 }
 
 @Composable
@@ -379,7 +395,7 @@ private fun SettingsSection.AboutSettings(vm: MainViewModel) {
 @Composable
 private fun MirrorCdkDialog(cdk: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     val uri = LocalUriHandler.current
-    val language = androidx.compose.ui.text.intl.Locale.current.language
+    val language = Locale.getDefault().language
     var input by remember(cdk) { mutableStateOf(cdk) }
     MicDialog(
         onDismissRequest = onDismiss,

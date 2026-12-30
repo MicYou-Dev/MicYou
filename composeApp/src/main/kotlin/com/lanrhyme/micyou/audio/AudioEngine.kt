@@ -19,6 +19,7 @@ import com.lanrhyme.micyou.R
 import android.content.Intent
 import android.media.AudioRecord
 import android.os.Build
+import android.os.Process
 import android.os.SystemClock
 import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.AutomaticGainControl
@@ -65,14 +66,9 @@ import java.io.EOFException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetSocketAddress
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.lang.ref.WeakReference
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
-import kotlin.math.roundToInt
-import com.lanrhyme.micyou.audio.AndroidAudioSource
-import com.lanrhyme.micyou.audio.AudioLevelData
 import com.lanrhyme.micyou.network.AudioPacketMessage
 import com.lanrhyme.micyou.network.AudioPacketMessageOrdered
 import com.lanrhyme.micyou.network.CLIENT_PLATFORM
@@ -367,8 +363,6 @@ class AudioEngine constructor() {
     private val _audioLevels = MutableStateFlow(0f)
     val audioLevels: Flow<Float> = _audioLevels
 
-    private val _audioLevelData = MutableStateFlow(AudioLevelData.SILENT)
-    val audioLevelData: Flow<AudioLevelData> = _audioLevelData
     private val _lastError = MutableStateFlow<String?>(null)
     val lastError: Flow<String?> = _lastError
 
@@ -451,9 +445,6 @@ class AudioEngine constructor() {
     private var enableAEC: Boolean = false
     @Volatile
     private var audioSource: AndroidAudioSource = AndroidAudioSource.Mic
-
-    private var noiseSuppressor: NoiseSuppressor? = null
-    private var automaticGainControl: AutomaticGainControl? = null
 
     private var savedIp: String = ""
     private var savedPort: Int = 0
@@ -547,7 +538,7 @@ class AudioEngine constructor() {
                     var sessionUdpConsecutiveFailures = 0
                     // Monotonic clock: a wall-clock jump must not fake a heartbeat timeout.
                     // Written by the reader coroutine, read by the capture loop.
-                    val sessionLastPingReceivedTime = java.util.concurrent.atomic.AtomicLong(SystemClock.elapsedRealtime())
+                    val sessionLastPingReceivedTime = AtomicLong(SystemClock.elapsedRealtime())
                     val channel = Channel<MessageWrapper>(
                         capacity = Constants.MESSAGE_CHANNEL_CAPACITY,
                         onBufferOverflow = BufferOverflow.DROP_OLDEST
@@ -669,7 +660,6 @@ class AudioEngine constructor() {
                             if (NoiseSuppressor.isAvailable()) {
                                 sessionNoiseSuppressor = NoiseSuppressor.create(sessionRecorder.audioSessionId)
                                 sessionNoiseSuppressor?.enabled = enableNS
-                                noiseSuppressor = sessionNoiseSuppressor
                                 Logger.d("AudioEngine", "NoiseSuppressor initialized, enabled=$enableNS")
                             } else {
                                 Logger.d("AudioEngine", "NoiseSuppressor not available")
@@ -682,7 +672,6 @@ class AudioEngine constructor() {
                             if (AutomaticGainControl.isAvailable()) {
                                 sessionAutomaticGainControl = AutomaticGainControl.create(sessionRecorder.audioSessionId)
                                 sessionAutomaticGainControl?.enabled = enableAGC
-                                automaticGainControl = sessionAutomaticGainControl
                                 Logger.d("AudioEngine", "AutomaticGainControl initialized, enabled=$enableAGC")
                             } else {
                                 Logger.d("AudioEngine", "AutomaticGainControl not available")
@@ -722,26 +711,24 @@ class AudioEngine constructor() {
                         val targetIp = if (mode == ConnectionMode.Usb) "127.0.0.1" else ip
                         Logger.i("AudioEngine", "Connecting with protocol $transportProtocol to $targetIp:$port")
 
-                        // TCP-only 模式或 Both 模式：需要 TCP 连接进行握手
-                        if (transportProtocol == TransportProtocol.Tcp || transportProtocol == TransportProtocol.Both) {
-                            Logger.i("AudioEngine", "Connecting via TCP to $targetIp:$port")
-                            val socketBuilder = aSocket(sessionSelectorManager)
-                            tcpSocket = socketBuilder.tcp().connect(targetIp, port) {
-                                keepAlive = true
-                                socketTimeout = 10000L
-                                noDelay = true
+                        // TCP 控制与握手通道（Tcp 和 Both 模式均需要）
+                        Logger.i("AudioEngine", "Connecting via TCP to $targetIp:$port")
+                        val socketBuilder = aSocket(sessionSelectorManager)
+                        tcpSocket = socketBuilder.tcp().connect(targetIp, port) {
+                            keepAlive = true
+                            socketTimeout = 10000L
+                            noDelay = true
+                        }
+                        Logger.i("AudioEngine", "TCP connected to $targetIp:$port")
+                        input = tcpSocket.openReadChannel()
+                        output = tcpSocket.openWriteChannel(autoFlush = true)
+                        startStopMutex.withLock {
+                            if (lifecycleGeneration != sessionGeneration || !desiredRunning) {
+                                throw CancellationException("Audio session superseded during TCP connection")
                             }
-                            Logger.i("AudioEngine", "TCP connected to $targetIp:$port")
-                            input = tcpSocket.openReadChannel()
-                            output = tcpSocket.openWriteChannel(autoFlush = true)
-                            startStopMutex.withLock {
-                                if (lifecycleGeneration != sessionGeneration || !desiredRunning) {
-                                    throw CancellationException("Audio session superseded during TCP connection")
-                                }
-                                activeTcpSocket = tcpSocket
-                                activeInput = input
-                                activeOutput = output
-                            }
+                            activeTcpSocket = tcpSocket
+                            activeInput = input
+                            activeOutput = output
                         }
 
                         // UDP 音频传输：WiFi 模式下且协议为 TCP+UDP
@@ -764,39 +751,34 @@ class AudioEngine constructor() {
                         }
 
                         closeConnection = {
-                            tcpSocket?.close()
+                            tcpSocket.close()
                             sessionUdpSocket?.close()
                         }
 
-                        // Handshake (always via TCP if available, otherwise skip)
-                        if (tcpSocket != null) {
-                            val out = output ?: throw IllegalStateException("TCP output channel unavailable")
-                            val inChannel = input ?: throw IllegalStateException("TCP input channel unavailable")
-                            Logger.d("AudioEngine", "Starting handshake")
-                            out.writeFully(HANDSHAKE_CLIENT.encodeToByteArray())
-                            out.flush()
-                            val responseBuffer = ByteArray(HANDSHAKE_SERVER.length)
-                            inChannel.readFully(responseBuffer, 0, responseBuffer.size)
+                        // TCP Handshake
+                        val out = output
+                        val inChannel = input
+                        Logger.d("AudioEngine", "Starting handshake")
+                        out.writeFully(HANDSHAKE_CLIENT.encodeToByteArray())
+                        out.flush()
+                        val responseBuffer = ByteArray(HANDSHAKE_SERVER.length)
+                        inChannel.readFully(responseBuffer, 0, responseBuffer.size)
 
-                            if (!responseBuffer.decodeToString().equals(HANDSHAKE_SERVER)) {
-                                val msg = getString(R.string.errorHandshakeFailedDetailed)
-                                Logger.e("AudioEngine", "Handshake failed: received ${responseBuffer.decodeToString()}")
-                                throw IllegalStateException(msg)
-                            }
-                            Logger.i("AudioEngine", "Handshake successful")
-                            val transportStr = if (transportProtocol == TransportProtocol.Tcp) "tcp" else "both"
-                            val connectBytes = proto.encodeToByteArray(
-                                MessageWrapper.serializer(),
-                                MessageWrapper(connect = ConnectMessage(sessionId, CLIENT_PLATFORM, transportStr))
-                            )
-                            out.writeInt(PACKET_MAGIC)
-                            out.writeInt(connectBytes.size)
-                            out.writeFully(connectBytes)
-                            out.flush()
-                        } else {
-                            // UDP-only 模式不需要握手（但这可能会有连接问题）
-                            Logger.w("AudioEngine", "UDP-only mode: skipping handshake")
+                        if (responseBuffer.decodeToString() != HANDSHAKE_SERVER) {
+                            val msg = getString(R.string.errorHandshakeFailedDetailed)
+                            Logger.e("AudioEngine", "Handshake failed: received ${responseBuffer.decodeToString()}")
+                            throw IllegalStateException(msg)
                         }
+                        Logger.i("AudioEngine", "Handshake successful")
+                        val transportStr = if (transportProtocol == TransportProtocol.Tcp) "tcp" else "both"
+                        val connectBytes = proto.encodeToByteArray(
+                            MessageWrapper.serializer(),
+                            MessageWrapper(connect = ConnectMessage(sessionId, CLIENT_PLATFORM, transportStr))
+                        )
+                        out.writeInt(PACKET_MAGIC)
+                        out.writeInt(connectBytes.size)
+                        out.writeFully(connectBytes)
+                        out.flush()
 
                         if (lifecycleGeneration != sessionGeneration || !desiredRunning) {
                             throw CancellationException("Audio session superseded before recording started")
@@ -838,29 +820,30 @@ class AudioEngine constructor() {
 
                         val writerJob = launch {
                             Logger.d("AudioEngine", "Writer loop started")
+                            val writerUdpBuf = ByteArray(UDP_MAX_DATAGRAM_SIZE)
+                            val writerUdpPacket = DatagramPacket(writerUdpBuf, 0)
                             for (msg in channel) {
                                 try {
-                                    // 根据传输协议决定发送方式
                                     val shouldUseUdp = when (transportProtocol) {
-                                        TransportProtocol.Tcp -> false // 仅使用 TCP
-                                        TransportProtocol.Both -> mode == ConnectionMode.Wifi && !msg.hasControlMessage() // Both 模式下，WiFi 模式下音频走 UDP
+                                        TransportProtocol.Tcp -> false
+                                        TransportProtocol.Both -> mode == ConnectionMode.Wifi && !msg.hasControlMessage()
                                     }
 
                                     val localUdpSocket = sessionUdpSocket
                                     val localUdpAddress = sessionUdpAddress
                                     if (shouldUseUdp && localUdpSocket != null && localUdpAddress != null) {
-                                        // 通过 UDP 发送
-                                        sessionUdpConsecutiveFailures = sendAudioPacketViaUdp(msg, localUdpSocket, localUdpAddress, sessionUdpConsecutiveFailures)
+                                        sessionUdpConsecutiveFailures = sendAudioPacketViaUdp(
+                                            msg, localUdpSocket, localUdpAddress,
+                                            writerUdpBuf, writerUdpPacket, sessionUdpConsecutiveFailures
+                                        )
                                     } else {
-                                        val out = output
-                                        if (out != null && !out.isClosedForWrite) {
-                                            // 通过 TCP 发送
+                                        val outChannel = output
+                                        if (!outChannel.isClosedForWrite) {
                                             val packetBytes = proto.encodeToByteArray(MessageWrapper.serializer(), msg)
-                                            val length = packetBytes.size
-                                            out.writeInt(PACKET_MAGIC)
-                                            out.writeInt(length)
-                                            out.writeFully(packetBytes)
-                                            out.flush()
+                                            outChannel.writeInt(PACKET_MAGIC)
+                                            outChannel.writeInt(packetBytes.size)
+                                            outChannel.writeFully(packetBytes)
+                                            outChannel.flush()
                                         }
                                     }
                                 } catch (e: Exception) {
@@ -871,68 +854,62 @@ class AudioEngine constructor() {
                             Logger.d("AudioEngine", "Writer loop stopped")
                         }
 
-                        val readerJob = if (tcpSocket != null) {
-                            launch {
-                                val inChannel = input ?: throw IllegalStateException("TCP input channel unavailable for reader")
-                                Logger.d("AudioEngine", "Reader loop started")
-                                try {
-                                    while (isActive) {
-                                        val magic = try {
-                                            inChannel.readInt()
-                                        } catch (e: Exception) {
-                                            if (isActive && _state.value == StreamState.Streaming && !isNormalDisconnect(e)) {
-                                                Logger.d("AudioEngine", "Reader loop: socket closed or EOF: ${e.message}")
-                                            }
-                                            break
+                        val readerJob = launch {
+                            val inChannel = input
+                            Logger.d("AudioEngine", "Reader loop started")
+                            try {
+                                while (isActive) {
+                                    val magic = try {
+                                        inChannel.readInt()
+                                    } catch (e: Exception) {
+                                        if (isActive && _state.value == StreamState.Streaming && !isNormalDisconnect(e)) {
+                                            Logger.d("AudioEngine", "Reader loop: socket closed or EOF: ${e.message}")
                                         }
-
-                                        if (magic != PACKET_MAGIC) {
-                                            Logger.w("AudioEngine", "Invalid Magic: ${magic.toString(16)}")
-                                            throw java.io.IOException("Invalid Packet Magic")
-                                        }
-                                        val length = inChannel.readInt()
-                                        // Same bound as the server's MAX_CONTROL_PAYLOAD_LEN: a corrupt
-                                        // length would otherwise allocate gigabytes or desync the stream.
-                                        if (length < 0 || length > MAX_CONTROL_PAYLOAD_SIZE) {
-                                            throw java.io.IOException("Invalid control frame length: $length")
-                                        }
-
-                                        if (length > 0) {
-                                            val packetBytes = ByteArray(length)
-                                            inChannel.readFully(packetBytes)
-                                            try {
-                                                val wrapper = proto.decodeFromByteArray(MessageWrapper.serializer(), packetBytes)
-                                                if (wrapper.mute != null) {
-                                                    synchronized(muteLock) {
-                                                        _isMuted.value = wrapper.mute.isMuted
-                                                    }
-                                                    Logger.i("AudioEngine", "Received Mute Command: ${wrapper.mute.isMuted}")
-                                                }
-
-                                                if (wrapper.ping != null) {
-                                                    sessionLastPingReceivedTime.set(SystemClock.elapsedRealtime())
-                                                    channel.send(MessageWrapper(pong = PongMessage(wrapper.ping.timestamp)))
-                                                }
-
-                                                wrapper.pluginMessage?.let { pm ->
-                                                    _pluginMessages.tryEmit(pm)
-                                                }
-                                            } catch (e: Exception) {
-                                                Logger.e("AudioEngine", "Error decoding incoming message", e)
-                                            }
-                                        }
+                                        break
                                     }
-                                } catch (e: Exception) {
-                                    if (isActive && _state.value == StreamState.Streaming && !isNormalDisconnect(e)) {
-                                        Logger.e("AudioEngine", "Error reading from socket", e)
+
+                                    if (magic != PACKET_MAGIC) {
+                                        Logger.w("AudioEngine", "Invalid Magic: ${magic.toString(16)}")
+                                        throw java.io.IOException("Invalid Packet Magic")
+                                    }
+                                    val length = inChannel.readInt()
+                                    // Same bound as the server's MAX_CONTROL_PAYLOAD_LEN: a corrupt
+                                    // length would otherwise allocate gigabytes or desync the stream.
+                                    if (length < 0 || length > MAX_CONTROL_PAYLOAD_SIZE) {
+                                        throw java.io.IOException("Invalid control frame length: $length")
+                                    }
+
+                                    if (length > 0) {
+                                        val packetBytes = ByteArray(length)
+                                        inChannel.readFully(packetBytes)
+                                        try {
+                                            val wrapper = proto.decodeFromByteArray(MessageWrapper.serializer(), packetBytes)
+                                            if (wrapper.mute != null) {
+                                                synchronized(muteLock) {
+                                                    _isMuted.value = wrapper.mute.isMuted
+                                                }
+                                                Logger.i("AudioEngine", "Received Mute Command: ${wrapper.mute.isMuted}")
+                                            }
+
+                                            if (wrapper.ping != null) {
+                                                sessionLastPingReceivedTime.set(SystemClock.elapsedRealtime())
+                                                channel.send(MessageWrapper(pong = PongMessage(wrapper.ping.timestamp)))
+                                            }
+
+                                            wrapper.pluginMessage?.let { pm ->
+                                                _pluginMessages.tryEmit(pm)
+                                            }
+                                        } catch (e: Exception) {
+                                            Logger.e("AudioEngine", "Error decoding incoming message", e)
+                                        }
                                     }
                                 }
-                                Logger.d("AudioEngine", "Reader loop stopped")
+                            } catch (e: Exception) {
+                                if (isActive && _state.value == StreamState.Streaming && !isNormalDisconnect(e)) {
+                                    Logger.e("AudioEngine", "Error reading from socket", e)
+                                }
                             }
-                        } else {
-                            // UDP-only 模式：不需要 readerJob
-                            Logger.d("AudioEngine", "UDP-only mode: skipping reader loop")
-                            null
+                            Logger.d("AudioEngine", "Reader loop stopped")
                         }
 
                         channel.send(MessageWrapper(mute = MuteMessage(_isMuted.value)))
@@ -942,14 +919,10 @@ class AudioEngine constructor() {
                         val frameAlignBytes = bytesPerSample * channelCount.value
                         val alignedPayloadSize = (udpSafePayloadSize / frameAlignBytes) * frameAlignBytes
                         val readBufSize = minOf(minBufSize, alignedPayloadSize).coerceAtLeast(frameAlignBytes)
-                        val buffer = ByteArray(readBufSize)
-                        val floatBuffer = if (androidAudioFormat == android.media.AudioFormat.ENCODING_PCM_FLOAT) FloatArray(readBufSize / 4) else null
-                        // API < 23 reads float PCM through a direct buffer; reuse one per session.
-                        val legacyFloatByteBuf = if (floatBuffer != null && Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-                            ByteBuffer.allocateDirect(floatBuffer.size * 4).order(ByteOrder.nativeOrder())
-                        } else {
-                            null
-                        }
+                        val useFloatRead = androidAudioFormat == android.media.AudioFormat.ENCODING_PCM_FLOAT &&
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                        val buffer = if (useFloatRead) null else ByteArray(readBufSize)
+                        val floatBuffer = if (useFloatRead) FloatArray(readBufSize / 4) else null
 
                         // Opus 编码：固定 20ms 帧。AudioRecord 返回的块大小任意，
                         // 先把 PCM 转成 Short 累积到 opusPcmAccumulator，凑满一帧再编码发送。
@@ -957,65 +930,53 @@ class AudioEngine constructor() {
                         val opusFrameSamples = (opusSampleRate * 20) / 1000
                         val opusEncoder = OpusEncoder(opusSampleRate, opusChannels, OpusApplication.OPUS_APPLICATION_VOIP)
                         val opusEncodedBuf = ByteArray(4000) // Concentus 要求输出缓冲区至少 4000 字节
-                        val pcmShortBuf = ShortArray((readBufSize / 2).coerceAtLeast(1) + 8)
-                        val opusPcmAccumulator = ShortArray(opusFrameSamples * opusChannels * 2)
+                        val pcmShortBuf = ShortArray(
+                            AudioPcmProcessor.requiredShortBufferSize(readBufSize, resolvedAudioFormat.captureFormat)
+                        )
+                        val opusPcmAccumulator = ShortArray(
+                            AudioPcmProcessor.requiredOpusAccumulatorSize(opusFrameSamples, opusChannels, pcmShortBuf.size)
+                        )
                         var opusPendingSamples = 0
 
+                        val captureUdpBuf = ByteArray(UDP_MAX_DATAGRAM_SIZE)
+                        val captureUdpPacket = DatagramPacket(captureUdpBuf, 0)
                         var sequenceNumber = 0
-                        var fecGroupBuffer = mutableListOf<ByteArray>()
+                        val fecGroupBuffer = ArrayList<ByteArray>(FEC_GROUP_SIZE)
                         var fecGroupStartSeq = 0
                         sessionLastPingReceivedTime.set(SystemClock.elapsedRealtime())
                         var lastSuccessfulAudioRead = SystemClock.elapsedRealtime()
 
+                        try {
+                            Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+                        } catch (_: Throwable) {
+                        }
+
                         while (isActive) {
                             if (writerJob.isCancelled || writerJob.isCompleted) throw Exception("Writer job failed")
-                            if (readerJob != null && (readerJob.isCancelled || readerJob.isCompleted)) throw Exception("Reader job failed - connection lost")
-                            if (readerJob != null && SystemClock.elapsedRealtime() - sessionLastPingReceivedTime.get() > HEARTBEAT_TIMEOUT_MS) {
+                            if (readerJob.isCancelled || readerJob.isCompleted) throw Exception("Reader job failed - connection lost")
+                            if (SystemClock.elapsedRealtime() - sessionLastPingReceivedTime.get() > HEARTBEAT_TIMEOUT_MS) {
                                 throw Exception("Heartbeat timeout - server unreachable ($HEARTBEAT_TIMEOUT_MS ms)")
                             }
 
-                            var readBytes = 0
-                            val audioData: ByteArray
-
-                            // [API 21+ 兼容] AudioRecord.read(float[], int, int, int) 是 API 23+ 才有的，
-                            // 低版本用 ByteBuffer 间接读取 float PCM 数据。
-                            if (androidAudioFormat == android.media.AudioFormat.ENCODING_PCM_FLOAT && floatBuffer != null) {
-                                val readFloats = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                                    recorder.read(floatBuffer, 0, floatBuffer.size, AudioRecord.READ_NON_BLOCKING)
-                                } else {
-                                    // API < 23: 用 ByteBuffer 间接读取 float PCM
-                                    val byteBuf = legacyFloatByteBuf!!
-                                    byteBuf.clear()
-                                    val readBytes = recorder.read(byteBuf, floatBuffer.size * 4)
-                                    if (readBytes > 0) {
-                                        byteBuf.rewind()
-                                        byteBuf.asFloatBuffer().get(floatBuffer, 0, readBytes / 4)
-                                        readBytes / 4
-                                    } else {
-                                        readBytes // 负值或 0 直接返回
-                                    }
-                                }
-                                if (readFloats > 0) {
-                                    readBytes = readFloats * 4
-                                    audioData = ByteArray(readBytes)
-                                    ByteBuffer.wrap(audioData).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().put(floatBuffer, 0, readFloats)
-                                } else {
-                                    audioData = ByteArray(0)
-                                }
+                            var readCount = 0
+                            val readStatusCount: Int
+                            if (floatBuffer != null) {
+                                readCount = recorder.read(floatBuffer, 0, floatBuffer.size, AudioRecord.READ_NON_BLOCKING)
+                                readStatusCount = if (readCount > 0) readCount * 4 else readCount
                             } else {
-                                // [API 21+ 兼容] AudioRecord.read(byte[], int, int, int) 带 READ_NON_BLOCKING 是 API 23+ 才有的，
-                                // 低版本用 3 参数的阻塞版本（无 readMode 参数）。
-                                readBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                                    recorder.read(buffer, 0, buffer.size, AudioRecord.READ_NON_BLOCKING)
+                                val byteBuf = requireNotNull(buffer)
+                                // API 23+ supports READ_NON_BLOCKING; API 21-22 uses the 3-arg blocking overload.
+                                readCount = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                                    recorder.read(byteBuf, 0, byteBuf.size, AudioRecord.READ_NON_BLOCKING)
                                 } else {
-                                    recorder.read(buffer, 0, buffer.size)
+                                    recorder.read(byteBuf, 0, byteBuf.size)
                                 }
-                                audioData = if (readBytes > 0) buffer.copyOfRange(0, readBytes) else ByteArray(0)
+                                readStatusCount = readCount
                             }
 
                             val readNow = SystemClock.elapsedRealtime()
-                            when (classifyAudioRead(readBytes, lastSuccessfulAudioRead, readNow, AUDIO_READ_STALL_TIMEOUT_MS)) {
-                                AudioReadStatus.Failed -> throw IllegalStateException("Audio recorder read failed with code $readBytes")
+                            when (classifyAudioRead(readStatusCount, lastSuccessfulAudioRead, readNow, AUDIO_READ_STALL_TIMEOUT_MS)) {
+                                AudioReadStatus.Failed -> throw IllegalStateException("Audio recorder read failed with code $readStatusCount")
                                 AudioReadStatus.Stalled -> throw IllegalStateException(
                                     "Audio recorder produced no data for $AUDIO_READ_STALL_TIMEOUT_MS ms"
                                 )
@@ -1026,17 +987,27 @@ class AudioEngine constructor() {
                                 AudioReadStatus.Data -> lastSuccessfulAudioRead = readNow
                             }
 
-                            if (readBytes > 0) {
-                                val levelData = calculateAudioLevelData(audioData, resolvedAudioFormat.captureFormat)
-                                _audioLevels.value = levelData.rms
-                                _audioLevelData.value = levelData
+                            if (readCount > 0) {
+                                _audioLevels.value = if (floatBuffer != null) {
+                                    AudioPcmProcessor.calculateRmsFromFloat(floatBuffer, readCount)
+                                } else {
+                                    AudioPcmProcessor.calculateRmsFromBytes(
+                                        requireNotNull(buffer), readCount, resolvedAudioFormat.captureFormat
+                                    )
+                                }
 
                                 if (!_isMuted.value) {
-                                    // 把采集到的 PCM（8bit/16bit/float）统一转成 16-bit Short 并累积。
-                                    val shortsIn = convertPcmToShort(audioData, resolvedAudioFormat.captureFormat, pcmShortBuf)
-                                    var idx = 0
-                                    while (idx < shortsIn && opusPendingSamples < opusPcmAccumulator.size) {
-                                        opusPcmAccumulator[opusPendingSamples++] = pcmShortBuf[idx++]
+                                    val shortsIn = if (floatBuffer != null) {
+                                        AudioPcmProcessor.convertFloatToShort(floatBuffer, readCount, pcmShortBuf)
+                                    } else {
+                                        AudioPcmProcessor.convertBytesToShort(
+                                            requireNotNull(buffer), readCount, resolvedAudioFormat.captureFormat, pcmShortBuf
+                                        )
+                                    }
+                                    val copyLen = minOf(shortsIn, opusPcmAccumulator.size - opusPendingSamples)
+                                    if (copyLen > 0) {
+                                        System.arraycopy(pcmShortBuf, 0, opusPcmAccumulator, opusPendingSamples, copyLen)
+                                        opusPendingSamples += copyLen
                                     }
 
                                     // 每凑满 20ms 帧就编码并发送一个 Opus 包。
@@ -1045,7 +1016,6 @@ class AudioEngine constructor() {
                                         val encodedLen = opusEncoder.encode(opusPcmAccumulator, 0, opusFrameSamples, opusEncodedBuf, 0, opusEncodedBuf.size)
                                         val encoded = opusEncodedBuf.copyOf(encodedLen)
 
-                                        // 紧凑剩余未编码的 PCM，为下一帧腾出头部空间。
                                         val remaining = opusPendingSamples - frameSizePerChannel
                                         if (remaining > 0) {
                                             System.arraycopy(opusPcmAccumulator, frameSizePerChannel, opusPcmAccumulator, 0, remaining)
@@ -1071,13 +1041,14 @@ class AudioEngine constructor() {
                                         val localUdpSocket = sessionUdpSocket
                                         val localUdpAddress = sessionUdpAddress
                                         if (localUdpSocket != null && localUdpAddress != null) {
-                                            sessionUdpConsecutiveFailures = sendAudioPacketViaUdp(wrapper, localUdpSocket, localUdpAddress, sessionUdpConsecutiveFailures)
+                                            sessionUdpConsecutiveFailures = sendAudioPacketViaUdp(
+                                                wrapper, localUdpSocket, localUdpAddress,
+                                                captureUdpBuf, captureUdpPacket, sessionUdpConsecutiveFailures
+                                            )
 
-                                            // FEC: 收集 Opus 编码包，满一组后生成 FEC 包。XOR 与编码无关，
-                                            // 且 fecPacketLengths 保留每个包的原始长度以处理变长 Opus 包。
                                             fecGroupBuffer.add(encoded)
                                             if (fecGroupBuffer.size >= FEC_GROUP_SIZE) {
-                                                val xorResult = xorBuffers(fecGroupBuffer)
+                                                val xorResult = AudioPcmProcessor.xorBuffers(fecGroupBuffer)
                                                 val fecPacket = AudioPacketMessage(
                                                     buffer = xorResult,
                                                     sampleRate = opusSampleRate,
@@ -1087,22 +1058,20 @@ class AudioEngine constructor() {
                                                 )
                                                 val fecWrapper = MessageWrapper(
                                                     audioPacket = AudioPacketMessageOrdered(
-                                                        // FEC is out-of-band: it may share the next regular
-                                                        // sequence number, but must not create a gap in audio.
                                                         sequenceNumber = sequenceNumber,
                                                         audioPacket = fecPacket,
                                                         timestamp = System.currentTimeMillis(),
-                                                        // Non-empty marker disambiguates group zero from proto3's
-                                                        // omitted/default fecSequenceNumber on regular packets.
                                                         fecBuffer = byteArrayOf(1),
                                                         fecSequenceNumber = fecGroupStartSeq,
                                                         sessionId = sessionId,
-                                                        // Opus 包长度可变；保留每个原始长度以便 XOR 恢复时去除零填充。
                                                         fecPacketLengths = fecGroupBuffer.map { it.size }
                                                     )
                                                 )
-                                                sessionUdpConsecutiveFailures = sendAudioPacketViaUdp(fecWrapper, localUdpSocket, localUdpAddress, sessionUdpConsecutiveFailures)
-                                                fecGroupBuffer = mutableListOf()
+                                                sessionUdpConsecutiveFailures = sendAudioPacketViaUdp(
+                                                    fecWrapper, localUdpSocket, localUdpAddress,
+                                                    captureUdpBuf, captureUdpPacket, sessionUdpConsecutiveFailures
+                                                )
+                                                fecGroupBuffer.clear()
                                                 fecGroupStartSeq = sequenceNumber
                                             }
                                         } else {
@@ -1130,7 +1099,7 @@ class AudioEngine constructor() {
                         val errorMsg = when {
                             e is UdpCircuitBreakerException -> e.message ?: getString(R.string.connectionDisconnected)
                             e is java.net.ConnectException && e.message?.contains("Connection refused", ignoreCase = true) == true ->
-                                String.format(getString(R.string.connectionRejected), port)
+                                getString(R.string.connectionRejected)
                             e is java.net.SocketTimeoutException ->
                                 getString(R.string.connectionTimeout)
                             e is java.net.NoRouteToHostException ->
@@ -1202,8 +1171,6 @@ class AudioEngine constructor() {
                                 udpSocket = null
                                 udpServerAddress = null
                             }
-                            if (noiseSuppressor === sessionNoiseSuppressor) noiseSuppressor = null
-                            if (automaticGainControl === sessionAutomaticGainControl) automaticGainControl = null
                             if (job === sessionJobIdentity) job = null
                             if (lifecycleGeneration == sessionGeneration) {
                                 _aecSessionStatus.value = HardwareAecSessionStatus.Inactive
@@ -1263,63 +1230,10 @@ class AudioEngine constructor() {
         } catch (e: Exception) {
             launchedJob?.cancel()
             if (launchedJob != null) {
-                withTimeoutOrNull(STOP_TIMEOUT_MS) { launchedJob?.join() }
+                withTimeoutOrNull(STOP_TIMEOUT_MS) { launchedJob.join() }
             }
             throw e
         }
-    }
-
-    /**
-     * 把任意采集格式的 PCM 字节转成 16-bit LE Short（Opus 编码输入格式）。
-     * @return 写入 out 的 sample 数量
-     */
-    private fun convertPcmToShort(data: ByteArray, format: AudioFormat, out: ShortArray): Int {
-        return when (format) {
-            AudioFormat.PCM_FLOAT -> {
-                val fb = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
-                var n = 0
-                while (n < fb.limit() && n < out.size) {
-                    // roundToInt() throws on NaN, which a faulty HAL can deliver
-                    val sample = fb.get(n).takeUnless { it.isNaN() } ?: 0f
-                    out[n] = (sample * 32767.0f).roundToInt().coerceIn(-32768, 32767).toShort()
-                    n++
-                }
-                n
-            }
-            AudioFormat.PCM_8BIT -> {
-                var n = 0
-                while (n < data.size && n < out.size) {
-                    val v = (data[n].toInt() and 0xff) - 128
-                    out[n] = (v * 256).toShort()
-                    n++
-                }
-                n
-            }
-            AudioFormat.PCM_16BIT -> {
-                val n = minOf(data.size / 2, out.size)
-                var i = 0
-                while (i < n) {
-                    out[i] = ((data[i * 2 + 1].toInt() shl 8) or (data[i * 2].toInt() and 0xff)).toShort()
-                    i++
-                }
-                n
-            }
-            AudioFormat.PCM_24BIT -> 0 // 采集时已回退为 PCM16，实际不可达
-        }
-    }
-
-    /**
-     * XOR 多个 buffer（处理不同长度：以最长的为准，短的用 0 填充）
-     */
-    private fun xorBuffers(buffers: List<ByteArray>): ByteArray {
-        val maxLen = buffers.maxOf { it.size }
-        val result = ByteArray(maxLen)
-        for (buf in buffers) {
-            for (i in buf.indices) {
-                result[i] = (result[i].toInt() xor buf[i].toInt()).toByte()
-            }
-        }
-        return result
     }
 
     @OptIn(ExperimentalSerializationApi::class)
@@ -1327,30 +1241,29 @@ class AudioEngine constructor() {
         wrapper: MessageWrapper,
         socket: DatagramSocket,
         serverAddress: InetSocketAddress,
+        sendBuf: ByteArray,
+        datagramPacket: DatagramPacket,
         consecutiveFailures: Int
     ): Int {
         return try {
             val packetBytes = proto.encodeToByteArray(MessageWrapper.serializer(), wrapper)
             val length = packetBytes.size
-            require(UDP_CUSTOM_HEADER_SIZE + length <= UDP_MAX_DATAGRAM_SIZE) {
-                "UDP datagram exceeds $UDP_MAX_DATAGRAM_SIZE bytes: ${UDP_CUSTOM_HEADER_SIZE + length}"
+            val totalLength = UDP_CUSTOM_HEADER_SIZE + length
+            require(totalLength <= UDP_MAX_DATAGRAM_SIZE && totalLength <= sendBuf.size) {
+                "UDP datagram exceeds $UDP_MAX_DATAGRAM_SIZE bytes: $totalLength"
             }
-            val header = ByteArray(UDP_CUSTOM_HEADER_SIZE).apply {
-                this[0] = (UDP_PACKET_MAGIC shr 24).toByte()
-                this[1] = (UDP_PACKET_MAGIC shr 16).toByte()
-                this[2] = (UDP_PACKET_MAGIC shr 8).toByte()
-                this[3] = UDP_PACKET_MAGIC.toByte()
-                this[4] = (length shr 24).toByte()
-                this[5] = (length shr 16).toByte()
-                this[6] = (length shr 8).toByte()
-                this[7] = length.toByte()
-            }
-            val udpPacket = DatagramPacket(
-                header + packetBytes,
-                UDP_CUSTOM_HEADER_SIZE + length,
-                serverAddress
-            )
-            socket.send(udpPacket)
+            sendBuf[0] = (UDP_PACKET_MAGIC shr 24).toByte()
+            sendBuf[1] = (UDP_PACKET_MAGIC shr 16).toByte()
+            sendBuf[2] = (UDP_PACKET_MAGIC shr 8).toByte()
+            sendBuf[3] = UDP_PACKET_MAGIC.toByte()
+            sendBuf[4] = (length shr 24).toByte()
+            sendBuf[5] = (length shr 16).toByte()
+            sendBuf[6] = (length shr 8).toByte()
+            sendBuf[7] = length.toByte()
+            System.arraycopy(packetBytes, 0, sendBuf, UDP_CUSTOM_HEADER_SIZE, length)
+            datagramPacket.setData(sendBuf, 0, totalLength)
+            datagramPacket.socketAddress = serverAddress
+            socket.send(datagramPacket)
             0
         } catch (e: Exception) {
             Logger.w("AudioEngine", "UDP send failed: ${e.message}")
@@ -1730,52 +1643,6 @@ class AudioEngine constructor() {
         val message = e.message ?: return false
         return message.contains("Channel is already closed", ignoreCase = true) ||
             message.contains("Channel was closed", ignoreCase = true)
-    }
-
-    private fun calculateAudioLevelData(buffer: ByteArray, format: AudioFormat): AudioLevelData {
-        if (buffer.isEmpty()) return AudioLevelData.SILENT
-        var sum = 0.0
-        var maxSample = 0.0
-        var sampleCount = 0
-        when (format) {
-            AudioFormat.PCM_FLOAT -> {
-                sampleCount = buffer.size / 4
-                for (i in 0 until sampleCount) {
-                    val byteIndex = i * 4
-                    val bits = (buffer[byteIndex].toInt() and 0xFF) or
-                               ((buffer[byteIndex + 1].toInt() and 0xFF) shl 8) or
-                               ((buffer[byteIndex + 2].toInt() and 0xFF) shl 16) or
-                               ((buffer[byteIndex + 3].toInt() and 0xFF) shl 24)
-                    val sample = Float.fromBits(bits)
-                    sum += sample * sample
-                    maxSample = maxOf(maxSample, kotlin.math.abs(sample.toDouble()))
-                }
-            }
-            AudioFormat.PCM_8BIT -> {
-                sampleCount = buffer.size
-                for (i in 0 until sampleCount) {
-                    val sample = (buffer[i].toInt() and 0xFF) - 128
-                    val normalized = sample / 128.0
-                    sum += normalized * normalized
-                    maxSample = maxOf(maxSample, kotlin.math.abs(normalized))
-                }
-            }
-            else -> {
-                sampleCount = buffer.size / 2
-                for (i in 0 until sampleCount) {
-                    val byteIndex = i * 2
-                    val sample = (buffer[byteIndex].toInt() and 0xFF) or
-                                 ((buffer[byteIndex + 1].toInt()) shl 8)
-                    val normalized = sample / 32768.0
-                    sum += normalized * normalized
-                    maxSample = maxOf(maxSample, kotlin.math.abs(normalized))
-                }
-            }
-        }
-        if (sampleCount == 0) return AudioLevelData.SILENT
-        val rms = kotlin.math.sqrt(sum / sampleCount).toFloat().coerceIn(0f, 1f)
-        val peak = maxSample.toFloat().coerceIn(0f, 1f)
-        return AudioLevelData.fromRmsAndPeak(rms, peak)
     }
 }
 

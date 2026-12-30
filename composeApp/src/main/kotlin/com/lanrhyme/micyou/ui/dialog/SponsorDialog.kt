@@ -53,14 +53,13 @@ import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
-import kotlinx.datetime.Instant
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import com.lanrhyme.micyou.R
 import com.lanrhyme.micyou.ui.kit.MicButton
@@ -208,7 +207,7 @@ fun SponsorsDialog(onDismiss: () -> Unit) {
                         try {
                             if (item.userAvatar.isNotBlank()) {
                                 val imgResponse = client.get(item.userAvatar)
-                                val bytes = imgResponse.readBytes()
+                                val bytes = imgResponse.readRawBytes()
                                 item.bitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
                             }
                         } catch (e: Exception) {
@@ -316,14 +315,11 @@ private fun SponsorListItem(item: SponsorItem) {
     }
 }
 
-@OptIn(kotlin.time.ExperimentalTime::class)
 private fun formatTimestamp(timestamp: Long): String {
     if (timestamp <= 0) return ""
     return try {
-        val instant = Instant.fromEpochSeconds(timestamp)
-        val localDateTime = instant.toLocalDateTime(TimeZone.currentSystemDefault())
-        "${localDateTime.year}-${localDateTime.monthNumber.toString().padStart(2, '0')}-${localDateTime.dayOfMonth.toString().padStart(2, '0')}"
-    } catch (e: Exception) {
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(timestamp * 1000L))
+    } catch (_: Exception) {
         timestamp.toString()
     }
 }

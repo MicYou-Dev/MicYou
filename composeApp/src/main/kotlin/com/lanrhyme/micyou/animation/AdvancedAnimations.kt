@@ -16,131 +16,58 @@
 package com.lanrhyme.micyou.animation
 
 import androidx.compose.animation.core.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import kotlin.math.pow
 
-/**
- * 动画默认值常量
- * 统一管理所有动画的默认参数，便于维护和调整
- */
-object AnimationDefaults {
-    // Pulse 动画默认值
-    const val PULSE_MIN_VALUE = 0.8f
-    const val PULSE_MAX_VALUE = 1.2f
-    const val PULSE_DURATION = 1000
-
-    // Breath 动画默认值
-    const val BREATH_MIN_VALUE = 0.95f
-    const val BREATH_MAX_VALUE = 1.05f
-    const val BREATH_DURATION = 2000
-
-    // Glow 动画默认值
-    const val GLOW_MIN_VALUE = 0.3f
-    const val GLOW_MAX_VALUE = 1f
-    const val GLOW_DURATION = 1500
-
-    // Rotation 动画默认值
-    const val ROTATION_DURATION = 20000
-
-    // Wave 动画默认值
-    const val WAVE_DURATION = 2000
-
-    // Infinite 动画默认值
-    const val INFINITE_DURATION = 1000
-}
-
 object EasingFunctions {
-    val EaseOutExpo: Easing = Easing { x ->
-        if (x == 1f) 1f else 1f - 2f.pow(-10f * x)
-    }
-    val EaseInOutExpo: Easing = Easing { x ->
-        when {
-            x == 0f -> 0f
-            x == 1f -> 1f
-            x < 0.5f -> 2f.pow(20f * x - 10f) / 2f
-            else -> (2f - 2f.pow(-20f * x + 10f)) / 2f
-        }
-    }
     val EaseInOutCubic: Easing = Easing { x ->
         if (x < 0.5f) 4f * x * x * x else 1f - (-2f * x + 2f).pow(3) / 2f
     }
 }
 
 @Composable
-fun rememberInfiniteAnimation(
-    initialValue: Float,
-    targetValue: Float,
-    durationMillis: Int = AnimationDefaults.INFINITE_DURATION,
-    easing: Easing = LinearEasing
-): Float {
-    val transition = rememberInfiniteTransition(label = "InfiniteTransition")
+fun rememberGlowAnimationState(
+    minValue: Float = 0.2f,
+    maxValue: Float = 0.5f,
+    durationMillis: Int = 2000,
+    reducedMotion: Boolean = false,
+): State<Float> {
+    if (reducedMotion) return remember(minValue, maxValue) { mutableFloatStateOf((minValue + maxValue) / 2f) }
+    val transition = rememberInfiniteTransition(label = "GlowTransition")
     return transition.animateFloat(
-        initialValue = initialValue,
-        targetValue = targetValue,
+        initialValue = minValue,
+        targetValue = maxValue,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis, easing = easing),
-            repeatMode = RepeatMode.Reverse
+            animation = tween(durationMillis, easing = EasingFunctions.EaseInOutCubic),
+            repeatMode = RepeatMode.Reverse,
         ),
-        label = "InfiniteFloat"
-    ).value
+        label = "GlowAlpha",
+    )
 }
 
 @Composable
-fun rememberPulseAnimation(
-    minValue: Float = AnimationDefaults.PULSE_MIN_VALUE,
-    maxValue: Float = AnimationDefaults.PULSE_MAX_VALUE,
-    durationMillis: Int = AnimationDefaults.PULSE_DURATION
-): Float {
-    return rememberInfiniteAnimation(minValue, maxValue, durationMillis, EasingFunctions.EaseInOutCubic)
-}
-
-@Composable
-fun rememberBreathAnimation(
-    minValue: Float = AnimationDefaults.BREATH_MIN_VALUE,
-    maxValue: Float = AnimationDefaults.BREATH_MAX_VALUE,
-    durationMillis: Int = AnimationDefaults.BREATH_DURATION
-): Float {
-    return rememberInfiniteAnimation(minValue, maxValue, durationMillis, EasingFunctions.EaseInOutExpo)
-}
-
-@Composable
-fun rememberGlowAnimation(
-    minValue: Float = AnimationDefaults.GLOW_MIN_VALUE,
-    maxValue: Float = AnimationDefaults.GLOW_MAX_VALUE,
-    durationMillis: Int = AnimationDefaults.GLOW_DURATION
-): Float {
-    return rememberInfiniteAnimation(minValue, maxValue, durationMillis, EasingFunctions.EaseInOutCubic)
-}
-
-@Composable
-fun rememberRotationAnimation(
-    durationMillis: Int = AnimationDefaults.ROTATION_DURATION
-): Float {
+fun rememberRotationAnimationState(
+    durationMillis: Int = 2500,
+    reducedMotion: Boolean = false,
+): State<Float> {
+    if (reducedMotion) return remember { mutableFloatStateOf(0f) }
     val transition = rememberInfiniteTransition(label = "RotationTransition")
     return transition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
+            repeatMode = RepeatMode.Restart,
         ),
-        label = "Rotation"
-    ).value
+        label = "Rotation",
+    )
 }
 
 @Composable
-fun rememberWaveAnimation(
-    phaseOffset: Float = 0f,
-    durationMillis: Int = AnimationDefaults.WAVE_DURATION
-): Float {
-    val transition = rememberInfiniteTransition(label = "WaveTransition")
-    return transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "Wave"
-    ).value + phaseOffset
-}
+fun rememberWaveAnimationState(
+    durationMillis: Int = 2500,
+    reducedMotion: Boolean = false,
+): State<Float> = rememberRotationAnimationState(durationMillis, reducedMotion)

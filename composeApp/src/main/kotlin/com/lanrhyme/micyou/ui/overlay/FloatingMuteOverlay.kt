@@ -201,7 +201,6 @@ object FloatingMuteOverlay {
 
         val view = FloatingMuteView(context).apply {
             isMuted = AudioEngine.currentMuted()
-            contentDescription = context.getString(R.string.floatingMuteContentDescription)
             onToggle = {
                 if (tucked) {
                     // First tap on the sliver only pulls the button out; a
@@ -582,12 +581,19 @@ internal class FloatingMuteView(context: Context) : View(context) {
         set(value) {
             if (field != value) {
                 field = value
+                updateContentDescription()
                 invalidate()
                 // While docked the button sits translucent; refresh the tint
                 // right away, but never while a finger is on it.
                 if (!isPressed && !dragging) applyRestAlpha()
             }
         }
+
+    private fun updateContentDescription() {
+        val base = context.getString(R.string.floatingMuteContentDescription)
+        val action = context.getString(if (isMuted) R.string.unmuteLabel else R.string.muteLabel)
+        contentDescription = "$base, $action"
+    }
 
     var onToggle: (() -> Unit)? = null
     var onDrag: ((dx: Float, dy: Float) -> Unit)? = null
@@ -637,6 +643,7 @@ internal class FloatingMuteView(context: Context) : View(context) {
 
     init {
         isClickable = true
+        updateContentDescription()
     }
 
     override fun onAttachedToWindow() {

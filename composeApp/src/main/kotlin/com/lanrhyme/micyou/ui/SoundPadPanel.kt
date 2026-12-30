@@ -28,8 +28,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,15 +52,15 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -75,7 +76,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -86,6 +93,7 @@ import com.lanrhyme.micyou.soundpad.SoundPadSound
 import com.lanrhyme.micyou.soundpad.SoundPadUiState
 import com.lanrhyme.micyou.ui.background.HazeSurface
 import com.lanrhyme.micyou.ui.compose.haze.HazeState
+import com.lanrhyme.micyou.util.isReducedMotionEnabled
 import com.lanrhyme.micyou.viewmodel.MainViewModel
 import java.util.Locale
 
@@ -103,7 +111,7 @@ fun SoundPadToggleButton(
 ) {
     MicButton(onToggle, primary = isActive) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Filled.MusicNote, null, Modifier.size(18.dp))
+            Icon(Icons.Rounded.MusicNote, null, Modifier.size(18.dp))
             Text(stringResource(R.string.soundpadLabel))
         }
     }
@@ -146,18 +154,18 @@ fun SoundPadPanel(
                 // 面板仅通过再次点击底部栏 SoundPad 按钮收起（无收起钮）
                 // 文件夹导航：进入子目录后出现返回键（沿袭旧版工具栏）
                 if (soundPad.currentDir.isNotEmpty()) {
-                    IconButton(onClick = { viewModel.soundPadNavigateUp() }, modifier = Modifier.size(32.dp)) {
+                    IconButton(onClick = { viewModel.soundPadNavigateUp() }, modifier = Modifier.size(48.dp)) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.soundpadBack),
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 } else {
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(4.dp))
                 }
                 Icon(
-                    if (soundPad.currentDir.isEmpty()) Icons.Filled.MusicNote else Icons.Filled.Folder,
+                    if (soundPad.currentDir.isEmpty()) Icons.Rounded.MusicNote else Icons.Rounded.Folder,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp)
@@ -195,11 +203,16 @@ fun SoundPadPanel(
                     else MaterialTheme.colorScheme.onSurfaceVariant
                     Row(
                         modifier = Modifier
+                            .heightIn(min = 48.dp)
                             .clip(MaterialTheme.shapes.small)
-                            .clickable { viewModel.soundPadSetVadGuard(!soundPad.vadGuard) }
-                            .padding(horizontal = 6.dp, vertical = 5.dp),
+                            .toggleable(
+                                value = soundPad.vadGuard,
+                                role = Role.Switch,
+                                onValueChange = { viewModel.soundPadSetVadGuard(it) },
+                            )
+                            .padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
                             Icons.Rounded.RecordVoiceOver,
@@ -219,13 +232,13 @@ fun SoundPadPanel(
                 }
                 IconButton(
                     onClick = { viewModel.soundPadStop(null) },
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(48.dp),
                     enabled = soundPad.sessions.isNotEmpty()
                 ) {
                     Icon(
-                        Icons.Filled.Stop,
+                        Icons.Rounded.Stop,
                         contentDescription = stringResource(R.string.soundpadStopAll),
-                        modifier = Modifier.size(17.dp),
+                        modifier = Modifier.size(19.dp),
                         tint = if (soundPad.sessions.isNotEmpty()) MaterialTheme.colorScheme.error
                         else MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -265,7 +278,7 @@ fun SoundPadPanel(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(
-                            Icons.Filled.Folder,
+                            Icons.Rounded.Folder,
                             null,
                             Modifier.size(44.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -383,12 +396,12 @@ private fun SoundPadTransportRow(
             }
             IconButton(
                 onClick = { viewModel.soundPadStop(session.sessionId) },
-                modifier = Modifier.size(30.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
-                    Icons.Filled.Stop,
+                    Icons.Rounded.Stop,
                     contentDescription = stringResource(R.string.soundpadStop),
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(20.dp),
                     tint = MaterialTheme.colorScheme.error
                 )
             }
@@ -396,6 +409,8 @@ private fun SoundPadTransportRow(
         // 旧版单行布局：宽度充足时 进度条(weight 1f) 与 音量条(weight 0.6f)
         // 同排、循环钮收尾；窄屏拆两行——进度条独占一行，音量条+循环钮一行。
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val progressDesc = "${formatSoundPadTime((displayProgress * duration).toLong())} / ${formatSoundPadTime(session.durationMs)}"
+            val volumeLabel = stringResource(R.string.soundpadVolume)
             val progressSlider: @Composable RowScope.() -> Unit = {
                 MicSlider(
                     value = displayProgress,
@@ -406,16 +421,22 @@ private fun SoundPadTransportRow(
                         }
                         localDragProgress = null
                     },
-                    modifier = Modifier.weight(1f).height(30.dp).padding(horizontal = 4.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(30.dp)
+                        .padding(horizontal = 4.dp)
+                        .semantics { contentDescription = progressDesc },
                 )
             }
             val loopButton: @Composable () -> Unit = {
                 IconButton(
                     onClick = { viewModel.soundPadSetLoop(session.sessionId, !session.loop) },
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier
+                        .size(48.dp)
+                        .semantics { selected = session.loop }
                 ) {
                     Icon(
-                        if (session.loop) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
+                        if (session.loop) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                         contentDescription = stringResource(R.string.soundpadLoop),
                         tint = if (session.loop) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant
@@ -430,15 +451,17 @@ private fun SoundPadTransportRow(
                         localDragVolume?.let { viewModel.soundPadSetVolume(session.sessionId, it) }
                         localDragVolume = null
                     },
-                    modifier = Modifier.weight(w).height(30.dp).padding(horizontal = 4.dp)
+                    modifier = Modifier
+                        .weight(w)
+                        .height(30.dp)
+                        .padding(horizontal = 4.dp)
+                        .semantics { contentDescription = "$volumeLabel: ${(displayVolume * 100).toInt()}%" }
                 )
             }
 
             // 400dp：手机竖屏（面板内容宽 ≈304-356dp）走两行拆分；
             // 平板/横屏/折叠屏内屏走旧版单行。
             if (maxWidth >= 400.dp) {
-                // ── 宽：单行（旧版参数：44dp 时间 + 1f 进度 + 44dp 时长
-                //    + 36dp 音量图标 + 0.6f 音量 + 32dp 循环）──
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = formatSoundPadTime((displayProgress * duration).toLong()),
@@ -452,8 +475,8 @@ private fun SoundPadTransportRow(
                         modifier = Modifier.width(44.dp)
                     )
                     Icon(
-                        Icons.AutoMirrored.Filled.VolumeUp,
-                        contentDescription = stringResource(R.string.soundpadVolume),
+                        Icons.AutoMirrored.Rounded.VolumeUp,
+                        contentDescription = null,
                         modifier = Modifier.size(36.dp).padding(start = 8.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -461,7 +484,6 @@ private fun SoundPadTransportRow(
                     loopButton()
                 }
             } else {
-                // ── 窄：两行，进度条独占一行；循环钮在音量行 ──
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -478,8 +500,8 @@ private fun SoundPadTransportRow(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            Icons.AutoMirrored.Filled.VolumeUp,
-                            contentDescription = stringResource(R.string.soundpadVolume),
+                            Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = null,
                             modifier = Modifier.size(36.dp).padding(start = 8.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -504,7 +526,7 @@ private fun SoundPadStatusRow(soundPad: SoundPadUiState) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            Icons.Filled.MusicNote,
+            Icons.Rounded.MusicNote,
             contentDescription = null,
             modifier = Modifier.size(30.dp).padding(end = 10.dp),
             tint = MaterialTheme.colorScheme.primary
@@ -552,7 +574,7 @@ private fun SoundPadFolderCard(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
-                imageVector = Icons.Filled.Folder,
+                imageVector = Icons.Rounded.Folder,
                 contentDescription = null,
                 modifier = Modifier.size(36.dp)
             )
@@ -604,12 +626,16 @@ private fun SoundPadItemCard(
         label = "soundpadCardContent"
     )
 
+    val context = LocalContext.current
+    val reducedMotion = remember(context) { isReducedMotionEnabled(context) }
+
     Card(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minWidth = 140.dp, minHeight = 100.dp)
-            .height(100.dp),
+            .height(100.dp)
+            .semantics { selected = isSelected },
         colors = CardDefaults.cardColors(
             containerColor = containerColor,
             contentColor = contentColor
@@ -623,7 +649,7 @@ private fun SoundPadItemCard(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Icon(
-                    imageVector = Icons.Filled.MusicNote,
+                    imageVector = Icons.Rounded.MusicNote,
                     contentDescription = null,
                     modifier = Modifier.size(36.dp)
                 )
@@ -643,18 +669,23 @@ private fun SoundPadItemCard(
                 // 播放状态指示器（呼吸灯）
                 if (isPlaying) {
                     Spacer(Modifier.height(2.dp))
-                    val infiniteTransition = rememberInfiniteTransition(label = "soundpadPulse")
-                    val alpha by infiniteTransition.animateFloat(
-                        initialValue = 0.3f,
-                        targetValue = 1f,
-                        animationSpec = infiniteRepeatable(tween(600), RepeatMode.Reverse),
-                        label = "soundpadPulseAlpha"
-                    )
+                    val pulseAlphaState = if (reducedMotion) {
+                        null
+                    } else {
+                        val infiniteTransition = rememberInfiniteTransition(label = "soundpadPulse")
+                        infiniteTransition.animateFloat(
+                            initialValue = 0.3f,
+                            targetValue = 1f,
+                            animationSpec = infiniteRepeatable(tween(600), RepeatMode.Reverse),
+                            label = "soundpadPulseAlpha"
+                        )
+                    }
                     Box(
                         modifier = Modifier
                             .size(4.dp)
+                            .graphicsLayer { alpha = pulseAlphaState?.value ?: 1f }
                             .clip(CircleShape)
-                            .background(contentColor.copy(alpha = alpha))
+                            .background(contentColor)
                     )
                 }
             }
@@ -662,12 +693,12 @@ private fun SoundPadItemCard(
             if (isPlaying) {
                 IconButton(
                     onClick = onStop,
-                    modifier = Modifier.align(Alignment.TopEnd).size(26.dp)
+                    modifier = Modifier.align(Alignment.TopEnd).size(48.dp)
                 ) {
                     Icon(
-                        if (isLoading) Icons.Filled.Refresh else Icons.Filled.Stop,
+                        if (isLoading) Icons.Rounded.Refresh else Icons.Rounded.Stop,
                         contentDescription = stringResource(R.string.soundpadStop),
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier.size(16.dp),
                         tint = contentColor
                     )
                 }

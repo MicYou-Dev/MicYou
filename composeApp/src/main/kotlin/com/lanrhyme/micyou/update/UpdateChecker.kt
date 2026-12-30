@@ -29,10 +29,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import com.lanrhyme.micyou.update.GitHubAsset
-import com.lanrhyme.micyou.update.GitHubRelease
-import com.lanrhyme.micyou.update.UpdateChecker
-import com.lanrhyme.micyou.update.UpdateInfo
 import com.lanrhyme.micyou.util.ContextHelper
 import com.lanrhyme.micyou.util.getAppVersion
 import com.lanrhyme.micyou.util.Logger
@@ -140,6 +136,11 @@ class UpdateChecker {
     private val _downloadProgress = MutableStateFlow(DownloadProgress())
     val downloadProgress: StateFlow<DownloadProgress> = _downloadProgress.asStateFlow()
 
+    fun close() {
+        try { client.close() } catch (_: Throwable) {}
+        try { downloadClient.close() } catch (_: Throwable) {}
+    }
+
     suspend fun checkUpdate(cdk: String? = null): Result<UpdateInfo?> {
         val currentVersion = getAppVersion()
         if (currentVersion == "dev") return Result.success(null)
@@ -157,8 +158,7 @@ class UpdateChecker {
 
     private suspend fun checkUpdateViaMirror(currentVersion: String, cdk: String): Result<UpdateInfo?> {
         return try {
-            val os = getMirrorOs()
-    val url = "$MIRROR_API_BASE/resources/$MIRROR_RID/latest?os=$os&cdk=$cdk${if(os != "android") "&arch=${getMirrorArch()}" else ""}"
+            val url = "$MIRROR_API_BASE/resources/$MIRROR_RID/latest?os=${getMirrorOs()}&cdk=$cdk"
 
             val response = client.get(url) {
                 header(HttpHeaders.UserAgent, "MicYou_${getPlatformName()}")
@@ -298,16 +298,39 @@ class UpdateChecker {
         )
     }
 
-    private fun isNewerVersion(current: String, latest: String): Boolean {
-        val c = current.removePrefix("v").split(".").map { it.substringBefore("-").toIntOrNull() ?: 0 }
+    private fun isNewerVersion(current: String, latest: String): Boolean =
+        compareSemverNewer(current, latest)
+}
+
+internal fun compareSemverNewer(current: String, latest: String): Boolean {
+    val c = current.removePrefix("v").split(".").map { it.substringBefore("-").toIntOrNull() ?: 0 }
     val l = latest.removePrefix("v").split(".").map { it.substringBefore("-").toIntOrNull() ?: 0 }
-        for (i in 0 until maxOf(c.size, l.size)) {
-            val curr = c.getOrElse(i) { 0 }
-    val late = l.getOrElse(i) { 0 }
-            if (late != curr) return late > curr
-        }
-        return false
+    for (i in 0 until maxOf(c.size, l.size)) {
+        val curr = c.getOrElse(i) { 0 }
+        val late = l.getOrElse(i) { 0 }
+        if (late != curr) return late > curr
     }
+    return false
+}
+
+internal fun resolveAndroidUpdateFileName(
+    targetUrl: String,
+    fallbackAssetName: String?,
+    versionName: String,
+): String {
+    val qName = Regex("(?i)[?&](?:filename|file|name)=([^&]+)")
+        .find(targetUrl)
+        ?.groupValues
+        ?.get(1)
+        ?.substringAfterLast("/")
+    val pName = targetUrl.substringBefore("?").substringAfterLast("/").takeIf { it.contains(".") }
+    val ext = pName?.substringAfterLast(".", "")?.takeIf { it.isNotBlank() }
+        ?: qName?.substringAfterLast(".", "")?.takeIf { it.isNotBlank() }
+        ?: fallbackAssetName?.substringAfterLast(".", "")?.takeIf { it.isNotBlank() }
+        ?: "apk"
+    return pName
+        ?: qName?.takeIf { it.contains(".") }
+        ?: "MicYou-${versionName.removePrefix("v")}-android.$ext"
 }
 
 // Platform-specific: write downloaded bytes to file
@@ -379,6 +402,3 @@ fun getMirrorArch(): String {
 
 // Platform-specific: get platform name for user_agent
 fun getPlatformName(): String = "Android"
-
-// Platform-specific: Check if the app is a portable version
-fun isPortableApp(): Boolean = false

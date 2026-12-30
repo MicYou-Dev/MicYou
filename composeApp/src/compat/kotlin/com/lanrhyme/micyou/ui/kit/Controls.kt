@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
@@ -49,7 +50,7 @@ internal fun MicTheme(
 
 @Composable
 internal fun MicCategoryTitle(title: String) {
-    Text(title, Modifier.padding(start = 6.dp, top = 18.dp, bottom = 8.dp),
+    Text(title, Modifier.padding(start = 6.dp, top = 18.dp, bottom = 8.dp).semantics { heading() },
         color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
 }
 
@@ -89,7 +90,7 @@ internal fun MicSegments(
             val ink = if (active) colors.onPrimary else colors.onSurfaceVariant
             Row(
                 Modifier.weight(1f).clip(panelShape()).background(if (active) colors.primary else Color.Transparent)
-                    .selectable(active, role = Role.Tab) { onSelect(i) }.heightIn(min = 40.dp),
+                    .selectable(active, role = Role.Tab) { onSelect(i) }.heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
             ) {
                 icons.getOrNull(i)?.let { Icon(it, null, Modifier.size(18.dp), ink); Spacer(Modifier.width(6.dp)) }
@@ -183,9 +184,15 @@ internal fun MicProgress(progress: Float) = LinearProgressIndicator({ progress }
 
 @Composable
 internal fun MicSwatch(color: Color, label: String, selected: Boolean, custom: Boolean, onClick: () -> Unit) {
-    Box(Modifier.size(40.dp).clip(CircleShape).semantics { contentDescription = label }
-        .background(color).selectable(selected, onClick = onClick), contentAlignment = Alignment.Center) {
-        if (custom || selected) Icon(if (custom) Icons.Rounded.Palette else Icons.Rounded.Check, null, tint = Color.White)
+    Box(
+        Modifier.size(48.dp).clip(CircleShape)
+            .semantics { contentDescription = label }
+            .selectable(selected, role = Role.RadioButton, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
+            if (custom || selected) Icon(if (custom) Icons.Rounded.Palette else Icons.Rounded.Check, null, tint = Color.White)
+        }
     }
 }
 

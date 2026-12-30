@@ -29,40 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import com.lanrhyme.micyou.ui.compose.material3.*
+import com.lanrhyme.micyou.util.isReducedMotionEnabled
 
 internal const val DefaultSeedArgb = 0xFF879ED1L
-
-// 导出类型供外部使用
-typealias AppPaletteStyle = PaletteStyle
-
-/**
- * 预设种子颜色 - 参考 InstallerX-Revived PresetColors
- */
-object PresetColors {
-    val Default = Color(DefaultSeedArgb)
-    val Pink = Color(0xFFB94073)
-    val Red = Color(0xFFBA1A1A)
-    val Orange = Color(0xFF944A00)
-    val Amber = Color(0xFF8C5300)
-    val Yellow = Color(0xFF795900)
-    val Lime = Color(0xFF5E6400)
-    val Green = Color(0xFF006D39)
-    val Cyan = Color(0xFF006A64)
-    val Teal = Color(0xFF006874)
-    val LightBlue = Color(0xFF00639B)
-    val Blue = Color(0xFF335BBC)
-    val Indigo = Color(0xFF5355A9)
-    val Purple = Color(0xFF6750A4)
-    val DeepPurple = Color(0xFF7E42A4)
-    val BlueGrey = Color(0xFF575D7E)
-    val Brown = Color(0xFF7D524A)
-    val Grey = Color(0xFF5F6162)
-    val allColors = listOf(Default, Pink, Red, Orange, Amber, Yellow, Lime, Green, Cyan, Teal, LightBlue, Blue, Indigo, Purple, DeepPurple, BlueGrey, Brown, Grey)
-}
-
-// 兼容旧名称
-val MD3SeedColors = PresetColors
 
 /**
  * OLED 纯黑背景调整 - 仅用于 OLED 模式
@@ -99,7 +68,7 @@ fun isDarkThemeActive(themeMode: ThemeMode): Boolean = when (themeMode) {
 }
 
 // 默认值
-val DefaultSeedColor = PresetColors.Default
+val DefaultSeedColor = Color(DefaultSeedArgb)
 val DefaultPaletteStyle = PaletteStyle.TonalSpot
 
 /**
@@ -116,6 +85,8 @@ fun AppTheme(
     content: @Composable () -> Unit
 ) {
     val isDark = isDarkThemeActive(themeMode)
+    val context = LocalContext.current
+    val reducedMotion = remember(context) { isReducedMotionEnabled(context) }
 
     // 动态颜色（如果启用）- 使用用户选择的 paletteStyle
     val dynamicScheme = if (useDynamicColor) getDynamicColorScheme(isDark, paletteStyle) else null
@@ -129,8 +100,7 @@ fun AppTheme(
         )
     }
 
-    // 应用颜色动画
-    val animatedColorScheme = baseColorScheme.animateAsState()
+    val animatedColorScheme = if (reducedMotion) baseColorScheme else baseColorScheme.animateAsState()
 
     // OLED 纯黑处理
     val finalColorScheme = if (isDark && oledPureBlack) animatedColorScheme.withOledDarkBackground() else animatedColorScheme
