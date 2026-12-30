@@ -29,12 +29,14 @@
       "running": "MicYou 服务运行中",
       "web": "通过 Web 连接",
       "webClients": "已连接 {count} 个客户端",
-      "webWaiting": "等待浏览器连接..."
+      "webWaiting": "等待浏览器连接...",
+      "enableEarback": "打开耳朵回声监听",
+      "disableEarback": "关闭耳朵回声监听"
     },
     "web": {
       "title": "扫码连接标题项",
       "scanToConnect": "扫码连接",
-      "clientsConnected": "已连接客户端计数标签项",
+      "clientsConnected": "已连线 {count} 个顾客端",
       "noClients": "等待连接...",
       "webUrl": "网页地址项",
       "openInBrowser": "在浏览器中打开",
@@ -80,6 +82,11 @@
       "bitrate": "监测实时比特率项",
       "totalLatency": "监测总估算延迟项",
       "buffer": "监测缓冲区时长项"
+    },
+    "title": "麦克风你",
+    "subtitle": "微型手机转计算机麦克风",
+    "window": {
+      "minimize": "弄小一点"
     }
   },
   "settings": {
@@ -173,7 +180,7 @@
       "title": "Steam Streaming Microphone",
       "installed": "已经安装了",
       "notDetected": "没有安装",
-      "desc": "MicYou renders the microphone audio into the Steam Streaming Microphone playback endpoint, so applications can select Steam Streaming Microphone as their input device. The driver ships with the MicYou installer, so VB-CABLE is no longer needed.",
+      "desc": "麦克风你把收进来的声音倒进 Steam Streaming Microphone 的播放口子里，别的软件挑同名 Steam Streaming Microphone 当输入就成。驱动跟着 Windows 安装包一起装好了。",
       "download": "Open Driver Source"
     },
     "blackhole": {
@@ -188,7 +195,8 @@
       "active": "已激活",
       "available": "可用",
       "notAvailable": "不可用",
-      "desc": "PipeWire 虚拟音频设备会在服务器启动时自动创建，音频通过虚拟 Sink 路由到虚拟 Source，其他应用程序可将其用作麦克风输入"
+      "desc": "PipeWire 虚拟音频设备会在服务器启动时自动创建，音频通过虚拟 Sink 路由到虚拟 Source，其他应用程序可将其用作麦克风输入",
+      "copyCommand": "抄一下指令"
     },
     "audioOutput": {
       "title": "输出设备",
@@ -253,11 +261,6 @@
       "presetVocalClarity": "人声清晰预设项",
       "presetWarmVocal": "温暖人声预设项"
     },
-    "webPort": {
-      "title": "Web 端口",
-      "desc": "Web 连接模式的端口（默认：8443）",
-      "webOnly": "请切换到 Web 连接模式以配置此设置"
-    },
     "mirrorDownload": {
       "title": "Mirror酱 镜像加速项",
       "desc": "使用 Mirror酱 镜像下载更新文件，下载速度更加迅速",
@@ -283,7 +286,9 @@
       "copied": "已誊写完毕",
       "exportLog": "出口日志记录档案",
       "introTitle": "软件介绍项",
-      "introText": "麦克风你是一个打开来源微型手机工具那转弯你的安卓或 iOS 设备进入一个高质量微型手机为了你的计算机， 基于在安卓麦克风， 它支持 无线保真度 (传输控制协定)， 蓝色牙齿， 和 通用串行总线式 联系, 提供低延迟声音的传播"
+      "introText": "麦克风你是一个打开来源微型手机工具那转弯你的安卓或 iOS 设备进入一个高质量微型手机为了你的计算机， 基于在安卓麦克风， 它支持 无线保真度 (传输控制协定)， 蓝色牙齿， 和 通用串行总线式 联系, 提供低延迟声音的传播",
+      "developer": "造这个的人",
+      "repository": "代码货仓"
     },
     "runMode": {
       "title": "运行模式项",
@@ -334,16 +339,17 @@
     "contributors": {
       "title": "贡献者们们",
       "loading": "正在加载贡献者...",
-      "count": "%d 位贡献者",
+      "count": "{count} 位贡献者",
       "empty": "暂无贡献者"
     },
     "sponsors": {
       "title": "赞助者项",
       "loading": "正在加载赞助者数据项...",
-      "count": "%s 位赞助者项",
+      "count": "{count} 位赞助者项",
       "empty": "暂无赞助者项",
       "disclaimer": "仅显示在爱发电上对项目创建者 LanRhyme 的个人赞助",
-      "sponsorBtn": "赞助项"
+      "sponsorBtn": "赞助项",
+      "anonymous": "无名大善人"
     },
     "licenses": {
       "title": "开源库和许可证书们",
@@ -351,14 +357,14 @@
     },
     "update": {
       "checking": "检查更新之中...",
-      "available": "新版本可以使用",
+      "available": "发现新版本项：{version}\n你想打开发布网页吗？",
       "mirrorAvailable": "发现新版本：{version}（Mirror酱 镜像加速）\n是否立即开始镜像高速下载？",
       "latest": "已经是最新的版本",
-      "failed": "检查更新失败: %s"
+      "failed": "检查更新失败：{error}"
     },
     "logs": {
-      "success": "日志记录出口到达处: %s",
-      "failed": "出口日志记录失败了啊"
+      "success": "日志记录出口完成了",
+      "failed": "日志记录出口失败了：{error}"
     },
     "themeCatalog": {
       "title": "主题商场",
@@ -404,7 +410,7 @@
     "hideOthers": "隐藏其他的事项",
     "showAll": "全部显示事项",
     "quit": "出口 MicYou 项",
-    "service": "服务事项",
+    "service": "控制",
     "view": "查看事项",
     "edit": "编辑事项",
     "window": "窗口事项",
@@ -481,28 +487,24 @@
     },
     "portInUse": {
       "title": "港口被占用项目",
-      "message": "港口 %s 已被其他应用程式占用，请选择其他港口或关闭占用该港口的应用程式"
+      "message": "港口 {port} 已被其他应用程式占用，请选择其他港口或关闭占用该港口的应用程式"
     },
     "connectionRefused": {
       "title": "连线被拒绝项目",
       "message": "连线被拒绝掉了，目标装置可能未执行麦克风你或未在指定港口监听",
-      "wifiMessage": "连线到 %s 被拒绝掉了，请确保桌面伺服器正在执行并设定了相同港口"
+      "wifiMessage": "连线到 {ip} 被拒绝掉了，请确保桌面伺服器正在执行并设定了相同港口"
     },
     "networkUnreachable": {
       "title": "网络无法到达项目",
-      "message": "无法到达互联网协议位址：%s，请验证互联网协议位址并确保两台装置在同一网络中"
+      "message": "无法到达互联网协议位址：{ip}，请验证互联网协议位址并确保两台装置在同一网络中"
     },
     "firewallBlocked": {
       "title": "防火墙阻挡项目",
-      "message": "港口 %s 被窗户防火墙阻挡，请新增防火墙规则或以管理者身份执行应用程式"
+      "message": "港口 {port} 被窗户防火墙阻挡，请新增防火墙规则或以管理者身份执行应用程式"
     },
     "permissionDenied": {
       "title": "权限被拒绝项目",
       "message": "权限不足以执行此操作，请以管理者身份执行应用程式"
-    },
-    "deviceNotFound": {
-      "title": "装置找不到项目",
-      "message": "未找到指定的蓝色牙齿装置，请确保装置已配对且蓝色牙齿已启用"
     },
     "usbConnectionFailed": {
       "title": "通用串行总线式连线失败项目",
@@ -516,33 +518,17 @@
       "title": "握手失败项目",
       "message": "与目标装置握手失败，这可能表示版本不匹配或通讯协定错误"
     },
-    "protocolError": {
-      "title": "通讯协定错误项目",
-      "message": "通讯过程中发生通讯协定错误，请重新启动两端应用程式"
-    },
     "audioDevice": {
       "title": "音讯装置错误项目",
       "message": "音讯装置错误，请检查音讯装置设定并重新启动应用程式"
     },
-    "audioFormat": {
-      "title": "音讯格式错误项目",
-      "message": "不支援的音讯格式，请尝试不同的音讯设定或使用自动设定"
-    },
-    "versionMismatch": {
-      "title": "版本不匹配项目",
-      "message": "侦测到版本不匹配，请确保两台装置执行相同版本的麦克风你"
-    },
-    "adminPrivilege": {
-      "title": "需要管理者特权项目",
-      "message": "此操作需要管理者特权，请以管理者身份重新启动应用程式"
-    },
     "udpPortBlocked": {
       "title": "UDP 港口被阻挡",
-      "message": "UDP 音讯港口 %d 被防火墙阻挡，音讯传输需要 TCP 和 UDP 港口均可存取，请为 UDP 港口新增防火墙规则，或以管理者身份执行应用程式"
+      "message": "UDP 音讯港口 {port} 被防火墙阻挡，音讯传输需要 TCP 和 UDP 港口均可存取，请为 UDP 港口新增防火墙规则，或以管理者身份执行应用程式"
     },
     "unknown": {
       "title": "未知错误项目",
-      "message": "发生未知错误：%s"
+      "message": "发生未知错误：{error}"
     },
     "suggestion": {
       "checkNetwork": "检查无线保真度或网络连线",
@@ -561,9 +547,9 @@
       "checkUsbCable": "检查通用串行总线式缆线连线",
       "enableUsbDebugging": "在安卓开发者选项中启用通用串行总线式侦错",
       "connectIosOverUsb": "iPhone 或 iPad：打开 MicYou，电脑选择「USB 数据线」后点击连接；Windows 还需要安装 iTunes",
-      "runAdbCommand": "在电脑上执行此指令：%s",
+      "runAdbCommand": "在电脑上执行此指令：{cmd}",
       "checkAdbInstalled": "确保电脑上已安装安卓调试桥接",
-      "runAdbManually": "手动执行：%s",
+      "runAdbManually": "手动执行：{cmd}",
       "versionMatch": "确保两台装置使用相同版本的麦克风你",
       "restartApp": "重新启动应用程式",
       "checkVersion": "在吉特哈布上检查更新",
@@ -587,7 +573,6 @@
     "step3Desc": "点击开始按钮启动音频传输项",
     "step4Title": "4. 配置音频项",
     "step4Desc": "在录音软件中选择 Steam Streaming Microphone 作为输入设备",
-    "step4DescMac": "在录音软件中选择黑洞作为输入设备项",
     "videoGuide": "视频教程项",
     "textGuide": "文字教程项",
     "gotIt": "我知道怎么用项",
@@ -612,7 +597,7 @@
     "configuring": "正在配置...",
     "waitingDevice": "Waiting for the audio device...",
     "complete": "配置完成了呀",
-    "failed": "VB-Cable 安装失败了: %s",
+    "failed": "虚拟麦克风驱动安装失败了",
     "adminRequired": "需要管理员权限，请批准 UAC 提示",
     "timeout": "安装超时了，请重试",
     "retry": "重试"
@@ -635,11 +620,6 @@
     "configSaved": "已保存",
     "save": "保存",
     "inChain": "DSP 链中",
-    "sync": {
-      "connected": "设备已连接",
-      "disconnected": "无设备",
-      "tip": "跨端铁插件同步状态：手机等设备连接后，铁插件消息可跨端收发"
-    },
     "kind": {
       "dsp": "DSP 处理",
       "utility": "工具",
@@ -682,6 +662,7 @@
       "runtime": "类型",
       "capabilities": "要的权限",
       "none": "（没有）"
-    }
+    },
+    "marketHomepage": "看它老家"
   }
 }

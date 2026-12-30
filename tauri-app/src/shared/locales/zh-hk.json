@@ -10,9 +10,9 @@
       "connecting": "等緊裝置...",
       "starting": "服務啟動緊...",
       "ready": "準備就緒",
-      "streamingDesc": "已經成功連接裝置",
-      "streamingDescAndroid": "已經成功連接 Android 裝置",
-      "streamingDescIos": "已經成功連接 iOS 裝置",
+      "streamingDesc": "已連接裝置",
+      "streamingDescAndroid": "已連接 Android 裝置",
+      "streamingDescIos": "已連接 iOS 裝置",
       "connectingDesc": "喺埠口 {port} 度監聽緊",
       "startingDesc": "初始化緊音訊服務，請等吓",
       "readyDesc": "㩒開始掣等連線",
@@ -29,7 +29,9 @@
       "running": "MicYou 服務行緊",
       "web": "經 Web 連接咗",
       "webClients": "已經連接咗 {count} 個客戶端",
-      "webWaiting": "等緊瀏覽器連線..."
+      "webWaiting": "等緊瀏覽器連線...",
+      "enableEarback": "開啟耳返／監聽",
+      "disableEarback": "關閉耳返／監聽"
     },
     "web": {
       "title": "Web 連線",
@@ -43,8 +45,8 @@
       "close": "關閉"
     },
     "notify": {
-      "connected": "裝置已經成功連接",
-      "disconnected": "裝置已經斷開連接",
+      "connected": "裝置已連接",
+      "disconnected": "裝置已斷線",
       "usbDisconnected": "USB 斷開咗，請重新插返條線再㩒連線",
       "aecDisabled": "AEC 唔可用，已自動停用",
       "aecDisabledInferenceFailed": "AEC 音訊處理失敗，已自動停用",
@@ -80,6 +82,11 @@
       "bitrate": "即時位元率",
       "totalLatency": "總估算延遲",
       "buffer": "緩衝區時長"
+    },
+    "title": "MicYou",
+    "subtitle": "手機變電腦咪高峰",
+    "window": {
+      "minimize": "最小化"
     }
   },
   "settings": {
@@ -111,7 +118,7 @@
       "systemReady": "已套用系統強調色",
       "systemUnavailable": "讀唔到系統強調色，依家用緊預設藍色",
       "systemSource": "來源：{source}",
-      "catalogTitle": "主題商場",
+      "catalogTitle": "主題庫",
       "catalogDesc": "可以由 MicYou 主題倉庫揀更多主題",
       "catalogButton": "瀏覽主題",
       "packageActive": "已安裝主題正在生效",
@@ -144,7 +151,7 @@
       "advanced": "進階設定",
       "saturation": "飽和度",
       "lightness": "明亮度",
-      "autoManaged": "系統已接管飽和度和明度，為您鎖定最佳的極簡莫蘭迪色感",
+      "autoManaged": "飽和度同明度由系統自動調整，確保對比度清晰",
       "variant": "主題變體",
       "variantDesc": "配置生成關聯顏色的擴展演算法",
       "variants": {
@@ -173,7 +180,7 @@
       "title": "Steam Streaming Microphone",
       "installed": "已安裝",
       "notDetected": "未安裝",
-      "desc": "MicYou 會將咪高峰聲音寫入 Steam Streaming Microphone 嘅播放端點，其他應用程式揀同名 Steam Streaming Microphone 做輸入裝置就得。驅動會跟住 MicYou 安裝程式一齊裝，唔使再另外下載 VB-CABLE。",
+      "desc": "MicYou 會將咪高峰聲音寫入 Steam Streaming Microphone，其他應用程式揀同名輸入裝置就得。驅動會跟住 Windows 安裝程式一齊裝。",
       "download": "打開驅動來源"
     },
     "blackhole": {
@@ -188,7 +195,8 @@
       "active": "已啟用",
       "available": "可用",
       "notAvailable": "唔可用",
-      "desc": "PipeWire 虛擬音訊裝置會喺伺服器啟動嗰陣自動建立，音訊經虛擬 Sink 傳去虛擬 Source，其他應用程式可以用佢做咪高峰輸入"
+      "desc": "PipeWire 虛擬音訊裝置會喺伺服器啟動嗰陣自動建立，音訊經虛擬 Sink 傳去虛擬 Source，其他應用程式可以用佢做咪高峰輸入",
+      "copyCommand": "複製指令"
     },
     "audioOutput": {
       "title": "輸出裝置",
@@ -196,9 +204,9 @@
       "auto": "自動",
       "routingActive": "虛擬音訊傳輸已啟用，音訊會傳去虛擬裝置",
       "physicalWarningTitle": "目前揀咗實體播放裝置",
-      "physicalWarningDesc": "手機咪高峰嘅聲音會直接喺喇叭播放，如果手機同喇叭喺同一個環境，好易產生嚴重回音或嘯叫，建議安裝並揀選虛擬音訊裝置（例如 Steam Streaming Microphone）",
+      "physicalWarningDesc": "聲音會直接經喇叭播放，手機喺附近好易有回音或嘯叫。建議改揀虛擬音訊裝置（例如 Steam Streaming Microphone、PipeWire 或 BlackHole）。",
       "noVirtualDeviceTitle": "未偵測到虛擬音訊裝置",
-      "noVirtualDeviceDesc": "目前自動回落到系統預設喇叭播放，如果同手機喺同一個環境可能產生回音，建議安裝 Steam Streaming Microphone 並設為輸出裝置"
+      "noVirtualDeviceDesc": "目前回落到系統預設喇叭，手機喺附近可能會有回音。建議安裝並揀選虛擬音訊裝置。"
     },
     "spectrum": {
       "title": "即時頻譜",
@@ -253,14 +261,9 @@
       "presetVocalClarity": "人聲清晰",
       "presetWarmVocal": "溫暖人聲"
     },
-    "webPort": {
-      "title": "Web 埠口",
-      "desc": "Web 連線模式嘅埠口（預設：8443）",
-      "webOnly": "請轉去 Web 連線模式嚟設定呢個選項"
-    },
     "mirrorDownload": {
       "title": "Mirror醬 鏡像加速",
-      "desc": "使用 Mirror醬 鏡像高速下載更新，速度更加快",
+      "desc": "透過 Mirror 醬鏡像下載更新",
       "cdkLabel": "Mirror醬 CDK",
       "cdkPlaceholder": "請輸入 Mirror醬 CDK",
       "getCdk": "攞取 CDK"
@@ -283,7 +286,9 @@
       "copied": "已複製",
       "exportLog": "匯出日誌",
       "introTitle": "軟件介紹",
-      "introText": "MicYou 係一個開源嘅咪高峰工具，可以將你嘅 Android 或者 iOS 裝置變做電腦嘅高質素咪高峰，支援 Wi-Fi (TCP) 同 USB 連線，畀到低延遲嘅音訊傳輸體驗"
+      "introText": "開源咪高峰工具，可以透過 Wi-Fi、USB 或 Web 將 Android / iOS 裝置變做電腦咪高峰。",
+      "developer": "開發者",
+      "repository": "源碼倉庫"
     },
     "runMode": {
       "title": "運行模式",
@@ -343,7 +348,8 @@
       "count": "{count} 位贊助者",
       "empty": "暫時冇贊助者",
       "disclaimer": "呢度淨係顯示喺愛發電上面對項目發起人 LanRhyme 嘅個人贊助",
-      "sponsorBtn": "去贊助"
+      "sponsorBtn": "去贊助",
+      "anonymous": "匿名贊助者"
     },
     "licenses": {
       "title": "開源授權",
@@ -352,7 +358,7 @@
     "update": {
       "checking": "檢查更新緊...",
       "available": "有新版本 ({version}) 可以用，即刻去更新？",
-      "mirrorAvailable": "發現新版本：{version}（Mirror醬 高速鏡像）\n係咪即刻開始高速下載？",
+      "mirrorAvailable": "發現新版本：{version}（Mirror 醬鏡像）\n即刻下載？",
       "latest": "而家已經係最新版本",
       "failed": "檢查更新失敗：{error}"
     },
@@ -361,7 +367,7 @@
       "failed": "匯出日誌失敗：{error}"
     },
     "themeCatalog": {
-      "title": "主題商場",
+      "title": "主題庫",
       "loading": "載入緊主題...",
       "count": "共有 {count} 個主題",
       "empty": "暫時冇可用主題",
@@ -404,7 +410,7 @@
     "hideOthers": "收埋其他",
     "showAll": "全部顯示",
     "quit": "離開 MicYou",
-    "service": "服務",
+    "service": "控制",
     "view": "顯示方式",
     "edit": "編輯",
     "window": "視窗",
@@ -500,10 +506,6 @@
       "title": "權限唔夠",
       "message": "權限唔夠，做唔到呢個操作，請以管理員身份行應用程式"
     },
-    "deviceNotFound": {
-      "title": "搵唔到裝置",
-      "message": "搵唔到指定嘅裝置，請檢查網絡連線"
-    },
     "usbConnectionFailed": {
       "title": "USB 連線失敗",
       "message": "USB 連線失敗，請檢查 USB 線同埋確保 Android 裝置開咗 USB 偵錯"
@@ -516,25 +518,9 @@
       "title": "握手失敗",
       "message": "同目標裝置握手失敗，咁可能係版本唔夾或者協定錯誤"
     },
-    "protocolError": {
-      "title": "協定錯誤",
-      "message": "通訊嗰陣發生協定錯誤，請重開兩邊嘅應用程式"
-    },
     "audioDevice": {
       "title": "音訊裝置錯誤",
       "message": "音訊裝置錯誤，請檢查音訊裝置設定同埋重開應用程式"
-    },
-    "audioFormat": {
-      "title": "音訊格式錯誤",
-      "message": "唔支援嘅音訊格式，請試吓唔同嘅音訊設定或者用自動設定"
-    },
-    "versionMismatch": {
-      "title": "版本唔夾",
-      "message": "偵測到版本唔夾，請確保兩台裝置行緊同一版本嘅 MicYou"
-    },
-    "adminPrivilege": {
-      "title": "要管理員權限",
-      "message": "呢個操作要管理員權限，請以管理員身份重新開過應用程式"
     },
     "udpPortBlocked": {
       "title": "UDP 埠口俾擋住咗",
@@ -576,7 +562,7 @@
   },
   "onboarding": {
     "title": "歡迎使用 MicYou",
-    "desc": "您好似係第一次使用 MicYou，呢個 App 可以將你嘅 Android 或者 iOS 裝置透過 Wi-Fi 或者 USB 變做電腦嘅高質量咪高峰",
+    "desc": "透過 Wi-Fi、USB 或 Web 將 Android / iOS 裝置變做電腦咪高峰。",
     "quickStart": "快速入門指南",
     "step1Title": "1. 安裝桌面應用程式",
     "step1Desc": "喺電腦下載同安裝 MicYou 桌面應用程式",
@@ -586,14 +572,14 @@
     "step3Title": "3. 開始傳輸",
     "step3Desc": "㩒開始掣開始音訊傳輸",
     "step4Title": "4. 配置音訊",
-    "step4Desc": "喺錄音軟件揀 Steam Streaming Microphone 做輸入裝置",
+    "step4Desc": "喺通話或錄音軟件揀選虛擬咪高峰做輸入裝置",
     "videoGuide": "影片教學",
     "textGuide": "文字教學",
     "gotIt": "我很清楚點樣使用",
     "next": "下一步",
     "skip": "跳過",
     "complete": "設定完成",
-    "completeDesc": "搞掂晒！你而家可以開始用 MicYou 喇！",
+    "completeDesc": "設定完成，依家可以開始串流。",
     "startUsing": "開始使用",
     "cliTuiHint": "CLI/TUI：安裝程式亦包含 micyou-cli 同 micyou-tui，可以喺 設定 → 執行模式 切換，適合無介面或者終端使用。"
   },
@@ -634,11 +620,6 @@
     "configSaved": "已儲存",
     "save": "儲存",
     "inChain": "DSP 鏈中",
-    "sync": {
-      "connected": "裝置已連接",
-      "disconnected": "無裝置",
-      "tip": "跨端插件同步狀態：手機等裝置經控制通道連接後，插件訊息可跨端收發"
-    },
     "kind": {
       "dsp": "DSP 處理",
       "utility": "工具",

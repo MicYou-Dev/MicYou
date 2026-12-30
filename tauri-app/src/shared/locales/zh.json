@@ -10,9 +10,9 @@
       "connecting": "等待设备连接...",
       "starting": "服务启动中...",
       "ready": "准备就绪",
-      "streamingDesc": "已成功连接至设备",
-      "streamingDescAndroid": "已成功连接至 Android 设备",
-      "streamingDescIos": "已成功连接至 iOS 设备",
+      "streamingDesc": "已连接设备",
+      "streamingDescAndroid": "已连接 Android 设备",
+      "streamingDescIos": "已连接 iOS 设备",
       "connectingDesc": "正在监听端口 {port}",
       "startingDesc": "正在初始化音频服务，请稍候",
       "readyDesc": "点击开始以等待连接",
@@ -45,8 +45,8 @@
       "close": "关闭"
     },
     "notify": {
-      "connected": "设备已成功连接",
-      "disconnected": "设备已断开连接",
+      "connected": "设备已连接",
+      "disconnected": "设备已断开",
       "usbDisconnected": "USB 已断开，请重新插上数据线后点击连接",
       "aecDisabled": "AEC 不可用，已自动停用",
       "aecDisabledInferenceFailed": "AEC 音频处理失败，已自动停用",
@@ -82,6 +82,11 @@
       "bitrate": "比特率",
       "totalLatency": "总延迟",
       "buffer": "缓冲延迟"
+    },
+    "title": "MicYou",
+    "subtitle": "手机变电脑麦克风",
+    "window": {
+      "minimize": "最小化"
     }
   },
   "settings": {
@@ -113,7 +118,7 @@
       "systemReady": "已应用系统强调色",
       "systemUnavailable": "无法读取系统强调色，当前使用默认蓝",
       "systemSource": "来源：{source}",
-      "catalogTitle": "主题商场",
+      "catalogTitle": "主题库",
       "catalogDesc": "从 MicYou 主题仓库浏览更多主题",
       "catalogButton": "浏览主题",
       "packageActive": "已安装主题正在生效",
@@ -146,7 +151,7 @@
       "advanced": "高级设置",
       "saturation": "饱和度",
       "lightness": "明度",
-      "autoManaged": "系统已接管饱和度和明度，为您锁定最佳的极简莫兰迪色感",
+      "autoManaged": "饱和度与明度由系统自动调整，保证对比度清晰",
       "variant": "主题变体",
       "variantDesc": "配置生成关联颜色的扩展算法",
       "variants": {
@@ -175,7 +180,7 @@
       "title": "Steam Streaming Microphone",
       "installed": "已安装",
       "notDetected": "未检测到",
-      "desc": "MicYou 将麦克风音频写入 Steam Streaming Microphone 的播放端点，其他应用选择同名 Steam Streaming Microphone 作为输入设备即可。驱动随 MicYou 安装包一起安装，不再需要单独下载 VB-CABLE。",
+      "desc": "MicYou 将麦克风音频写入 Steam Streaming Microphone，其他应用选择同名输入设备即可。驱动随 Windows 安装包一并安装。",
       "download": "打开驱动来源"
     },
     "blackhole": {
@@ -190,7 +195,8 @@
       "active": "已激活",
       "available": "可用",
       "notAvailable": "不可用",
-      "desc": "PipeWire 虚拟音频设备会在服务器启动时自动创建，音频通过虚拟 Sink 路由到虚拟 Source，其他应用程序可将其用作麦克风输入"
+      "desc": "PipeWire 虚拟音频设备会在服务器启动时自动创建，音频通过虚拟 Sink 路由到虚拟 Source，其他应用程序可将其用作麦克风输入",
+      "copyCommand": "复制命令"
     },
     "audioOutput": {
       "title": "输出设备",
@@ -198,9 +204,9 @@
       "auto": "自动",
       "routingActive": "虚拟音频路由已激活，音频将被转发到虚拟设备",
       "physicalWarningTitle": "当前选择的是物理播放设备",
-      "physicalWarningDesc": "手机麦克风的声音将直接从音响/扬声器播放，若手机与扬声器处于同一环境，极易产生严重回声或啸叫，建议安装并选择虚拟音频设备（如 Steam Streaming Microphone）",
+      "physicalWarningDesc": "音频将直接通过扬声器播放，手机在附近时容易产生回声或啸叫。建议改选虚拟音频设备（如 Steam Streaming Microphone、PipeWire 或 BlackHole）。",
       "noVirtualDeviceTitle": "未检测到虚拟音频设备",
-      "noVirtualDeviceDesc": "当前自动回落到系统默认扬声器播放，若与手机处于同一环境可能产生回声，建议安装 Steam Streaming Microphone 并将其设为输出设备"
+      "noVirtualDeviceDesc": "当前回落至系统默认扬声器，手机在附近时可能产生回声。建议安装并选择虚拟音频设备。"
     },
     "spectrum": {
       "title": "实时频谱",
@@ -255,14 +261,9 @@
       "presetVocalClarity": "人声清晰",
       "presetWarmVocal": "温暖人声"
     },
-    "webPort": {
-      "title": "Web 端口",
-      "desc": "Web 连接模式的端口（默认：8443）",
-      "webOnly": "请切换到 Web 连接模式以配置此设置"
-    },
     "mirrorDownload": {
       "title": "Mirror酱 镜像加速",
-      "desc": "使用 Mirror酱 镜像高速下载更新，国内下载速度更快",
+      "desc": "通过 Mirror 酱镜像下载更新",
       "cdkLabel": "Mirror酱 CDK",
       "cdkPlaceholder": "请输入 Mirror酱 CDK",
       "getCdk": "获取 CDK"
@@ -285,7 +286,9 @@
       "copied": "已复制",
       "exportLog": "导出日志",
       "introTitle": "软件介绍",
-      "introText": "MicYou 是一款开源的麦克风工具，可以将您的 Android 或 iOS 设备变成电脑的高质量麦克风，支持 Wi-Fi 和 USB 连接，提供低延迟的音频传输体验"
+      "introText": "开源麦克风工具，可通过 Wi-Fi、USB 或 Web 将 Android / iOS 设备用作电脑麦克风。",
+      "developer": "开发者",
+      "repository": "源码仓库"
     },
     "runMode": {
       "title": "运行模式",
@@ -345,7 +348,8 @@
       "count": "{count} 位赞助者",
       "empty": "暂无赞助者",
       "disclaimer": "仅显示在爱发电上对项目创建者 LanRhyme 的个人赞助",
-      "sponsorBtn": "去赞助"
+      "sponsorBtn": "去赞助",
+      "anonymous": "匿名赞助者"
     },
     "licenses": {
       "title": "开源协议",
@@ -354,7 +358,7 @@
     "update": {
       "checking": "正在检查更新...",
       "available": "发现新版本：{version}\n你想要打开发布页面吗？",
-      "mirrorAvailable": "发现新版本：{version}（Mirror酱 高速镜像）\n是否立即开始高速下载？",
+      "mirrorAvailable": "发现新版本：{version}（Mirror 酱镜像）\n是否立即下载？",
       "latest": "你使用的已经是最新版本",
       "failed": "检查更新失败：{error}"
     },
@@ -363,7 +367,7 @@
       "failed": "导出日志失败：{error}"
     },
     "themeCatalog": {
-      "title": "主题商场",
+      "title": "主题库",
       "loading": "正在加载主题...",
       "count": "共 {count} 个主题",
       "empty": "暂时没有可用主题",
@@ -392,8 +396,8 @@
     "tooltip": "MicYou 桌面端",
     "show": "显示应用",
     "hide": "隐藏应用",
-    "start": "开始推流",
-    "stop": "停止推流",
+    "start": "开始串流",
+    "stop": "停止串流",
     "exit": "退出",
     "switchCli": "切换到 CLI 模式",
     "switchTui": "切换到 TUI 模式"
@@ -406,7 +410,7 @@
     "hideOthers": "隐藏其他",
     "showAll": "全部显示",
     "quit": "退出 MicYou",
-    "service": "服务",
+    "service": "控制",
     "view": "视图",
     "edit": "编辑",
     "window": "窗口",
@@ -502,10 +506,6 @@
       "title": "权限不足",
       "message": "权限不足，无法执行此操作，请以管理员身份运行应用"
     },
-    "deviceNotFound": {
-      "title": "设备未找到",
-      "message": "未找到指定的设备，请检查网络连接"
-    },
     "usbConnectionFailed": {
       "title": "USB 连接失败",
       "message": "USB 连接失败，请检查 USB 线缆并确保 Android 设备已启用 USB 调试"
@@ -518,25 +518,9 @@
       "title": "握手失败",
       "message": "与目标设备握手失败，这可能表示版本不匹配或协议错误"
     },
-    "protocolError": {
-      "title": "协议错误",
-      "message": "通信过程中发生协议错误，请重启两端应用"
-    },
     "audioDevice": {
       "title": "音频设备错误",
       "message": "音频设备错误，请检查音频设备设置并重启应用"
-    },
-    "audioFormat": {
-      "title": "音频格式错误",
-      "message": "不支持的音频格式，请尝试不同的音频设置或使用自动配置"
-    },
-    "versionMismatch": {
-      "title": "版本不匹配",
-      "message": "检测到版本不匹配，请确保两台设备运行相同版本的 MicYou"
-    },
-    "adminPrivilege": {
-      "title": "需要管理员权限",
-      "message": "此操作需要管理员权限，请以管理员身份重新启动应用"
     },
     "udpPortBlocked": {
       "title": "UDP 端口被阻止",
@@ -578,7 +562,7 @@
   },
   "onboarding": {
     "title": "欢迎使用 MicYou",
-    "desc": "本应用可以将您的 Android 或 iOS 设备通过 Wi-Fi 或 USB 变成电脑的高质量麦克风",
+    "desc": "通过 Wi-Fi、USB 或 Web 将 Android / iOS 设备用作电脑麦克风。",
     "quickStart": "快速入门指南",
     "step1Title": "1. 安装桌面应用",
     "step1Desc": "在电脑上下载并安装 MicYou 桌面应用",
@@ -588,14 +572,14 @@
     "step3Title": "3. 开始传输",
     "step3Desc": "点击开始按钮启动音频传输",
     "step4Title": "4. 配置音频",
-    "step4Desc": "在录音软件中选择 Steam Streaming Microphone 作为输入设备",
+    "step4Desc": "在通话或录音软件中选择虚拟麦克风作为输入设备",
     "videoGuide": "视频教程",
     "textGuide": "文字教程",
     "gotIt": "我很清楚怎么使用",
     "next": "下一步",
     "skip": "跳过",
     "complete": "设置完成",
-    "completeDesc": "一切就绪！您现在可以开始使用 MicYou 了！",
+    "completeDesc": "设置完成，现在可以开始串流了。",
     "startUsing": "开始使用",
     "cliTuiHint": "CLI/TUI：安装包同时包含 micyou-cli 和 micyou-tui，可在 设置 → 运行模式 中切换，适合无界面或终端使用。"
   },
@@ -636,11 +620,6 @@
     "configSaved": "已保存",
     "save": "保存",
     "inChain": "DSP 链中",
-    "sync": {
-      "connected": "设备已连接",
-      "disconnected": "无设备",
-      "tip": "跨端插件同步状态：手机等设备通过控制通道连接后，插件消息可跨端收发"
-    },
     "kind": {
       "dsp": "DSP 处理",
       "utility": "工具",

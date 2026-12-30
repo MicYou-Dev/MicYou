@@ -1,18 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="aboutSection">關於</string>
-    
-    
-    
     <string name="appName">MicYou</string>
     <string name="appearanceSection">外觀</string>
-    
     <string name="audioFormatLabel">音訊格式</string>
     <string name="audioSection">音訊</string>
     <string name="audioSourceLabel">音訊來源</string>
+    <string name="audioSourceCamcorder">CAMCORDER (攝錄機)</string>
+    <string name="audioSourceMic">MIC (預設)</string>
+    <string name="audioSourceUnprocessed">UNPROCESSED (原始音訊)</string>
+    <string name="audioSourceVoiceCommunication">VOICE_COMMUNICATION (VoIP最佳化)</string>
+    <string name="audioSourceVoicePerformance">VOICE_PERFORMANCE (低延遲)</string>
+    <string name="audioSourceVoiceRecognition">VOICE_RECOGNITION (語音辨識)</string>
+    <string name="audioStreamingService">音訊串流服務</string>
     <string name="autoCheckUpdateDesc">開 App 嗰時自動檢查新版本</string>
     <string name="autoCheckUpdateLabel">自動檢查更新</string>
-    <string name="autoConfigDesc">根據連線模式自動揀最佳嘅音訊設定</string>
+    <string name="autoConfigDesc">使用建議嘅 48 kHz 立體聲 16-bit 音訊參數</string>
     <string name="autoConfigLabel">自動配置音訊</string>
     <string name="hardwareAecLabel">裝置端回音消除</string>
     <string name="hardwareAecDesc">嘗試減少本機揚聲器嘅聲被咪高峰再次收錄。開啟後優先使用通話音訊來源，可能影響音質。效果因裝置同播放方式而異。電腦喇叭外放請用桌面端回音消除。</string>
@@ -54,87 +57,62 @@
     <string name="clearBackgroundImage">清除</string>
     <string name="clickToStart">㩒呢度開始</string>
     <string name="close">關閉</string>
-    
-    
-    
-    
     <string name="confirm">確定</string>
+    <string name="connectionDisconnected">連線意外斷開：遠端裝置斷開咗連線</string>
     <string name="connectionModeLabel">連線模式</string>
     <string name="transportProtocolLabel">傳輸協定</string>
+    <string name="connectionRejected">連線被拒：請確保電腦端已開啟並等待連線</string>
+    <string name="connectionTimeout">連線逾時：檢查吓網路連線或 IP 位址係咪正確</string>
+    <string name="errorUdpPortRange">Wi-Fi 用 TCP + UDP 時，埠口範圍係 1 至 65534</string>
+    <string name="errorIpAddressEmpty">IP 位址唔可以留空</string>
+    <string name="connectionUnreachable">到唔到主機：確保手機同電腦喺同一個 Wi-Fi 網路下面</string>
     <string name="contributorsDesc">多謝每一位幫過呢個項目嘅人</string>
     <string name="contributorsLabel">貢獻者</string>
     <string name="contributorsLoading">載入緊貢獻者...</string>
-    
     <string name="developerLabel">開發者</string>
     <string name="scanningForDevices">掃描中...</string>
-    
-    
     <string name="enableHazeEffectDesc">幫卡片加返個磨砂玻璃模糊效果</string>
     <string name="enableHazeEffectLabel">磨砂玻璃效果</string>
-    
-    
-    
-    
-    
+    <string name="errorAudioFormatNotSupported">音訊格式唔支援：裝置唔支援 %1$s (%2$s) 格式或目前取樣率 %3$dHz</string>
+    <string name="errorAudioRecordInitFailed">AudioRecord 初始化失敗</string>
     <string name="errorAudioDeviceMessage">音訊裝置錯誤，請檢查音訊裝置設定同埋重開應用程式</string>
     <string name="errorAudioDeviceTitle">音訊裝置錯誤</string>
-    
-    
     <string name="errorConnectionRefusedMessage">連線被拒絕，目標裝置可能無執行 MicYou 或者無喺指定埠口度聽</string>
     <string name="errorConnectionRefusedTitle">連線被拒絕</string>
     <string name="errorConnectionRefusedWifiMessage">連去 %s 被拒絕，請確保桌面伺服器行緊同埋設定咗同一埠口</string>
-    
-    
     <string name="errorDialogDismiss">關閉</string>
-    
     <string name="errorDialogRetry">試多次</string>
     <string name="errorUdpPortBlockedMessage">UDP 音訊埠口 %d 俾擋住</string>
     <string name="errorUdpPortBlockedTitle">UDP 埠口俾擋住咗</string>
     <string name="errorHandshakeFailedMessage">同目標裝置握手失敗，咁可能係版本唔夾或者協定錯誤</string>
+    <string name="errorHandshakeFailedDetailed">驗證失敗：同目標裝置嘅驗證失敗，可能係版本唔夾或協定錯誤，確保兩端用緊相同版本嘅 MicYou</string>
     <string name="errorHandshakeFailedTitle">握手失敗</string>
     <string name="errorNetworkTimeoutMessage">連線超時，請檢查網路連線同目標裝置狀態</string>
     <string name="errorNetworkTimeoutTitle">連線超時</string>
     <string name="errorNetworkUnreachableMessage">去唔到 IP 位址：%s，請驗證 IP 位址並確保兩台裝置喺同一網路度</string>
     <string name="errorNetworkUnreachableTitle">網路去唔到</string>
     <string name="errorPermissionDeniedMessage">权限唔够，做唔到呢个操作，请检查系统设定中的应用程式权限</string>
+    <string name="errorRecordingPermissionDenied">錄音權限不足</string>
     <string name="errorPermissionDeniedTitle">權限唔夠</string>
-    <string name="errorPortInUseMessage">埠口 %s 已經俾其他應用程式用緊，請揀過另一個埠口或者閂咗用緊嗰個應用程式</string>
-    <string name="errorPortInUseTitle">埠口俾人用咗</string>
-    
-    
-    <string name="errorSuggestionChangePort">• 喺設定度改埠口</string>
-    
     <string name="errorSuggestionCheckAudioDevice">• 檢查音訊裝置權限同埋可用性</string>
     <string name="errorSuggestionCheckLogs">• 睇應用程式日誌攞詳細錯誤資訊</string>
     <string name="errorSuggestionCheckNetwork">• 檢查 Wi-Fi 或者網路連線</string>
     <string name="errorSuggestionCheckNetworkConnection">• 驗證裝置之間嘅網路連線</string>
-    <string name="errorSuggestionCheckOtherApps">• 檢查有無其他應用程式用緊呢個埠口</string>
     <string name="errorSuggestionCheckServerConfig">• 檢查伺服器設定（埠口）</string>
     <string name="errorSuggestionCheckServerRunning">• 驗證桌面伺服器行緊同埋準備好</string>
     <string name="errorSuggestionCheckTargetRunning">• 確保目標裝置行緊 MicYou 伺服器</string>
-    
-    
     <string name="errorSuggestionCheckWifiConnected">• 確保兩台裝置連線到同一個 Wi-Fi 網路</string>
-    
     <string name="errorSuggestionRestartApp">• 重開應用程式</string>
-    
-    
     <string name="errorSuggestionTryDifferentPort">• 試吓用唔同嘅埠口</string>
-    
-    
     <string name="errorSuggestionVerifyIpAddress">• 再確認一次 IP 位址</string>
     <string name="errorSuggestionVersionMatch">• 確保兩台裝置用緊同一版本嘅 MicYou</string>
     <string name="errorSuggestionsTitle">建議：</string>
     <string name="errorUnknownMessage">發生未知錯誤：%s</string>
     <string name="errorUnknownTitle">未知錯誤</string>
-    
-    
-    
-    
     <string name="exportLog">匯出日誌</string>
     <string name="exportLogDesc">匯出應用程式日誌嚟除錯</string>
     <string name="firstLaunchGotItButton">我很清楚點樣使用</string>
-    <string name="firstLaunchMessage">您好似係第一次使用 MicYou，呢個 App 可以將你嘅 Android 裝置透過 Wi-Fi 或者 USB 變做電腦嘅高質量咪高峰</string>
+    <string name="firstLaunchMessage">透過 Wi-Fi 或 USB 將 Android 手機變做電腦咪高峰。</string>
     <string name="firstLaunchQuickStartTitle">快速入門指南</string>
     <string name="firstLaunchStep1Desc">喺电脑度下载并安装 MicYou 桌面版</string>
     <string name="firstLaunchStep1Title">1. 安装电脑端</string>
@@ -143,13 +121,10 @@
     <string name="firstLaunchStep3Desc">撳开始掣，将手机音讯传送到电脑</string>
     <string name="firstLaunchStep3Title">3. 开始传输</string>
     <string name="firstLaunchTitle">歡迎使用 MicYou</string>
-    
-    
-    
     <string name="generalSection">一般</string>
-    <string name="githubRepoLabel">Github 倉庫</string>
+    <string name="githubRepoLabel">GitHub 倉庫</string>
     <string name="hexFormatError">格式: #RRGGBB</string>
-    <string name="introText">MicYou 係一個開源嘅咪高峰工具，可以將你嘅 Android 裝置變做電腦嘅高質素咪高峰，支援 Wi-Fi (TCP) 同 USB 連線，畀到低延遲嘅音訊傳輸體驗</string>
+    <string name="introText">開源咪高峰工具，可以透過 Wi-Fi 或 USB 將 Android 手機變做電腦咪高峰。</string>
     <string name="isLatestVersion">而家已經係最新版本</string>
     <string name="keepScreenOnDesc">用緊應用程式時防止螢幕自動熄滅</string>
     <string name="floatingMuteLabel">靜音懸浮按鈕</string>
@@ -160,31 +135,19 @@
     <string name="floatingMuteContentDescription">靜音</string>
     <string name="keepScreenOnLabel">保持螢幕常亮</string>
     <string name="languageLabel">語言</string>
-    
     <string name="licensesTitle">開源程式庫同授權</string>
     <string name="logExportFailed">匯出日誌失敗</string>
     <string name="logExported">日誌已經匯出到: %s</string>
-    <string name="mirrorCdkDesc">用Mirror醬鏡像下載更新，速度快啲</string>
+    <string name="mirrorCdkDesc">透過 Mirror 醬鏡像下載更新</string>
     <string name="mirrorCdkExpiredWarning">CDK 就快要過期</string>
-    <string name="mirrorCdkGetLink">冇 CDK？去Mirror醬攞</string>
-    <string name="mirrorCdkLabel">Mirror醬 CDK</string>
+    <string name="mirrorCdkGetLink">冇 CDK？去 Mirror 醬攞</string>
+    <string name="mirrorCdkLabel">Mirror 醬 CDK</string>
     <string name="mirrorCdkPlaceholder">輸入 CDK...</string>
-    <string name="mirrorDownloadDesc">用Mirror醬鏡像下載更新，速度快啲</string>
+    <string name="mirrorDownloadDesc">透過 Mirror 醬鏡像下載更新</string>
     <string name="mirrorDownloadLabel">鏡像下載</string>
     <string name="modeUsb">USB</string>
     <string name="modeWifi">Wi-Fi</string>
-    
     <string name="muteLabel">靜音</string>
-    
-    
-    
-
-    
-    
-    
-    
-    
-    
     <string name="ok">確定</string>
     <string name="oledPureBlackDesc">喺深色模式用純黑背景</string>
     <string name="oledPureBlackLabel">OLED 優化</string>
@@ -196,30 +159,17 @@
     <string name="paletteStyleRainbow">彩虹</string>
     <string name="paletteStyleTonal">色調（經典）</string>
     <string name="paletteStyleVibrant">鮮豔</string>
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
     <string name="permissionAllGranted">搞掂</string>
     <string name="permissionDialogMessage">MicYou 要一些權限才能正常運作，請睇吓同埋授予以下權限：</string>
     <string name="permissionDialogTitle">應用程式權限</string>
     <string name="permissionOptional">可選</string>
-    <string name="permissionPostNotificationsDesc">顯示串流狀態通知，提供更好嘅使用者體驗</string>
+    <string name="permissionPostNotificationsDesc">運作時顯示串流狀態通知</string>
     <string name="permissionPostNotificationsLabel">通知</string>
-    <string name="permissionRecordAudioDesc">用嚟擷取同埋傳輸裝置音訊去電腦，係應用程式嘅核心功能</string>
+    <string name="permissionRecordAudioDesc">用於錄取咪高峰聲音並傳送去電腦</string>
     <string name="permissionRecordAudioLabel">咪高峰</string>
     <string name="permissionRequestButton">授予權限</string>
     <string name="permissionRequired">必選</string>
-    
-    
     <string name="portLabel">埠口</string>
-    
     <string name="sampleRateLabel">取樣率</string>
     <string name="selectBackgroundImage">揀圖片</string>
     <string name="settingsTitle">設定</string>
@@ -231,42 +181,26 @@
     <string name="statusStreaming">傳輸緊</string>
     <string name="stop">停止</string>
     <string name="targetIpLabel">目標 IP</string>
-    
     <string name="themeColorLabel">主題顏色</string>
     <string name="colorPickerTitle">揀顏色</string>
     <string name="themeDark">深色</string>
     <string name="themeLabel">主題模式</string>
     <string name="themeLight">淺色</string>
-    <string name="themeSystem">跟系統</string><string name="unmuteLabel">開咪</string>
+    <string name="themeSystem">跟系統</string>
+    <string name="unmuteLabel">開咪</string>
     <string name="updateCheckFailed">檢查更新失敗: %s</string>
     <string name="updateDownloadFailed">下載失敗: %s</string>
     <string name="updateDownloading">更新下載緊...</string>
     <string name="updateGoToGitHub">去 GitHub</string>
     <string name="updateInstalling">安裝更新緊...</string>
     <string name="updateLater">遲啲先</string>
-    <string name="updateMessage">GitHub 上面有新版本 (%s) 可以用，即刻去更新？</string>
+    <string name="updateMessage">發現新版本 (%s)，即刻更新？</string>
     <string name="updateNow">即刻更新</string>
     <string name="updateTitle">發現新版本</string>
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
     <string name="useDynamicColorDesc">用系統主題色做應用程式主題</string>
     <string name="useDynamicColorLabel">開啟動態取色</string>
     <string name="useExpressiveShapesDesc">用更大嘅圓角</string>
     <string name="useExpressiveShapesLabel">表達性形狀</string>
-    
-    
     <string name="versionLabel">版本</string>
     <string name="viewLibraries">睇吓用咗嘅開源程式庫</string>
     <string name="visualizerStyleBars">頻譜柱</string>
@@ -276,80 +210,8 @@
     <string name="visualizerStyleRipple">漣漪</string>
     <string name="visualizerStyleVolumeRing">音量環</string>
     <string name="visualizerStyleWave">波浪</string>
-    <string name="contributorsCount">%s contributors</string>
-    <string name="updateAvailableMsg">New version available: %s</string>
-    
-    <string name="audioSourceCamcorder">CAMCORDER (攝錄機)</string>
-    <string name="audioSourceMic">MIC (預設)</string>
-    <string name="audioSourceUnprocessed">UNPROCESSED (原始音訊)</string>
-    <string name="audioSourceVoiceCommunication">VOICE_COMMUNICATION (VoIP最佳化)</string>
-    <string name="audioSourceVoicePerformance">VOICE_PERFORMANCE (低延遲)</string>
-    <string name="audioSourceVoiceRecognition">VOICE_RECOGNITION (語音辨識)</string>
-    <string name="audioStreamingService">音訊串流服務</string>
-    <string name="connectionDisconnected">連線意外斷開：遠端裝置斷開咗連線</string>
-    
-    <string name="connectionRejected">連線被拒：確保電腦端開咗喺連線中狀態</string>
-    <string name="connectionTimeout">連線逾時：檢查吓網路連線或 IP 位址係咪正確</string>
-    <string name="errorUdpPortRange">Wi-Fi 用 TCP + UDP 時，埠口範圍係 1 至 65534</string>
-    <string name="errorIpAddressEmpty">IP 位址唔可以留空</string>
-    <string name="connectionUnreachable">到唔到主機：確保手機同電腦喺同一個 Wi-Fi 網路下面</string>
-    
-    <string name="errorAudioFormatNotSupported">音訊格式唔支援：裝置唔支援 %1$s (%2$s) 格式或目前取樣率 %3$dHz</string>
-    <string name="errorAudioRecordInitFailed">AudioRecord 初始化失敗</string>
-    <string name="errorHandshakeFailedDetailed">驗證失敗：同目標裝置嘅驗證失敗，可能係版本唔夾或協定錯誤，確保兩端用緊相同版本嘅 MicYou</string>
-    <string name="errorRecordingPermissionDenied">錄音權限不足</string>
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+    <string name="contributorsCount">%s 位貢獻者</string>
+    <string name="updateAvailableMsg">發現新版本：%s</string>
     <string name="sponsorsLabel">贊助者</string>
     <string name="sponsorsDesc">查看愛發電贊助者</string>
     <string name="sponsorsLoading">載入贊助者中...</string>
@@ -357,11 +219,6 @@
     <string name="sponsorsDisclaimer">此處僅顯示愛發電上對項目發起者個人 LanRhyme 嘅贊助</string>
     <string name="sponsorsEmpty">暫無贊助者</string>
     <string name="sponsorsGoToAifadian">贊助</string>
-    
-    
-    
-    
-    
     <string name="app_name">MicYou</string>
     <string name="streaming_notification_title">MicYou 傳輸緊</string>
     <string name="streaming_notification_text">撳掣斷開連線</string>

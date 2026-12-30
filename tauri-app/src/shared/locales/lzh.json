@@ -29,7 +29,9 @@
       "running": "MicYou 服务行中",
       "web": "以网页相连",
       "webClients": "{count} 端已连",
-      "webWaiting": "候浏览器连接中..."
+      "webWaiting": "候浏览器连接中...",
+      "enableEarback": "启耳返监听",
+      "disableEarback": "止耳返监听"
     },
     "web": {
       "title": "网页连接",
@@ -80,6 +82,11 @@
       "bitrate": "比特之率",
       "totalLatency": "总延迟",
       "buffer": "缓冲"
+    },
+    "title": "MicYou",
+    "subtitle": "掌中微音，通于几案",
+    "window": {
+      "minimize": "缩小"
     }
   },
   "settings": {
@@ -188,7 +195,8 @@
       "active": "活",
       "available": "可用",
       "notAvailable": "不可用",
-      "desc": "PipeWire 虚拟音频装置于服务启时自建，他应用可作麦克风用之。"
+      "desc": "PipeWire 虚拟音频装置于服务启时自建，他应用可作麦克风用之。",
+      "copyCommand": "录此指令"
     },
     "audioOutput": {
       "title": "输出装置",
@@ -253,11 +261,6 @@
       "presetVocalClarity": "人声清晰",
       "presetWarmVocal": "温暖人声"
     },
-    "webPort": {
-      "title": "网页端口",
-      "desc": "网页连接之端口（默认：8443）",
-      "webOnly": "切至网页模式方可配此。"
-    },
     "mirrorDownload": {
       "title": "Mirror酱 镜像之术",
       "desc": "以 Mirror酱 镜像载新编，瞬息可就",
@@ -283,7 +286,9 @@
       "copied": "已誊",
       "exportLog": "出日志牍",
       "introTitle": "简介",
-      "introText": "MicYou 者，开源麦克风之具也。可使安卓或 iOS 装置变为电脑之高品质麦克风，以 Wi-Fi 或 USB 相连，音频传输延迟极低。"
+      "introText": "MicYou 者，开源麦克风之具也。可使安卓或 iOS 装置变为电脑之高品质麦克风，以 Wi-Fi 或 USB 相连，音频传输延迟极低。",
+      "developer": "作者",
+      "repository": "源码之库"
     },
     "runMode": {
       "title": "运行模式",
@@ -343,7 +348,8 @@
       "count": "{count} 位赞助者",
       "empty": "尚无赞助者",
       "disclaimer": "仅示爱发电上对目主 LanRhyme 之赞助。",
-      "sponsorBtn": "赞助"
+      "sponsorBtn": "赞助",
+      "anonymous": "佚名善士"
     },
     "licenses": {
       "title": "开源许可证",
@@ -404,7 +410,7 @@
     "hideOthers": "隐其余",
     "showAll": "尽显",
     "quit": "出 MicYou",
-    "service": "服务",
+    "service": "控制",
     "view": "观",
     "edit": "编辑",
     "window": "窗",
@@ -500,10 +506,6 @@
       "title": "权限不足",
       "message": "权限不足，请以管理员运行。"
     },
-    "deviceNotFound": {
-      "title": "未得装置",
-      "message": "未得指定装置，请查网络。"
-    },
     "usbConnectionFailed": {
       "title": "USB 连接败",
       "message": "USB 连接败矣，请查线并保已启调试。"
@@ -516,25 +518,9 @@
       "title": "握手败",
       "message": "握手败矣，或版本不匹或协议误。"
     },
-    "protocolError": {
-      "title": "协议误",
-      "message": "通信中生协议误，请重启两端应用。"
-    },
     "audioDevice": {
       "title": "音频装置误",
       "message": "音频装置误，请查设并重启应用。"
-    },
-    "audioFormat": {
-      "title": "音频格式误",
-      "message": "格式不支持，请试他设或用自动配。"
-    },
-    "versionMismatch": {
-      "title": "版本不匹",
-      "message": "版本不匹，请保二装置同版。"
-    },
-    "adminPrivilege": {
-      "title": "需管理员权限",
-      "message": "此操需管理员权限，请以管理员重启。"
     },
     "udpPortBlocked": {
       "title": "UDP 端口被阻",
@@ -634,11 +620,6 @@
     "configSaved": "已存",
     "save": "存儲",
     "inChain": "DSP 鏈中",
-    "sync": {
-      "connected": "設備已連",
-      "disconnected": "無設備",
-      "tip": "跨端插件同步之態：設備既接，消息可互通"
-    },
     "kind": {
       "dsp": "DSP 處理",
       "utility": "工具",
@@ -681,6 +662,7 @@
       "runtime": "類",
       "capabilities": "所求之能",
       "none": "（無）"
-    }
+    },
+    "marketHomepage": "观其主页"
   }
 }
