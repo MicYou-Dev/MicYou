@@ -27,8 +27,9 @@ import com.lanrhyme.micyou.util.Logger
 /**
  * 读取本机电量并监听变化，把结果作为 `ClientStatusMessage` 上报给桌面端。
  *
- * 只依赖 `ACTION_BATTERY_CHANGED` 粘性广播：注册时系统立刻回调一次当前值，
- * 之后每次电量/充电状态变化再回调，因此调用方无需自己轮询。
+ * 只依赖 `ACTION_BATTERY_CHANGED` 粘性广播：注册时 `registerReceiver` 返回
+ * 当前值对应的 sticky Intent，之后每次电量/充电状态变化再回调 `onReceive`，
+ * 因此调用方无需自己轮询。
  */
 class BatteryStatusReporter(private val context: Context) {
 
@@ -47,7 +48,9 @@ class BatteryStatusReporter(private val context: Context) {
             }
         }
         receiver = callback
-        try {
+        // ACTION_BATTERY_CHANGED 是粘性广播：注册时不会回调 onReceive，
+        // 当前电量只通过 registerReceiver 的返回值给出，必须手动发出首包。
+        val sticky = try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 context.registerReceiver(callback, IntentFilter(Intent.ACTION_BATTERY_CHANGED), Context.RECEIVER_NOT_EXPORTED)
             } else {
@@ -58,7 +61,9 @@ class BatteryStatusReporter(private val context: Context) {
             // 电量上报是锦上添花，注册失败不应拖垮音频会话。
             Logger.w("BatteryStatusReporter", "Failed to register battery receiver: ${e.message}")
             receiver = null
+            return
         }
+        read(sticky)?.let(onChange)
     }
 
     fun stop() {

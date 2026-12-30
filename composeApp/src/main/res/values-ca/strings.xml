@@ -4,8 +4,6 @@
     
     
     
-    <string name="androidAudioProcessingDesc">使用硬件音频处理喵~可能会影响输出质量喵~</string>
-    <string name="androidAudioProcessingLabel">内置音频处理喵~</string>
     <string name="appName">MicYou 喵~</string>
     <string name="appearanceSection">外观设置喵~ ✨</string>
     
@@ -16,6 +14,10 @@
     <string name="autoCheckUpdateLabel">自动检查更新喵~</string>
     <string name="autoConfigDesc">根据连接模式自动选择最佳音频设置喵~</string>
     <string name="autoConfigLabel">自动配置音频喵~</string>
+    <string name="hardwareAecLabel">设备端回声消除喵~</string>
+    <string name="hardwareAecDesc">尝试减少本机扬声器的声音被麦克风再次收录喵~ 开启后优先使用通话音源，可能会影响音质。效果因设备和播放方式而异，电脑音箱外放请用桌面端回声消除喵~</string>
+    <string name="hardwareAecUnavailable">当前设备不支持设备端回声消除喵~</string>
+    <string name="hardwareAecSessionFailed">本次录音中设备端回声消除没能生效喵~</string>
     <string name="autoStartDesc">应用启动时自动开始传输喵~</string>
     <string name="autoStartLabel">自动启动喵~</string>
     <string name="autoReconnectLabel">自动重连喵~</string>
@@ -27,12 +29,25 @@
     <string name="reconnectPeriodicLabel">定时重连喵~</string>
     <string name="reconnectPeriodicValue">%1$d 分钟</string>
     <string name="reconnectPeriodicOff">关闭喵~</string>
-    <string name="autoSourceAuto">自动喵~ (推荐)</string>
     <string name="backgroundBlurLabel">模糊喵~</string>
     <string name="backgroundBrightnessLabel">明度~</string>
     <string name="backgroundSettingsLabel">背景喵~</string>
     <string name="cancel">取消喵~</string>
     <string name="cardOpacityLabel">卡片透明度喵~</string>
+    <string name="channelMono">单声道</string>
+    <string name="channelStereo">立体声</string>
+    <string name="serverCount">找到 %1$d 台喵</string>
+    <string name="keypadBackspace">退格</string>
+    <string name="keypadClear">清空</string>
+    <string name="keypadLeft">光标左移</string>
+    <string name="keypadRight">光标右移</string>
+    <string name="refreshDevices">再找找服务器喵~</string>
+    <string name="paletteStyleNeutral">中性</string>
+    <string name="paletteStyleFruitSalad">水果沙拉</string>
+    <string name="paletteStyleFidelity">原色</string>
+    <string name="paletteStyleContent">内容</string>
+    <string name="streamFormat">%1$d Hz  ·  %2$s  ·  %3$s</string>
+    <string name="streamFormatCompact">%1$d Hz  ·  %2$s\n%3$s</string>
     <string name="channelCountLabel">声道数喵~</string>
     <string name="checkUpdate">检查更新喵~</string>
     <string name="checkingUpdate">正在检查更新喵... (・_・)</string>
@@ -43,27 +58,15 @@
     
     
     
-    <string name="closeConfirmCancel">点错了喵～</string>
-    <string name="closeConfirmExit">退出应用喵~</string>
-    <string name="closeConfirmMessage">关闭应用时你想怎么做喵？(・∀・)</string>
-    <string name="closeConfirmMinimize">最小化到托盘喵~</string>
-    <string name="closeConfirmRemember">不再询问喵~</string>
-    <string name="closeConfirmTitle">关闭确认喵~</string>
     <string name="confirm">确定喵~</string>
     <string name="connectionModeLabel">连接模式 (=^･ω･^=)</string>
     <string name="transportProtocolLabel">协议喵~ (=^･ω･^=)</string>
     <string name="contributorsDesc">感谢所有为本项目做出贡献的喵~</string>
     <string name="contributorsLabel">贡献者喵~ 💖</string>
     <string name="contributorsLoading">正在加载贡献者喵... (・_・)</string>
-    <string name="contributorsPeopleCount">我们有 %d 位贡献者喵~</string>
-    <string name="delete">删除喵~</string>
     
     <string name="developerLabel">开发者喵~ 👨‍💻</string>
-    <string name="discoveredDevicesLabel">可用服务器喵~</string>
     <string name="scanningForDevices">扫描中喵~</string>
-    <string name="tapToConnect">点击连接喵~</string>
-    <string name="dynamicColorActiveHint">正在用系统动态颜色喵~ ✨</string>
-    <string name="dynamicColorEnabledHint">动态取色已启用喵~ 🎨</string>
     
     
     <string name="enableHazeEffectDesc">为卡片添加毛玻璃模糊效果~ (´・ω・`)</string>
@@ -130,11 +133,7 @@
     
     <string name="exportLog">导出日志喵~</string>
     <string name="exportLogDesc">导出应用日志用于调试喵~</string>
-    <string name="expressiveStyleLabel">表达性样式喵~</string><string name="udpWarningTitle">UDP 音频警告喵~</string>
-    <string name="udpWarningMessage">TCP 连接已建立了喵~，但没有收到任何 UDP 音频包喵~。音频传输需要 TCP 和 UDP 端口都可以访问喵~\n\n请检查喵~：\n• 两台设备应在同一网络中喵~\n• 尝试重新连接喵~ (´・ω・`)</string>
-    <string name="udpWarningConfirm">好的喵~</string>
     <string name="firstLaunchGotItButton">猫猫知道怎么使用喵~</string>
-    <string name="firstLaunchGuideButton">看看使用指南喵~</string>
     <string name="firstLaunchMessage">猫猫似乎是第一次使用 MicYou 喵~本应用可以把你的安卓设备变成电脑的高质量麦克风喵</string>
     <string name="firstLaunchQuickStartTitle">快速入门指南喵~ (๑•̀ㅂ•́)و✧</string>
     <string name="firstLaunchStep1Desc">在电脑上下载并安装 MicYou 桌面版喵~</string>
@@ -148,45 +147,38 @@
     
     
     <string name="generalSection">通用设置喵~</string>
-    <string name="githubDownloadLabel">GitHub下载喵~</string>
     <string name="githubRepoLabel">GitHub 仓库喵~</string>
     <string name="hexFormatError">格式: #RRGGBB 喵~</string>
     <string name="introText">MicYou 是一个开源麦克风工具喵~可以把你的安卓设备变成电脑的高质量麦克风喵！支持 Wi-Fi (TCP) 和 USB 连接，提供低延迟音频传输喵~ (≧∇≦)/</string>
-    <string name="ipLabel">IP 喵: </string>
     
     
     
     
-    <string name="ipAllInterfaces">全部喵~</string>
-    <string name="ipAllInterfacesDesc">监听所有网络接口喵~</string>
     <string name="isLatestVersion">已是最新版本喵~ ✓</string>
     <string name="keepScreenOnDesc">使用应用时防止屏幕自动熄灭喵~</string>
+    <string name="floatingMuteLabel">静音悬浮按钮喵~</string>
+    <string name="floatingMuteDesc">串流时在屏幕边缘显示可拖动的静音按钮喵，需要「显示在其他应用上层」权限喵~</string>
+    <string name="floatingMutePermissionRequest">请在系统设置中允许 MicYou 显示在其他应用上层喵，然后重新打开此开关喵~</string>
+    <string name="floatingMutePermissionDenied">没有拿到悬浮窗权限喵，静音悬浮按钮没有开启喵~</string>
+    <string name="floatingMuteEnabled">静音悬浮按钮开好啦喵~ 离开应用就会显示喵~</string>
+    <string name="floatingMuteContentDescription">静音喵~</string>
     <string name="keepScreenOnLabel">保持屏幕常亮喵~</string>
     <string name="languageLabel">语言喵~</string>
     
     <string name="licensesTitle">开源库和许可证喵~</string>
     <string name="logExportFailed">导出日志失败喵... (ToT)</string>
     <string name="logExported">日志已导出到: %s 喵~ ✓</string>
-    <string name="logsSection">日志喵~ 📋</string>
-    <string name="micMuted">麦克风已静音喵... (×_×;)</string>
-    <string name="micNormal">麦克风正常喵~ (๑˃̵ᴗ˂̵)</string>
-    <string name="minimize">最小化喵~</string>
-    <string name="minimizeToTrayLabel">关闭时最小化到托盘喵~</string>
     <string name="mirrorCdkDesc">用Mirror酱镜像下载更新，速度快喵~ 🚀</string>
-    <string name="mirrorCdkExpiredTime">过期时间: %s 喵~</string>
     <string name="mirrorCdkExpiredWarning">CDK快要过期喵~ ⚠️</string>
     <string name="mirrorCdkGetLink">没有CDK？去Mirror酱获取喵~ 🔗</string>
     <string name="mirrorCdkLabel">Mirror酱CDK喵~</string>
     <string name="mirrorCdkPlaceholder">输入 CDK喵...</string>
     <string name="mirrorDownloadDesc">用Mirror酱镜像下载更新，速度快喵~ 🚀</string>
     <string name="mirrorDownloadLabel">镜像下载喵~</string>
-    <string name="missingOn">缺少于喵~</string>
     <string name="modeUsb">USB 喵~</string>
     <string name="modeWifi">Wi-Fi 喵~</string>
     
     <string name="muteLabel">静音喵 (´-ω-`)</string>
-    <string name="newVersionReleased">发现新版本喵~ ✨</string>
-    <string name="noGeneralSettings">没有可用的通用设置喵~ (´・ω・`)</string>
     
     
     
@@ -219,16 +211,8 @@
     
     
     <string name="permissionAllGranted">搞掂喵~ ✓</string>
-    <string name="permissionAllGrantedStatus">所有权限已授予喵 (%1$d/%2$d) ✓</string>
-    <string name="permissionChecking">检查权限中喵... (・_・)</string>
-    <string name="permissionClickToGrant">点授权喵~</string>
     <string name="permissionDialogMessage">MicYou 需要一些权限才能正常工作喵~请查看并授予以下权限喵：</string>
     <string name="permissionDialogTitle">应用权限喵~ (・_・)</string>
-    <string name="permissionGranted">已授权喵~ ✓</string>
-    <string name="permissionManagementLabel">权限管理喵~</string>
-    <string name="permissionMissingWarning">部分权限缺失喵 (%1$d/%2$d 已授予) (ToT)</string>
-    <string name="permissionOpenSettings">打开系统设置喵~</string>
-    <string name="permissionOpenSettingsDesc">如果您拒绝了某个权限喵~需要在系统设置中手动授予喵~</string>
     <string name="permissionOptional">可选喵~</string>
     <string name="permissionPostNotificationsDesc">显示串流状态通知喵~提供更好的用户体验喵~</string>
     <string name="permissionPostNotificationsLabel">通知喵~ 🔔</string>
@@ -236,8 +220,6 @@
     <string name="permissionRecordAudioLabel">麦克风喵~ 🎤</string>
     <string name="permissionRequestButton">授予权限喵~</string>
     <string name="permissionRequired">必选喵~</string>
-    <string name="permissionRequiredHint">必选权限必须授予才能使用本应用喵！(・_・;)</string>
-    <string name="permissionSettingsTitle">应用权限喵~</string>
     
     
     <string name="portLabel">端口喵~</string>
@@ -250,10 +232,8 @@
     <string name="statusConnecting">正在连接喵... (๑•̀ㅂ•́)و✧</string>
     <string name="statusError">出错了喵！(ToT)</string>
     <string name="statusIdle">摸鱼中... ( -ω- )</string>
-    <string name="statusLabel">状态喵: </string>
     <string name="statusStreaming">传输中喵~ (ﾉ&gt;ω&lt;)ﾉ</string>
     <string name="stop">停止喵~</string>
-    <string name="systemConfigTitle">系统配置喵~ ⚙️</string>
     <string name="targetIpLabel">目标 IP (≧∇≦)</string>
     
     <string name="themeColorLabel">主题颜色喵~ 🎨</string>
@@ -287,7 +267,7 @@
     
     <string name="useDynamicColorDesc">用系统主题色做应用主题喵~</string>
     <string name="useDynamicColorLabel">开启动态取色喵~ 🌈</string>
-    <string name="useExpressiveShapesDesc">使用更大的圆角（Material 3 Expressive）喵~ (´・ω・`)</string>
+    <string name="useExpressiveShapesDesc">使用更大的圆角喵~ (´・ω・`)</string>
     <string name="useExpressiveShapesLabel">表达性形状喵~</string>
     
     
@@ -303,8 +283,6 @@
     <string name="contributorsCount">%s contributors</string>
     <string name="updateAvailableMsg">发现新版本喵~ ✨: %s</string>
     
-    <string name="showMore">显示更多喵~</string>
-    <string name="showLess">显示更少喵~</string>
     <string name="audioSourceCamcorder">CAMCORDER (摄像机) 喵~</string>
     <string name="audioSourceMic">MIC (默认) 喵~</string>
     <string name="audioSourceUnprocessed">UNPROCESSED (原始音频) 喵~</string>
@@ -312,17 +290,13 @@
     <string name="audioSourceVoicePerformance">VOICE_PERFORMANCE (低延迟) 喵~</string>
     <string name="audioSourceVoiceRecognition">VOICE_RECOGNITION (语音识别) 喵~</string>
     <string name="audioStreamingService">音频流服务喵~</string>
-    <string name="connectionChannelClosed">连接通道已关闭喵~</string>
     <string name="connectionDisconnected">连接意外关闭了喵：远程设备断开了连接。</string>
     
-    <string name="connectionPipeBroken">管道中断喵：无法向已关闭的连接发送数据。</string>
     <string name="connectionRejected">连接被拒绝喵: 请确保电脑端已开启且电脑端已开启并等待连接。</string>
-    <string name="connectionReset">连接被重置喵：远程设备强制关闭了连接。</string>
-    <string name="connectionSocketClosed">套接字已关闭喵~</string>
     <string name="connectionTimeout">连接超时喵: 请检查网络连接或 IP 地址。</string>
+    <string name="errorUdpPortRange">Wi-Fi 用 TCP + UDP 时，端口要在 1 到 65534 之间喵</string>
     <string name="errorIpAddressEmpty">IP 地址不能是空的喵</string>
     <string name="connectionUnreachable">无法到达主机喵: 请确保手机和电脑在同一个 Wi-Fi 网络下。</string>
-    <string name="done">完成喵~</string>
     
     <string name="errorAudioFormatNotSupported">音频格式不支持喵: 设备不支持 %1$s (%2$s) 格式或当前采样率 %3$dHz</string>
     <string name="errorAudioRecordInitFailed">AudioRecord 初始化失败喵~</string>

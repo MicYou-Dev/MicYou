@@ -13,6 +13,8 @@
  * GNU General Public License for more details.
  */
 
+//! CLI frontend embedded in the single `micyou` executable.
+
 mod commands;
 mod events;
 mod logger;
@@ -20,14 +22,15 @@ mod plugin_cmds;
 mod serve;
 
 use clap::{Parser, Subcommand};
+use std::ffi::OsString;
 
 #[derive(Parser)]
 #[command(
-    name = "micyou-cli",
+    name = "micyou cli",
     version,
     about = "MicYou CLI - turn your Android device into a PC microphone",
     long_about = "MicYou CLI runs the audio server with minimal memory footprint.\n\
-                  Use `micyou-cli serve` to start the server, or `micyou-cli --help` for all commands."
+                  Use `micyou cli serve` to start the server, or `micyou cli --help` for all commands."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -99,7 +102,7 @@ enum SettingsAction {
         /// 设置键名，如 gain / nsEnabled / outputBufferMs
         key: Option<String>,
     },
-    /// 修改设置，如 `micyou-cli settings set gain 10`
+    /// 修改设置，如 `micyou cli settings set gain 10`
     Set {
         /// 设置键名
         key: String,
@@ -114,7 +117,7 @@ enum SettingsAction {
 enum ChainAction {
     /// 显示当前处理链路
     List,
-    /// 设置处理链路顺序，如 `micyou-cli chain set AEC,NoiseReduction,Dereverb`
+    /// 设置处理链路顺序，如 `micyou cli chain set AEC,NoiseReduction,Dereverb`
     Set {
         /// 逗号分隔的链路项
         chain: String,
@@ -125,7 +128,7 @@ enum ChainAction {
 enum ServerAction {
     /// 显示当前服务器连接设置
     Get,
-    /// 修改服务器设置，如 `micyou-cli server set port 8554` / `micyou-cli server set mode usb`
+    /// 修改服务器设置，如 `micyou cli server set port 8554` / `micyou cli server set mode usb`
     Set {
         /// 键名：port / webPort / mode / bindAddress / autoBind / outputDevice
         key: String,
@@ -134,17 +137,27 @@ enum ServerAction {
     },
 }
 
-#[tokio::main]
-async fn main() {
+/// Run the CLI frontend. `args` are the arguments after the leading `cli`
+/// mode selector.
+pub fn run(args: impl IntoIterator<Item = OsString>) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     micyou_core::platform::alsa::filter_alsa_stderr();
 
-    let cli = Cli::parse();
+    let cli = Cli::parse_from(std::iter::once(OsString::from("micyou cli")).chain(args));
     logger::init(match cli.command {
         Commands::Serve { quiet: false, .. } => log::LevelFilter::Info,
         _ => log::LevelFilter::Warn,
     });
-    let result = match cli.command {
+
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| format!("failed to start async runtime: {e}"))?;
+    runtime.block_on(dispatch(cli.command))
+}
+
+async fn dispatch(command: Commands) -> Result<(), String> {
+    match command {
         Commands::Serve {
             port,
             mode,
@@ -225,17 +238,10 @@ async fn main() {
             }
             ServerAction::Set { key, value } => commands::cmd_server_set(&key, &value),
         },
-        Commands::Plugin { action } => {
-            plugin_cmds::run(action)
-        }
+        Commands::Plugin { action } => plugin_cmds::run(action),
         Commands::Config => {
             commands::cmd_config_path();
             Ok(())
         }
-    };
-
-    if let Err(e) = result {
-        eprintln!("error: {e}");
-        std::process::exit(1);
     }
 }

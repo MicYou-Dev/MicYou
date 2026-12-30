@@ -594,6 +594,8 @@ async fn handle_client(
     };
     drop(old);
     drop(_takeover_guard);
+    #[cfg(target_os = "macos")]
+    let _input_session = crate::platform::blackhole::follow_input(&takeover_token);
 
     log::info!("Handshake successful with {} ({:?})", addr, platform);
     let device_info = DeviceInfo {

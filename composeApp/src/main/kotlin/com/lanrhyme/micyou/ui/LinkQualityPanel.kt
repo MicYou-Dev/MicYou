@@ -15,14 +15,6 @@
 
 package com.lanrhyme.micyou.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,18 +28,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lanrhyme.micyou.R
 import com.lanrhyme.micyou.audio.LinkQuality
-import com.lanrhyme.micyou.ui.background.HazeSurface
-import com.lanrhyme.micyou.ui.compose.haze.HazeState
+import com.lanrhyme.micyou.ui.kit.MicButton
 import java.util.Locale
 
 /**
@@ -60,121 +48,77 @@ fun LinkQualityToggleButton(
     rttMs: Int? = null,
     onToggle: () -> Unit
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.9f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioHighBouncy),
-        label = "linkQualityBtnScale"
-    )
-    val bgColor by animateColorAsState(
-        targetValue = if (isActive) MaterialTheme.colorScheme.primaryContainer
-        else MaterialTheme.colorScheme.surfaceContainerHighest,
-        animationSpec = tween(200),
-        label = "linkQualityBtnBg"
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (isActive) MaterialTheme.colorScheme.onPrimaryContainer
-        else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = tween(200),
-        label = "linkQualityBtnContent"
-    )
-
-    Surface(
-        shape = MaterialTheme.shapes.small,
-        color = bgColor,
-        modifier = Modifier.scale(scale).clickable(interactionSource, null) { onToggle() }
-    ) {
+    MicButton(onToggle, primary = isActive) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(
-                Icons.Filled.Speed,
-                contentDescription = stringResource(R.string.linkQualityLabel),
-                tint = contentColor,
-                modifier = Modifier.size(18.dp)
-            )
+            Icon(Icons.Filled.Speed, null, Modifier.size(18.dp))
             Text(
                 if (rttMs != null) "${stringResource(R.string.linkQualityLabel)} $rttMs ms"
-                else stringResource(R.string.linkQualityLabel),
-                style = MaterialTheme.typography.labelMedium,
-                color = contentColor
+                else stringResource(R.string.linkQualityLabel)
             )
         }
     }
 }
 
 /**
- * 链路质量面板：RTT / 抖动 / 丢包 / 端到端延迟，全部由桌面端测量后回传，
- * 手机端只负责展示（手机不主动发 ping）。
+ * 链路质量面板内容：RTT / 抖动 / 丢包 / 端到端延迟，全部由桌面端测量后回传，
+ * 手机端只负责展示（手机不主动发 ping）。外层由 [Panel] 提供卡片背景。
  */
 @Composable
 fun LinkQualityPanel(
     quality: LinkQuality?,
-    cardOpacity: Float = 1f,
-    hazeState: HazeState? = null,
-    enableHazeEffect: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    HazeSurface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceBright.copy(alpha = cardOpacity),
-        hazeColor = MaterialTheme.colorScheme.surfaceBright.copy(alpha = cardOpacity * 0.7f),
-        modifier = modifier.fillMaxWidth(),
-        hazeState = hazeState,
-        enabled = enableHazeEffect
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    Icons.Filled.Speed,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    stringResource(R.string.linkQualityLabel),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f)
-                )
-                if (quality != null) {
-                    GradeBadge(quality)
-                }
-            }
-
-            if (quality == null) {
-                Text(
-                    stringResource(R.string.linkQualityWaiting),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                MetricRow(stringResource(R.string.linkQualityRtt), "${quality.rttMs} ms")
-                MetricRow(
-                    stringResource(R.string.linkQualityJitter),
-                    String.format(Locale.US, "%.1f ms", quality.jitterMs)
-                )
-                MetricRow(
-                    stringResource(R.string.linkQualityLoss),
-                    String.format(Locale.US, "%.2f%%", quality.packetLoss * 100f)
-                )
-                MetricRow(stringResource(R.string.linkQualityLatency), "${quality.latencyMs} ms")
-            }
-
+            Icon(
+                Icons.Filled.Speed,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
             Text(
-                stringResource(R.string.linkQualityHint),
-                style = MaterialTheme.typography.labelSmall,
+                stringResource(R.string.linkQualityLabel),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f)
+            )
+            if (quality != null) {
+                GradeBadge(quality)
+            }
+        }
+
+        if (quality == null) {
+            Text(
+                stringResource(R.string.linkQualityWaiting),
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        } else {
+            MetricRow(stringResource(R.string.linkQualityRtt), "${quality.rttMs} ms")
+            MetricRow(
+                stringResource(R.string.linkQualityJitter),
+                String.format(Locale.US, "%.1f ms", quality.jitterMs)
+            )
+            MetricRow(
+                stringResource(R.string.linkQualityLoss),
+                String.format(Locale.US, "%.2f%%", quality.packetLoss * 100f)
+            )
+            MetricRow(stringResource(R.string.linkQualityLatency), "${quality.latencyMs} ms")
         }
+
+        Text(
+            stringResource(R.string.linkQualityHint),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

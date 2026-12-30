@@ -25,8 +25,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.lanrhyme.micyou.audio.AudioEngine
+import com.lanrhyme.micyou.audio.AndroidAudioSource
 import com.lanrhyme.micyou.audio.AudioFormat
 import com.lanrhyme.micyou.audio.ChannelCount
+import com.lanrhyme.micyou.audio.HardwareAecSessionStatus
 import com.lanrhyme.micyou.audio.SampleRate
 import com.lanrhyme.micyou.network.ConnectionErrorDetails
 import com.lanrhyme.micyou.network.DiscoveredDevice
@@ -36,6 +38,7 @@ import com.lanrhyme.micyou.settings.SettingsViewModel
 import com.lanrhyme.micyou.soundpad.SoundPadController
 import com.lanrhyme.micyou.soundpad.SoundPadUiState
 import com.lanrhyme.micyou.theme.ThemeMode
+import com.lanrhyme.micyou.theme.DefaultSeedArgb
 import com.lanrhyme.micyou.ui.background.BackgroundSettings
 import com.lanrhyme.micyou.update.UpdateCheckResult
 import com.lanrhyme.micyou.update.UpdateInfo
@@ -92,14 +95,15 @@ data class AppUiState(
     val showErrorDialog: Boolean = false,
     val errorDetails: ConnectionErrorDetails? = null,
 
-    // UDP Warning Dialog State
-    val showUdpWarningDialog: Boolean = false,
-
     val androidAudioSourceName: String = "Mic",
+    val enableHardwareAec: Boolean = false,
+    val isHardwareAecAvailable: Boolean = false,
+    val aecSessionStatus: HardwareAecSessionStatus = HardwareAecSessionStatus.Inactive,
+    val activeAudioSource: AndroidAudioSource? = null,
 
     // Settings State
     val themeMode: ThemeMode = ThemeMode.System,
-    val seedColor: Long = 0xFF1565C0,
+    val seedColor: Long = DefaultSeedArgb,
     val useDynamicColor: Boolean = false,
     val oledPureBlack: Boolean = false,
     val paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
@@ -111,6 +115,7 @@ data class AppUiState(
     val reconnectIntervalSeconds: Int = 5,
     val reconnectPeriodicMinutes: Int = 5,
     val keepScreenOn: Boolean = false,
+    val floatingMuteButton: Boolean = false,
     val autoCheckUpdate: Boolean = true,
     val useMirrorDownload: Boolean = false,
     val mirrorCdk: String = "",
@@ -242,8 +247,11 @@ class MainViewModel : ViewModel() {
                         isAutoConfig = audioState.isAutoConfig,
                         showErrorDialog = audioState.showErrorDialog,
                         errorDetails = audioState.errorDetails,
-                        showUdpWarningDialog = audioState.showUdpWarningDialog,
                         androidAudioSourceName = audioState.androidAudioSourceName,
+                        enableHardwareAec = audioState.enableHardwareAec,
+                        isHardwareAecAvailable = audioState.isHardwareAecAvailable,
+                        aecSessionStatus = audioState.aecSessionStatus,
+                        activeAudioSource = audioState.activeAudioSource,
                         themeMode = settingsState.themeMode,
                         seedColor = settingsState.seedColor,
                         useDynamicColor = settingsState.useDynamicColor,
@@ -257,6 +265,7 @@ class MainViewModel : ViewModel() {
                         reconnectIntervalSeconds = settingsState.reconnectIntervalSeconds,
                         reconnectPeriodicMinutes = settingsState.reconnectPeriodicMinutes,
                         keepScreenOn = settingsState.keepScreenOn,
+                        floatingMuteButton = settingsState.floatingMuteButton,
                         autoCheckUpdate = settingsState.autoCheckUpdate,
                         useMirrorDownload = settingsState.useMirrorDownload,
                         mirrorCdk = settingsState.mirrorCdk,
@@ -301,9 +310,9 @@ class MainViewModel : ViewModel() {
     fun setChannelCount(count: ChannelCount) = audioStreamViewModel.setChannelCount(count)
     fun setAudioFormat(format: AudioFormat) = audioStreamViewModel.setAudioFormat(format)
     fun setAndroidAudioSource(sourceName: String) = audioStreamViewModel.setAndroidAudioSource(sourceName)
+    fun setEnableHardwareAec(enabled: Boolean) = audioStreamViewModel.setEnableHardwareAec(enabled)
     fun setAutoConfig(enabled: Boolean) = audioStreamViewModel.setAutoConfig(enabled)
     fun dismissErrorDialog() = audioStreamViewModel.dismissErrorDialog()
-    fun dismissUdpWarningDialog() = audioStreamViewModel.dismissUdpWarningDialog()
     fun retryAfterError() = audioStreamViewModel.retryAfterError()
 
     // Settings methods
@@ -325,6 +334,7 @@ class MainViewModel : ViewModel() {
     /** Called once the microphone permission is available at startup. */
     fun onStartupPermissionsGranted() = audioStreamViewModel.onStartupPermissionsGranted()
     fun setKeepScreenOn(enabled: Boolean) = settingsViewModel.setKeepScreenOn(enabled)
+    fun setFloatingMuteButton(enabled: Boolean) = settingsViewModel.setFloatingMuteButton(enabled)
     fun setVisualizerStyle(style: VisualizerStyle) = settingsViewModel.setVisualizerStyle(style)
     fun setAutoCheckUpdate(enabled: Boolean) = settingsViewModel.setAutoCheckUpdate(enabled)
     fun setUseMirrorDownload(enabled: Boolean) = settingsViewModel.setUseMirrorDownload(enabled)
@@ -365,7 +375,9 @@ class MainViewModel : ViewModel() {
     /** 展开/收起手机端的链路质量面板。 */
     fun toggleLinkPanel() {
         _linkPanelOpen.value = !_linkPanelOpen.value
-    }    fun soundPadPlay(soundId: String) = soundPadController.play(soundId)
+    }
+
+    fun soundPadPlay(soundId: String) = soundPadController.play(soundId)
     fun soundPadStop(sessionId: Long? = null) = soundPadController.stop(sessionId)
     fun soundPadSeek(sessionId: Long, positionMs: Long) = soundPadController.seek(sessionId, positionMs)
     fun soundPadSetVolume(sessionId: Long, volume: Float) = soundPadController.setVolume(sessionId, volume)

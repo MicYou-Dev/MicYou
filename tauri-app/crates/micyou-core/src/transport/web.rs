@@ -488,6 +488,8 @@ async fn handle_ws_socket(
     _permit: OwnedSemaphorePermit,
 ) {
     let (generation, cancel, replaced) = state.active_sender.activate(&state.shutdown);
+    #[cfg(target_os = "macos")]
+    let _input_session = crate::platform::blackhole::follow_input(&cancel);
     let count = if replaced {
         state.client_count.load(Ordering::SeqCst)
     } else {

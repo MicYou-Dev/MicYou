@@ -2,7 +2,6 @@ import { invoke } from '@tauri-apps/api/core';
 import type {
   AecStatus,
   AudioDspSettings,
-  BlackHoleResult,
   BlackHoleStatus,
   BlurRect,
   InstalledTheme,
@@ -58,8 +57,6 @@ export interface Commands {
   check_steam_audio: { args: NoArgs; result: boolean };
   install_steam_audio: { args: NoArgs; result: VirtualAudioResult };
   check_blackhole: { args: NoArgs; result: BlackHoleStatus };
-  set_blackhole_as_input: { args: NoArgs; result: BlackHoleResult };
-  restore_input_device: { args: NoArgs; result: BlackHoleResult };
 
   // Network
   enable_usb_mode: { args: { port: number; deviceSerial: string | null }; result: UsbModeResult };

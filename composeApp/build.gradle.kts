@@ -229,9 +229,9 @@ dependencies {
             exclude(group = "org.jetbrains.compose.animation")
         }
     }
-    // haze-blur only exists from Haze 2; the compat bridge draws no blur.
     if (!androidCompat) {
-        implementation(libs.haze.blur)
+        // RevoUI requires API 23. The API 21 flavor uses the Material controls in src/compat.
+        implementation(libs.revo.ui)
     }
     implementation(libs.materialKolor) {
         if (androidCompat) {
@@ -244,5 +244,6 @@ dependencies {
     }
     implementation(libs.concentus)
 
+    testImplementation("junit:junit:4.13.2")
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

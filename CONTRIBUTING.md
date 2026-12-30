@@ -15,8 +15,8 @@ We welcome bug reports, feature requests, code contributions, and translations.
     - `micyou-protocol` — network protocol definitions (Protobuf)
     - `micyou-audio` — audio transport, buffering, and DSP processing chain
     - `micyou-plugin` — plugin framework (Native and WASM runtimes)
-    - `micyou-cli` — command-line server (binary `micyou-cli`)
-    - `micyou-tui` — interactive terminal dashboard (binary `micyou-tui`)
+    - `micyou-cli` — command-line frontend library (launched as `micyou cli ...`)
+    - `micyou-tui` — interactive terminal frontend library (launched as `micyou tui`)
 - `plugins/` — example plugins and development resources
 - `docs/` — project documentation (including plugin specifications and development guides)
 - `img/` — README and project screenshots
@@ -64,6 +64,13 @@ the HTML and Alpine assets. It supports UI and language checks, but provides no
 audio server or WebSocket endpoint. Browser storage is scoped to each origin,
 so preferences saved here do not affect the installed app or a different port.
 
+The phone web client chooses language in this order: a valid `?lang=en` or
+`?lang=zh` URL parameter, a previously selected language, the browser's first
+supported preferred language, a supported `navigator.language` fallback, then
+English. A URL override is not saved; language choices made in the menu are
+saved per origin. QR links may use `?lang=en` to request English without
+changing the default for other MicYou users.
+
 For automated checks (Node 24 and the pinned Bun version):
 
 ```bash
@@ -80,7 +87,7 @@ path-filtered **Web Client** workflow without building Android or the desktop.
 
 The production server embeds the HTML at Rust compile time. For an end-to-end
 phone/audio test after editing it, close the installed app and run
-`cargo run -p micyou-cli -- serve --mode web --port 8443` from `tauri-app`, or
+`cargo run -p micyou-app -- cli serve --mode web --port 8443` from `tauri-app`, or
 rebuild the desktop GUI. Opening the static preview does not modify an installed
 MicYou executable.
 
@@ -98,11 +105,11 @@ The desktop server can also run without the GUI:
 
 ```bash
 cd tauri-app
-cargo run -p micyou-cli -- serve    # CLI (headless; run `cargo run -p micyou-cli -- --help` for all commands)
-cargo run -p micyou-tui             # interactive TUI dashboard
+cargo run -p micyou-app -- cli serve    # CLI (headless; run `cargo run -p micyou-app -- cli --help` for all commands)
+cargo run -p micyou-app -- tui          # interactive TUI dashboard
 ```
 
-The GUI, CLI, and TUI all share the same server configuration and DSP settings.
+The GUI, CLI, and TUI are modes of the same `micyou` executable and share the same server configuration and DSP settings.
 
 ### Versioning
 

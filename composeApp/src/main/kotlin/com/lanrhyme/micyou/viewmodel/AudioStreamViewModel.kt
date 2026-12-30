@@ -28,13 +28,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.lanrhyme.micyou.audio.AndroidAudioSource
 import com.lanrhyme.micyou.audio.AudioEngine
 import com.lanrhyme.micyou.audio.AudioFormat
 import com.lanrhyme.micyou.audio.ChannelCount
+import com.lanrhyme.micyou.audio.HardwareAecSessionStatus
 import com.lanrhyme.micyou.audio.SampleRate
 import com.lanrhyme.micyou.audio.availableAudioFormats
 import com.lanrhyme.micyou.audio.defaultAudioFormat
-import com.lanrhyme.micyou.network.calculateUdpPort
+import com.lanrhyme.micyou.network.UDP_PORT_OFFSET
 import com.lanrhyme.micyou.network.ConnectionErrorDetails
 import com.lanrhyme.micyou.network.ConnectionErrorHelper
 import com.lanrhyme.micyou.network.DeviceDiscoveryManager
@@ -64,11 +66,24 @@ data class AudioStreamUiState(
     val showErrorDialog: Boolean = false,
     val errorDetails: ConnectionErrorDetails? = null,
 
-    // UDP Warning Dialog State
-    val showUdpWarningDialog: Boolean = false,
-
-    val androidAudioSourceName: String = "Mic"
+    val androidAudioSourceName: String = "Mic",
+    val enableHardwareAec: Boolean = false,
+    val isHardwareAecAvailable: Boolean = false,
+    val aecSessionStatus: HardwareAecSessionStatus = HardwareAecSessionStatus.Inactive,
+    val activeAudioSource: AndroidAudioSource? = null
 )
+
+private val AudioStreamUiState.tcpPort: Int
+    get() = port.toIntOrNull()?.takeIf { it in 1..65535 } ?: Constants.DEFAULT_TCP_PORT
+
+// USB always connects to loopback. Wi-Fi with UDP also needs the next port after TCP.
+private fun AudioStreamUiState.targetError(): Int? = when {
+    mode == ConnectionMode.Usb -> null
+    ipAddress.isBlank() -> R.string.errorIpAddressEmpty
+    transportProtocol == TransportProtocol.Both &&
+        tcpPort + UDP_PORT_OFFSET > 65535 -> R.string.errorUdpPortRange
+    else -> null
+}
 
 class AudioStreamViewModel : ViewModel() {
     private val _audioEngine = AudioEngine()
@@ -139,8 +154,10 @@ class AudioStreamViewModel : ViewModel() {
     // 校验已保存的格式在当前设备是否可用，不可用则回退到安全默认值
     val effectiveAudioFormat = if (availableAudioFormats().contains(savedAudioFormat)) savedAudioFormat else defaultAudioFormat()
 
-    val savedAndroidAudioSourceName = settings.getString("android_audio_source", "Mic")
-    val savedIsAutoConfig = settings.getBoolean("is_auto_config", true)
+        val savedSource = AndroidAudioSource.resolve(settings.getString("android_audio_source", "Mic"))
+        val savedIsAutoConfig = settings.getBoolean("is_auto_config", true)
+        val aecAvailable = AudioEngine.isHardwareAecAvailable()
+        val savedEnableHardwareAec = settings.getBoolean("enable_hardware_aec", false) && aecAvailable
 
         _uiState.update {
             it.copy(
@@ -151,10 +168,15 @@ class AudioStreamViewModel : ViewModel() {
                 sampleRate = savedSampleRate,
                 channelCount = savedChannelCount,
                 audioFormat = effectiveAudioFormat,
-                androidAudioSourceName = savedAndroidAudioSourceName,
-                isAutoConfig = savedIsAutoConfig
+                androidAudioSourceName = savedSource.name,
+                isAutoConfig = savedIsAutoConfig,
+                enableHardwareAec = savedEnableHardwareAec,
+                isHardwareAecAvailable = aecAvailable
             )
         }
+
+        _audioEngine.setAudioSource(savedSource)
+        _audioEngine.setEnableAec(savedEnableHardwareAec)
 
         // Apply auto config on startup if enabled
         if (savedIsAutoConfig) {
@@ -179,17 +201,25 @@ class AudioStreamViewModel : ViewModel() {
 
         auxiliaryScope.launch {
             _audioEngine.lastError.collect { error ->
-                if (error == "UDP_AUDIO_WARNING") {
-                    _uiState.update { it.copy(showUdpWarningDialog = true) }
-                } else {
-                    _uiState.update { it.copy(errorMessage = error) }
-                }
+                _uiState.update { it.copy(errorMessage = error) }
             }
         }
 
         auxiliaryScope.launch {
             _audioEngine.isMuted.collect { muted ->
                 _uiState.update { it.copy(isMuted = muted) }
+            }
+        }
+
+        auxiliaryScope.launch {
+            _audioEngine.aecSessionStatus.collect { status ->
+                _uiState.update { it.copy(aecSessionStatus = status) }
+            }
+        }
+
+        auxiliaryScope.launch {
+            _audioEngine.activeAudioSource.collect { source ->
+                _uiState.update { it.copy(activeAudioSource = source) }
             }
         }
 
@@ -211,10 +241,10 @@ class AudioStreamViewModel : ViewModel() {
     }
 
     fun toggleMute() {
-        val newMuteState = !_uiState.value.isMuted
-        auxiliaryScope.launch {
-            _audioEngine.setMute(newMuteState)
-        }
+        // Flip on the engine, the single source of truth, so the floating
+        // overlay and the in-app button cannot overwrite each other with a
+        // stale snapshot of the UI state.
+        _audioEngine.toggleMute()
     }
 
     fun startStream() {
@@ -241,45 +271,32 @@ class AudioStreamViewModel : ViewModel() {
 
     private suspend fun startStreamInternal(autoReconnectAttempt: Boolean = false) {
         Logger.i("AudioStreamViewModel", "Starting stream")
-        val mode = _uiState.value.mode
-        val ip = _uiState.value.ipAddress.trim()
-
-        // 端口验证：确保端口在有效范围内 (1-65535)
-        val rawPort = _uiState.value.port.toIntOrNull()
-        val port = when {
-            rawPort == null -> {
-                Logger.w("AudioStreamViewModel", "Invalid port format: ${_uiState.value.port}, using default ${Constants.DEFAULT_TCP_PORT}")
-                Constants.DEFAULT_TCP_PORT
-            }
-            rawPort <= 0 || rawPort > 65535 -> {
-                Logger.w("AudioStreamViewModel", "Port out of range: $rawPort, using default ${Constants.DEFAULT_TCP_PORT}")
-                Constants.DEFAULT_TCP_PORT
-            }
-            else -> rawPort
-        }
-
-        // Hostnames and IPv6 are valid targets, so only an empty field is rejected here.
-        if (ip.isBlank()) {
-            Logger.e("AudioStreamViewModel", "IP address is empty")
+        val target = _uiState.value
+        val mode = target.mode
+        val ip = target.ipAddress.trim()
+        val port = target.tcpPort
+        target.targetError()?.let { error ->
+            val message = getString(error)
             _uiState.update {
                 it.copy(
                     streamState = StreamState.Error,
-                    errorMessage = getString(R.string.errorIpAddressEmpty),
+                    errorMessage = message,
+                    errorDetails = null,
                     showErrorDialog = !autoReconnectAttempt
                 )
             }
             return
         }
 
-        val sampleRate = _uiState.value.sampleRate
-        val channelCount = _uiState.value.channelCount
-        val audioFormat = _uiState.value.audioFormat
+        val sampleRate = target.sampleRate
+        val channelCount = target.channelCount
+        val audioFormat = target.audioFormat
 
         _uiState.update { it.copy(streamState = StreamState.Connecting, errorMessage = null, showErrorDialog = false, errorDetails = null) }
 
         try {
             Logger.d("AudioStreamViewModel", "Calling _audioEngine.start()")
-            _audioEngine.start(ip, port, mode, true, sampleRate, channelCount, audioFormat, _uiState.value.transportProtocol)
+            _audioEngine.start(ip, port, mode, true, sampleRate, channelCount, audioFormat, target.transportProtocol)
             Logger.i("AudioStreamViewModel", "Stream started successfully")
         } catch (e: kotlinx.coroutines.CancellationException) {
             Logger.i("AudioStreamViewModel", "Stream start cancelled by user")
@@ -456,9 +473,17 @@ class AudioStreamViewModel : ViewModel() {
     }
 
     fun setAndroidAudioSource(sourceName: String) {
-        _uiState.update { it.copy(androidAudioSourceName = sourceName) }
-        settings.putString("android_audio_source", sourceName)
-        _audioEngine.setAudioSource(sourceName)
+        val source = AndroidAudioSource.resolve(sourceName)
+        _uiState.update { it.copy(androidAudioSourceName = source.name) }
+        settings.putString("android_audio_source", source.name)
+        _audioEngine.setAudioSource(source)
+    }
+
+    fun setEnableHardwareAec(enabled: Boolean) {
+        if (enabled && !_uiState.value.isHardwareAecAvailable) return
+        _uiState.update { it.copy(enableHardwareAec = enabled) }
+        settings.putBoolean("enable_hardware_aec", enabled)
+        _audioEngine.setEnableAec(enabled)
     }
 
     fun setAutoConfig(enabled: Boolean) {
@@ -470,11 +495,14 @@ class AudioStreamViewModel : ViewModel() {
     }
 
     fun dismissErrorDialog() {
-        _uiState.update { it.copy(showErrorDialog = false) }
-    }
-
-    fun dismissUdpWarningDialog() {
-        _uiState.update { it.copy(showUdpWarningDialog = false) }
+        _uiState.update {
+            // No connection was attempted for an invalid target. Don't leave a stale error on the console.
+            if (it.streamState == StreamState.Error && it.errorDetails == null && it.targetError() != null) {
+                it.copy(streamState = StreamState.Idle, errorMessage = null, showErrorDialog = false)
+            } else {
+                it.copy(showErrorDialog = false)
+            }
+        }
     }
 
     fun retryAfterError() {
@@ -565,7 +593,7 @@ class AudioStreamViewModel : ViewModel() {
                     break
                 }
                 // The saved target can never connect; stop instead of looping on it.
-                if (_uiState.value.ipAddress.isBlank()) break
+                if (_uiState.value.targetError() != null) break
 
                 delay(intervalMs)
                 if (reconnectGeneration != generation) break
@@ -593,7 +621,7 @@ class AudioStreamViewModel : ViewModel() {
                 Logger.i("AudioStreamViewModel", "Auto reconnect succeeded")
                 break
             }
-            if (_uiState.value.ipAddress.isBlank()) break
+            if (_uiState.value.targetError() != null) break
         }
 
         if (reconnectGeneration == generation) {

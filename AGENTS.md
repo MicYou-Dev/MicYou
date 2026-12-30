@@ -7,7 +7,7 @@ MicYou turns an Android phone into a PC microphone: the phone captures and strea
 Two codebases share one wire protocol:
 
 - `composeApp/`: the Android client, a single Gradle module (Kotlin, Jetpack Compose, Material 3)
-- `tauri-app/`: the desktop app, a Rust workspace plus a Vue 3 frontend; one Tauri-free core (`micyou-core`) drives three frontends: GUI (`micyou`), CLI (`micyou-cli`) and TUI (`micyou-tui`)
+- `tauri-app/`: the desktop app, a Rust workspace plus a Vue 3 frontend; one Tauri-free core (`micyou-core`) drives three frontends in a single `micyou` executable: GUI (default), CLI (`micyou cli ...`) and TUI (`micyou tui ...`)
 
 ```mermaid
 flowchart LR
@@ -17,8 +17,8 @@ flowchart LR
   J --> D[DSP: AEC, NR, dereverb, EQ, AGC, VAD, plugins]
   D --> O[output thread: cpal / virtual mic / WebSocket]
   G[Vue GUI] -- "invoke / listen" --> C[micyou-core server::start_server]
-  L[micyou-cli serve] --> C
-  Y[micyou-tui] --> C
+  L[micyou cli serve] --> C
+  Y[micyou tui] --> C
   C --> U & T
 ```
 
@@ -38,7 +38,7 @@ flowchart LR
 - `service/MicYouTileService.kt`: Quick Settings tile that starts and stops streaming
 - Settings live in SharedPreferences (`android_mic_prefs`), not DataStore, modelled as enums in `audio/AudioSettings.kt`; wire constants live in `util/Constants.kt` and `network/Protocol.kt`
 - `AudioStreamViewModel` owns the connection policy: `auto_start` connects once the microphone permission is granted at launch, and `auto_reconnect` retries an unexpected disconnect `reconnect_retry_count` times every `reconnect_interval_seconds`, then repeats the burst every `reconnect_periodic_minutes` (0 = off). An explicit stop or a manual connect cancels the retry loop; retries stay silent and only the final failure opens the error dialog
-- Haze is reached only through `ui/compose/haze/HazeBridge.kt`, which exists twice: `src/normal` maps onto Haze 2 `hazeBlur`, `src/compat` draws a plain background
+- Haze is reached only through `ui/compose/haze/HazeBridge.kt`, which exists twice: `src/normal` uses the Haze 1 `hazeEffect` API required by RevoUI 0.1.1, `src/compat` draws a plain background
 
 ### api21 compat build
 
@@ -58,7 +58,7 @@ Workspace crates under `tauri-app/crates/`:
 | `micyou-core` | everything server-side, no Tauri dependency: `server/` (state, lifecycle, service, audio pipeline, output), `transport/` (tcp, udp, web, jitter buffer, opus, session, net_bind), `plugins/`, `platform/` (adb, pipewire, steam_audio, vbcable, blackhole, accent, firewall, terminal), `config`, `settings`, `events`, `host`, `modes`, `mode_lock` |
 | `micyou-audio` | cpal output engine, DSP chain (native PureVox6/AEC7 models embedded via `micyou-infer`, RNNoise noise suppression), loopback capture |
 | `micyou-plugin` | plugin runtime: manifest, WASM sandbox (wasmi with fuel limits), native C ABI (libloading), bus, DSP hook |
-| `micyou-cli`, `micyou-tui` | headless frontends on `micyou-core`, no Tauri in their dependency tree; bundled into the GUI as Tauri sidecars (`externalBin`) by `prepare-sidecars.js` |
+| `micyou-cli`, `micyou-tui` | headless frontend libraries on `micyou-core`, no Tauri in their dependency tree; linked into the single `micyou` executable and selected by its launch arguments (`cli`/`--cli`, `tui`/`--tui`) |
 
 `tauri-app/src-tauri/` is a thin GUI shell: `app.rs` (builder, setup, every command in `invoke_handler`), `commands/`, `events.rs` (`TauriEventSink`), `host.rs` (`TauriHost`), `tray.rs`, `window.rs`, `kwin_effects.rs` (KWin blur and shadow on the GDK Wayland surface), and three macOS-only modules that are no-ops elsewhere: `macos_window.rs` (native traffic-light placement through `objc`; `inset_y` maps to a control centre `inset_y + 2` px from the window top), `menubar.rs` (app menu descriptor model plus the native builder behind `app.set_menu`) and `macos_dock.rs` (`NSDockTile` badge)
 
@@ -78,7 +78,7 @@ Frontend integration:
 - Every frontend builds `ServerState::new(events, host, resource_hint)` and calls `server::start_server` / `stop_server`; runtime controls (mute, monitoring, DSP settings) go through `ServerState::controls()`, which the plugin host API shares
 - Events fan out through the `ServerEvents` trait: `TauriEventSink`, `CliEventSink` (log lines), `TuiEventSink` (throttled channel)
 - OS integration (open URL, notify, global hotkeys, plugin panel windows) goes through `HostIntegration`: `TauriHost` for the GUI, `HeadlessHost` (feature `headless-host`) for CLI and TUI
-- GUI, CLI and TUI exclude each other through a `mode.lock` file
+- GUI, CLI and TUI exclude each other through a `mode.lock` file; the GUI hands off to a terminal frontend by opening a terminal that runs the same executable with `cli serve` or `tui`
 
 Shared config in `~/.config/micyou/` (Linux) or `%APPDATA%\micyou` (Windows), read and written by all three frontends: `settings.json` (DSP), `server.json` (port 8554, webPort 8443, mode, bindAddress, outputDevice), `ui.json` (language, theme), `theme.json` (theme colors exported from the GUI to CLI and TUI)
 
@@ -114,12 +114,12 @@ Shared config in `~/.config/micyou/` (Linux) or `%APPDATA%\micyou` (Windows), re
 # Desktop, from tauri-app/
 bun run dev            # licenses + Vite on port 1420 (strict)
 bun run build          # licenses + vue-tsc --noEmit + vite build
-bun run tauri dev      # prepare-sidecars:dev + dev
-bun run tauri build    # sync-version + prepare-sidecars + build
+bun run tauri dev      # build-tray-icon + dev
+bun run tauri build    # sync-version + build-tray-icon + build
 cargo test             # all Rust unit tests
 cargo clippy --workspace --all-targets
-cargo run -p micyou-cli -- serve
-cargo run -p micyou-tui
+cargo run -p micyou-app -- cli serve
+cargo run -p micyou-app -- tui
 ```
 
 `bun run tauri` goes through `run-tauri.js`, which sets `NO_STRIP=1` on Linux (linuxdeploy's strip cannot read RELR sections) and frees port 1420 before `dev`
@@ -138,9 +138,9 @@ cargo run -p micyou-tui
 ## Testing and QA
 
 - Rust unit tests live mostly in `micyou-core`, plus `micyou-audio`, `micyou-plugin`, `micyou-tui` and `src-tauri`; `micyou-protocol` and `micyou-cli` have none; there are no integration test directories
-- Android has no tests (kotlin-test in the version catalog is unused)
+- Android audio source tests live in `composeApp/src/test`. Run `./gradlew :composeApp:testDebugUnitTest` for the standard build and repeat with `-Pmicyou.androidCompat=api21` for the compatibility build.
 - Gates to keep green: `cargo test`, `cargo clippy`, `bun run build` (the only frontend type check) and `./gradlew :composeApp:assembleDebug`; there is no lint or format wiring, `.prettierrc` exists but nothing runs it
-- End-to-end verification is manual: phone → server → virtual mic; `micyou-cli serve` with `adb reverse` is the quickest desktop side for device tests
+- End-to-end verification is manual: phone → server → virtual mic; `micyou cli serve` with `adb reverse` is the quickest desktop side for device tests
 - CI (`.github/workflows/`): `development.yml` builds the debug APK and Tauri bundles on Windows, macOS (arm64 and x86_64) and Linux; `release.yml` and `pre-release.yml` publish GitHub and MirrorChyan releases; Android jobs run with `continue-on-error: true` and never block releases; `opencode.yml` runs an AI review on PR comments
 
 ## Toolchain

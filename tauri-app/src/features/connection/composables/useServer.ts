@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n';
 import QRCode from 'qrcode';
 import { analyzeError, generateErrorDetails, type ConnectionErrorDetails } from '../utils/connectionError';
 import { muteSyncEnabled } from './useMuteSync';
-import { isMacOS } from '@/shared/lib/os';
 import { useListeners } from '@/shared/lib/listeners';
 import {
   command,
@@ -175,6 +174,7 @@ export function useServer(options?: { audioLevel?: Ref<number>; isMuted?: Ref<bo
     serverState.value = 'idle';
     activeConnectionMode.value = null;
     activePort.value = null;
+    deviceBattery.value = null;
     if (options?.audioLevel) options.audioLevel.value = 0;
   }
 
@@ -229,10 +229,6 @@ export function useServer(options?: { audioLevel?: Ref<number>; isMuted?: Ref<bo
           ? outputDevice.value
           : null,
       });
-      // Auto-switch to BlackHole input on macOS for seamless virtual audio loopback
-      if (isMacOS) {
-        try { await command('set_blackhole_as_input'); } catch { /* best-effort, ignore */ }
-      }
       if (mode === 'usb') {
         const result = await command('enable_usb_mode', { port, deviceSerial });
         if (result.type === 'MultipleDevices') {
@@ -283,10 +279,6 @@ export function useServer(options?: { audioLevel?: Ref<number>; isMuted?: Ref<bo
     if (serverState.value !== 'idle') {
       await stopQuietly();
       resetToIdle();
-      // Restore original input device on macOS when using BlackHole virtual audio
-      if (isMacOS) {
-        try { await command('restore_input_device'); } catch { /* best-effort, ignore */ }
-      }
       return;
     }
 

@@ -13,6 +13,8 @@
  * GNU General Public License for more details.
  */
 
+//! Interactive terminal frontend embedded in the single `micyou` executable.
+
 mod events;
 mod i18n;
 mod logger;
@@ -21,10 +23,11 @@ mod theme;
 mod tui;
 
 use clap::Parser;
+use std::ffi::OsString;
 
 #[derive(Parser)]
 #[command(
-    name = "micyou-tui",
+    name = "micyou tui",
     version,
     about = "MicYou interactive terminal audio server"
 )]
@@ -43,22 +46,21 @@ struct Args {
     bind: Option<String>,
 }
 
-#[tokio::main]
-async fn main() {
+/// Run the TUI frontend. `args` are the arguments after the leading `tui`
+/// mode selector.
+pub fn run(args: impl IntoIterator<Item = OsString>) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     micyou_core::platform::alsa::filter_alsa_stderr();
 
-    let args = Args::parse();
-    let result = serve::run(serve::ServeArgs {
+    let args = Args::parse_from(std::iter::once(OsString::from("micyou tui")).chain(args));
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| format!("failed to start async runtime: {e}"))?;
+    runtime.block_on(serve::run(serve::ServeArgs {
         port: args.port,
         mode: args.mode,
         device: args.device,
         bind: args.bind,
-    })
-    .await;
-
-    if let Err(error) = result {
-        eprintln!("error: {error}");
-        std::process::exit(1);
-    }
+    }))
 }

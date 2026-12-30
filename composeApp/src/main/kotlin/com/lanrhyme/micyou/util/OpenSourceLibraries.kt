@@ -16,15 +16,12 @@
 package com.lanrhyme.micyou.util
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.lanrhyme.micyou.R
 
 /**
  * 开源库信息
@@ -42,6 +39,7 @@ val OpenSourceLibraries = listOf(
     OpenSourceLibrary("Kotlin Coroutines", "Apache License 2.0"),
     OpenSourceLibrary("Ktor", "Apache License 2.0"),
     OpenSourceLibrary("Material 3 Components", "Apache License 2.0"),
+    OpenSourceLibrary("RevoUI", "GPL-3.0-or-later"),
     OpenSourceLibrary("MaterialKolor", "MIT License"),
     OpenSourceLibrary("kotlinx-datetime", "Apache License 2.0"),
     OpenSourceLibrary("kotlinx-serialization", "Apache License 2.0")

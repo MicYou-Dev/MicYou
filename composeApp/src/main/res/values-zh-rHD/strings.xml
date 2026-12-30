@@ -4,8 +4,6 @@
     
     
     
-    <string name="androidAudioProcessingDesc">使用硬件音频处理，可能影响输出的质量值</string>
-    <string name="androidAudioProcessingLabel">安卓德内建音频处理</string>
     <string name="appName">麦克风你</string>
     <string name="appearanceSection">外观性部分</string>
     
@@ -16,6 +14,10 @@
     <string name="autoCheckUpdateLabel">自动检查更新</string>
     <string name="autoConfigDesc">基于连接模式自动选择最优音频设置项目项</string>
     <string name="autoConfigLabel">自动配置音频项目项</string>
+    <string name="hardwareAecLabel">设备端回声消除项</string>
+    <string name="hardwareAecDesc">尝试削减本机扬声器之声响被麦克风再次收录。开启后优先选用通话音源，或影响音质表现。成效因设备及播放方式而异。电脑音箱外放请使用桌面端回声消除。</string>
+    <string name="hardwareAecUnavailable">当前设备暂未支持设备端回声消除功能项</string>
+    <string name="hardwareAecSessionFailed">本次录音中设备端回声消除未能生效项</string>
     <string name="autoStartDesc">应用启动时自动开始串流</string>
     <string name="autoStartLabel">自动串流</string>
     <string name="autoReconnectLabel">自动重连</string>
@@ -27,12 +29,25 @@
     <string name="reconnectPeriodicLabel">定时重连</string>
     <string name="reconnectPeriodicValue">%1$d 分钟</string>
     <string name="reconnectPeriodicOff">关闭</string>
-    <string name="autoSourceAuto">自动 (推荐)</string>
     <string name="backgroundBlurLabel">模糊</string>
     <string name="backgroundBrightnessLabel">明度</string>
     <string name="backgroundSettingsLabel">背景</string>
     <string name="cancel">取消</string>
     <string name="cardOpacityLabel">卡片透明度</string>
+    <string name="channelMono">单一声道</string>
+    <string name="channelStereo">立体声音</string>
+    <string name="serverCount">发现 %1$d 台</string>
+    <string name="keypadBackspace">退格</string>
+    <string name="keypadClear">清空</string>
+    <string name="keypadLeft">光标左移</string>
+    <string name="keypadRight">光标右移</string>
+    <string name="refreshDevices">重新获取服务器清单</string>
+    <string name="paletteStyleNeutral">中性</string>
+    <string name="paletteStyleFruitSalad">水果沙拉</string>
+    <string name="paletteStyleFidelity">原色</string>
+    <string name="paletteStyleContent">内容</string>
+    <string name="streamFormat">%1$d Hz  ·  %2$s  ·  %3$s</string>
+    <string name="streamFormatCompact">%1$d Hz  ·  %2$s\n%3$s</string>
     <string name="channelCountLabel">通道数量值</string>
     <string name="checkUpdate">检查更新项目</string>
     <string name="checkingUpdate">检查更新之中...</string>
@@ -43,27 +58,15 @@
     
     
     
-    <string name="closeConfirmCancel">取消</string>
-    <string name="closeConfirmExit">出口应用程序项</string>
-    <string name="closeConfirmMessage">在关闭应用程序时你想做什么事情？</string>
-    <string name="closeConfirmMinimize">更小化到托盘里</string>
-    <string name="closeConfirmRemember">不要再问一次了吧</string>
-    <string name="closeConfirmTitle">关闭确认标题项</string>
     <string name="confirm">确定</string>
     <string name="connectionModeLabel">连接样式模式</string>
     <string name="transportProtocolLabel">传输协议样式</string>
     <string name="contributorsDesc">感谢每一个为这个项目贡献的人们们</string>
     <string name="contributorsLabel">贡献者们们</string>
     <string name="contributorsLoading">正在加载贡献者...</string>
-    <string name="contributorsPeopleCount">%d 位贡献者</string>
-    <string name="delete">删除</string>
     
     <string name="developerLabel">开发者人员者</string>
-    <string name="discoveredDevicesLabel">可用服务器</string>
     <string name="scanningForDevices">扫描中...</string>
-    <string name="tapToConnect">点击连接</string>
-    <string name="dynamicColorActiveHint">当前正在使用系统动态颜色值</string>
-    <string name="dynamicColorEnabledHint">动态取色功能项已启用状态值</string>
     
     
     <string name="enableHazeEffectDesc">为卡片添加毛玻璃模糊效果</string>
@@ -130,11 +133,7 @@
     
     <string name="exportLog">出口日志记录项目</string>
     <string name="exportLogDesc">出口应用日志记录为了调试用</string>
-    <string name="expressiveStyleLabel">表达性样式项目项</string><string name="udpWarningTitle">UDP 音讯警告</string>
-    <string name="udpWarningMessage">TCP 连线已建立，但未收到任何 UDP 音讯封包，音讯传输需要 TCP 和 UDP 港口均可存取\n\n请检查：\n• 两台装置应在同一网路中\n• 尝试重新连线</string>
-    <string name="udpWarningConfirm">确定</string>
     <string name="firstLaunchGotItButton">我知道怎么用项</string>
-    <string name="firstLaunchGuideButton">让我看看使用指南</string>
     <string name="firstLaunchMessage">您似乎是第一次使用麦克风你，本应用可以将您的安卓设备通过无线保真度、蓝色牙齿或者通用串行总线式变成电脑的高质量微型电话</string>
     <string name="firstLaunchQuickStartTitle">快速入门指南标题项</string>
     <string name="firstLaunchStep1Desc">在电脑终端下载并安装 MicYou 桌面版本项</string>
@@ -148,39 +147,34 @@
     
     
     <string name="generalSection">一般性部分</string>
-    <string name="githubDownloadLabel">GitHub下载项目</string>
     <string name="githubRepoLabel">吉特哈布 代码仓库库</string>
     <string name="hexFormatError">格式: #RRGGBB</string>
     <string name="introText">麦克风你是一个打开来源微型手机工具那转弯你的安卓设备进入一个高质量微型手机为了你的计算机， 基于在安卓麦克风， 它支持 无线保真度 (传输控制协定)， 蓝色牙齿， 和 通用串行总线式 联系, 提供低延迟声音的传播</string>
-    <string name="ipLabel">互联网协议: </string>
     <string name="isLatestVersion">已经是最新的版本</string>
     <string name="keepScreenOnDesc">使用应用时防止屏幕自动熄灭</string>
+    <string name="floatingMuteLabel">静音悬浮按钮</string>
+    <string name="floatingMuteDesc">串流时在屏幕边缘显示可拖动的静音按钮，需要授予“显示在其他应用上层”权限</string>
+    <string name="floatingMutePermissionRequest">请在系统设置中允许 MicYou 显示在其他应用上层，然后重新打开此开关</string>
+    <string name="floatingMutePermissionDenied">未授予悬浮窗权限，静音悬浮按钮未开启</string>
+    <string name="floatingMuteEnabled">静音悬浮按钮已开启，离开本应用后显示</string>
+    <string name="floatingMuteContentDescription">静音</string>
     <string name="keepScreenOnLabel">保持屏幕常亮</string>
     <string name="languageLabel">语言标签项</string>
     
     <string name="licensesTitle">开源库和许可证书们</string>
     <string name="logExportFailed">出口日志记录失败了啊</string>
     <string name="logExported">日志记录出口到达处: %s</string>
-    <string name="logsSection">日志区域部分</string>
-    <string name="micMuted">微型电话已经静音了</string>
-    <string name="micNormal">微型电话正常的</string>
-    <string name="minimize">变到最小</string>
-    <string name="minimizeToTrayLabel">关闭时更小化到托盘里头</string>
     <string name="mirrorCdkDesc">使用Mirror酱镜像下载更新项目，速度更快项</string>
-    <string name="mirrorCdkExpiredTime">过期时间项目: %s</string>
     <string name="mirrorCdkExpiredWarning">CDK即将过期项目</string>
     <string name="mirrorCdkGetLink">没有CDK项目？去Mirror酱获取项目</string>
     <string name="mirrorCdkLabel">Mirror酱CDK项目项</string>
     <string name="mirrorCdkPlaceholder">输入 CDK项目...</string>
     <string name="mirrorDownloadDesc">使用Mirror酱镜像下载更新项目，速度更快项</string>
     <string name="mirrorDownloadLabel">镜像下载项目</string>
-    <string name="missingOn">缺少于</string>
     <string name="modeUsb">通用串行总线式</string>
     <string name="modeWifi">无线保真度</string>
     
     <string name="muteLabel">静默化</string>
-    <string name="newVersionReleased">新版本发布了</string>
-    <string name="noGeneralSettings">没有可用的一般设置项目们</string>
     
     
     
@@ -213,16 +207,8 @@
     
     
     <string name="permissionAllGranted">完成项目项</string>
-    <string name="permissionAllGrantedStatus">所有权限项目已授予 (%1$d/%2$d)</string>
-    <string name="permissionChecking">正在检查权限项目...</string>
-    <string name="permissionClickToGrant">点击授权项目项</string>
     <string name="permissionDialogMessage">麦克风你需要一些权限项目才能正常运作，请查看并授予以下权限项目：</string>
     <string name="permissionDialogTitle">应用程式权限项目标题项</string>
-    <string name="permissionGranted">已授权项目项</string>
-    <string name="permissionManagementLabel">权限管理项目标题项</string>
-    <string name="permissionMissingWarning">部分权限项目缺失 (%1$d/%2$d 已授予)</string>
-    <string name="permissionOpenSettings">开启系统设定项目项</string>
-    <string name="permissionOpenSettingsDesc">如果您拒绝了某个权限项目项，需要在系统设定中手动授予项目项</string>
     <string name="permissionOptional">可选项项</string>
     <string name="permissionPostNotificationsDesc">显示串流状态通知项目项，提供更好的使用者体验项目项</string>
     <string name="permissionPostNotificationsLabel">通知项目项</string>
@@ -230,8 +216,6 @@
     <string name="permissionRecordAudioLabel">微型电话器件项</string>
     <string name="permissionRequestButton">授予权限项目按钮项</string>
     <string name="permissionRequired">必选项目项</string>
-    <string name="permissionRequiredHint">必选权限项目必须授予才能使用本应用程式项目项</string>
-    <string name="permissionSettingsTitle">应用程式权限项目标题项</string>
     
     
     <string name="portLabel">港口</string>
@@ -244,10 +228,8 @@
     <string name="statusConnecting">连接中...</string>
     <string name="statusError">错误的</string>
     <string name="statusIdle">闲置的</string>
-    <string name="statusLabel">状态标签项: </string>
     <string name="statusStreaming">流的媒体</string>
     <string name="stop">停止动作</string>
-    <string name="systemConfigTitle">系统配置标题项</string>
     <string name="targetIpLabel">目标 互联网协议</string>
     
     <string name="themeColorLabel">主题颜色数字值</string>
@@ -281,7 +263,7 @@
     
     <string name="useDynamicColorDesc">使用系统主题色作为应用程序主题颜色值</string>
     <string name="useDynamicColorLabel">开启动态取色功能项</string>
-    <string name="useExpressiveShapesDesc">使用更大的圆角（Material 3 Expressive）项目项</string>
+    <string name="useExpressiveShapesDesc">使用更大的圆角项目项</string>
     <string name="useExpressiveShapesLabel">表达性形状项目项</string>
     
     
@@ -297,8 +279,6 @@
     <string name="contributorsCount">%s contributors</string>
     <string name="updateAvailableMsg">New version available: %s</string>
     
-    <string name="showMore">Show More</string>
-    <string name="showLess">Show Less</string>
     <string name="audioSourceCamcorder">CAMCORDER (摄像机)</string>
     <string name="audioSourceMic">MIC (默认)</string>
     <string name="audioSourceUnprocessed">UNPROCESSED (原始音频)</string>
@@ -306,17 +286,13 @@
     <string name="audioSourceVoicePerformance">VOICE_PERFORMANCE (低延迟)</string>
     <string name="audioSourceVoiceRecognition">VOICE_RECOGNITION (语音识别)</string>
     <string name="audioStreamingService">音频流服务</string>
-    <string name="connectionChannelClosed">连接通道已关闭了呀</string>
     <string name="connectionDisconnected">连接意外关闭了：远程设备断开了连接</string>
     
-    <string name="connectionPipeBroken">管道中断了：无法向已关闭的连接发送数据</string>
     <string name="connectionRejected">连接被拒绝了: 请确保电脑端已开启并处于连接中状态，且电脑端已开启并等待连接</string>
-    <string name="connectionReset">连接被重置了：远程设备强制关闭了连接</string>
-    <string name="connectionSocketClosed">套接字已关闭了呀</string>
     <string name="connectionTimeout">连接超时了: 请检查网络连接或 IP 地址是否正确</string>
+    <string name="errorUdpPortRange">无线网络使用 TCP + UDP 时，请选择 1 到 65534 号港口</string>
     <string name="errorIpAddressEmpty">互联网协议地址不能为空</string>
     <string name="connectionUnreachable">无法到达主机: 请确保手机和电脑在同一个 Wi-Fi 网络下</string>
-    <string name="done">完成</string>
     
     <string name="errorAudioFormatNotSupported">音频格式不支持: 设备不支持 %1$s (%2$s) 格式或当前采样率 %3$dHz</string>
     <string name="errorAudioRecordInitFailed">AudioRecord 初始化失败</string>
@@ -385,8 +361,6 @@
     
     
     
-    <string name="ipAllInterfaces">全部</string>
-    <string name="ipAllInterfacesDesc">监听所有网络接口</string>
     
     <string name="firstLaunchDownloadPc">下载电脑终端项</string>
     <string name="errorSuggestionCheckSettings">检查系统设定中的应用程式权限项</string>

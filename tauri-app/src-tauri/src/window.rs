@@ -50,25 +50,87 @@ pub fn apply_macos_vibrancy(win: &tauri::WebviewWindow, corner_radius: Option<f6
 #[cfg(not(target_os = "macos"))]
 pub fn apply_macos_vibrancy(_: &tauri::WebviewWindow, _: Option<f64>) {}
 
-/// Windows 11: let DWM round the frameless window so the acrylic backdrop
-/// follows the rounded content. Windows 10 rejects the attribute; that is fine.
+/// Let DWM clip the backdrop on Windows 11. Windows 10 rejects this attribute,
+/// so clip the entire frameless window, including the acrylic restored after dragging.
 #[cfg(windows)]
 pub fn apply_rounded_corners(win: &tauri::WebviewWindow) {
+    use std::cell::Cell;
+    use winapi::shared::windef::HWND;
     use winapi::um::dwmapi::DwmSetWindowAttribute;
+    use winapi::um::wingdi::{CreateRoundRectRgn, DeleteObject};
+    use winapi::um::winuser::{GetWindowRect, IsIconic, IsZoomed, SetWindowRgn};
+
     const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
     const DWMWCP_ROUND: u32 = 2;
-
     let Ok(hwnd) = win.hwnd() else { return };
     let preference = DWMWCP_ROUND;
-    // SAFETY: hwnd is a live window handle and the attribute value is a u32.
-    unsafe {
+    // SAFETY: hwnd belongs to this window and preference lives through the call.
+    let result = unsafe {
         DwmSetWindowAttribute(
             hwnd.0 as _,
             DWMWA_WINDOW_CORNER_PREFERENCE,
             &preference as *const u32 as *const _,
             std::mem::size_of::<u32>() as u32,
-        );
+        )
+    };
+    if result >= 0 {
+        return;
     }
+
+    let handle = hwnd.0 as isize;
+    let scale = Cell::new(win.scale_factor().unwrap_or(1.0));
+    let last = Cell::new(None);
+    let update = move |new_scale: Option<f64>| {
+        if let Some(value) = new_scale {
+            scale.set(value);
+        }
+        let hwnd = handle as HWND;
+        // SAFETY: only called at setup or from this HWND's own window events.
+        unsafe {
+            let mut rect = std::mem::zeroed();
+            if IsIconic(hwnd) != 0 || GetWindowRect(hwnd, &mut rect) == 0 {
+                return;
+            }
+            let (w, h) = (rect.right - rect.left, rect.bottom - rect.top);
+            if w <= 0 || h <= 0 {
+                return;
+            }
+            // The webview's rounded-2xl is 16 logical pixels. GDI expects a diameter.
+            let diameter = if IsZoomed(hwnd) != 0 {
+                0
+            } else {
+                (32.0 * scale.get()).round() as i32
+            };
+            // SetWindowRgn can itself send another size notification.
+            let geometry = Some((w, h, diameter));
+            if last.replace(geometry) == geometry {
+                return;
+            }
+            let region = if diameter == 0 {
+                std::ptr::null_mut()
+            } else {
+                let region = CreateRoundRectRgn(0, 0, w + 1, h + 1, diameter, diameter);
+                if region.is_null() {
+                    last.set(None);
+                    return;
+                }
+                region
+            };
+            // Windows takes ownership only on success.
+            if SetWindowRgn(hwnd, region, 1) == 0 {
+                last.set(None);
+                if !region.is_null() {
+                    DeleteObject(region.cast());
+                }
+            }
+        }
+    };
+    update(None);
+    win.on_window_event(move |event| match event {
+        tauri::WindowEvent::Resized(_) => update(None),
+        tauri::WindowEvent::ScaleFactorChanged { scale_factor, .. } => update(Some(*scale_factor)),
+        _ => {}
+    });
 }
 
 #[cfg(not(windows))]

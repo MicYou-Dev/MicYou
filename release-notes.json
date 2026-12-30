@@ -2,11 +2,11 @@
   "_note": "Per-release in-app announcement. Update this file in the same commit that bumps project.version in gradle.properties. Keep every locale key in sync with en; a missing locale falls back to en.",
   "en": {
     "title": "What's New in MicYou",
-    "summary": "Steam Streaming Microphone is now the recommended virtual microphone on Windows.",
-    "fixTitle": "Installer fixes for clean installs and upgrades",
-    "fixDesc": "The installer now sets up Valve's Steam Streaming Microphone correctly on a fresh machine or an in-place upgrade.",
-    "steamTitle": "No extra driver installer",
-    "steamDesc": "The Steam driver ships with MicYou. VB-CABLE still works if you prefer to keep it.",
+    "summary": "The new Android home screen lists nearby computers. Tap one to fill in its IP address and port.",
+    "fixTitle": "Mute from any app",
+    "fixDesc": "Enable the floating mute button on Android. Drag it to the screen edge to keep it out of the way.",
+    "steamTitle": "Reduce echo on Android",
+    "steamDesc": "If your phone picks up its own speaker, try Device Echo Cancellation in Audio settings. For computer speakers, use desktop echo cancellation.",
     "migrationTitle": "Choose your virtual microphone",
     "checking": "Checking installed audio devices…",
     "vbDetected": "VB-CABLE is installed. Keep using it, or switch to the Steam Streaming Microphone and uninstall VB-CABLE.",
@@ -21,15 +21,15 @@
     "openApps": "Open installed apps",
     "restartHint": "If you are already streaming, restart streaming for the new output device to take effect.",
     "installFailed": "Could not install the Steam Streaming Microphone. Try again, or install it from Settings → Audio.",
-    "otherPlatforms": "This release also includes the Windows installer fix. Your current virtual audio setup is unchanged."
+    "otherPlatforms": "MicYou now runs on Ubuntu 22.04. On macOS, if MicYou switched your input to BlackHole, it restores the previous input when your phone disconnects."
   },
   "zh": {
     "title": "MicYou 更新内容",
-    "summary": "Windows 上现在推荐使用 Steam Streaming Microphone 作为虚拟麦克风。",
-    "fixTitle": "修复安装与升级问题",
-    "fixDesc": "安装程序现在可以在干净机器或覆盖安装/升级时，正确安装 Valve 的 Steam Streaming Microphone 驱动。",
-    "steamTitle": "无需额外驱动安装器",
-    "steamDesc": "Steam 驱动随 MicYou 一起提供；如果你想保留 VB-CABLE，它仍然可以继续使用。",
+    "summary": "新版安卓首页集中展示附近的电脑，点选设备即可填入 IP 地址和端口。",
+    "fixTitle": "切换应用也能静音",
+    "fixDesc": "在安卓端开启悬浮静音按钮，使用其他应用时也能控制麦克风。把按钮拖到屏幕边缘，闲置时会自动收起。",
+    "steamTitle": "减少手机外放回声",
+    "steamDesc": "手机麦克风收进了本机外放声？可以在音频设置中尝试「设备端回声消除」。电脑音箱外放请使用桌面端回声消除。",
     "migrationTitle": "选择虚拟麦克风",
     "checking": "正在检查已安装的音频设备…",
     "vbDetected": "检测到 VB-CABLE。你可以继续使用它，也可以切换到 Steam Streaming Microphone 并卸载 VB-CABLE。",
@@ -44,15 +44,15 @@
     "openApps": "打开应用列表卸载 VB-CABLE",
     "restartHint": "如果正在串流，请重启串流后新的输出设备才会生效。",
     "installFailed": "Steam Streaming Microphone 安装失败。请重试，或在设置 → 音频中手动安装。",
-    "otherPlatforms": "此版本同时包含 Windows 安装程序修复；你当前的虚拟音频设置不受影响。"
+    "otherPlatforms": "Linux 版现已兼容 Ubuntu 22.04。在 macOS 上，MicYou 自动切换到 BlackHole 后，断开连接会恢复原来的输入设备。"
   },
   "zh-hk": {
     "title": "MicYou 更新內容",
-    "summary": "Windows 而家建議用 Steam Streaming Microphone 做虛擬麥克風。",
-    "fixTitle": "修復安裝與升級問題",
-    "fixDesc": "安裝程式而家可以喺乾淨電腦或者覆蓋安裝、升級時，正確安裝 Valve 嘅 Steam Streaming Microphone 驅動程式。",
-    "steamTitle": "唔使額外裝驅動程式",
-    "steamDesc": "Steam 驅動程式跟住 MicYou 一齊提供；如果你想保留 VB-CABLE，佢仍然可以繼續用。",
+    "summary": "Android 版主頁換咗新介面，揀部附近嘅電腦就會自動填入 IP 位址同連接埠。",
+    "fixTitle": "轉用其他 App 都可以靜音",
+    "fixDesc": "喺 Android 開啟浮動靜音掣，唔使切換 App 都可以控制咪高峰。將個掣拖到螢幕邊，閒置時就會自動收埋。",
+    "steamTitle": "減少手機外放回音",
+    "steamDesc": "如果咪高峰收到手機喇叭嘅聲，可以喺音訊設定試吓「裝置端回音消除」。用電腦喇叭就請用桌面版嘅回音消除。",
     "migrationTitle": "揀你嘅虛擬麥克風",
     "checking": "而家檢查緊已安裝嘅音訊裝置…",
     "vbDetected": "偵測到 VB-CABLE。你可以繼續用佢，或者轉用 Steam Streaming Microphone 並解除安裝 VB-CABLE。",
@@ -67,15 +67,15 @@
     "openApps": "開啟應用程式清單解除安裝 VB-CABLE",
     "restartHint": "如果你而家串流緊，請重新開始串流，新嘅輸出裝置先會生效。",
     "installFailed": "Steam Streaming Microphone 安裝失敗。請再試一次，或者喺設定 → 音訊手動安裝。",
-    "otherPlatforms": "呢個版本亦包含 Windows 安裝程式修正；你目前嘅虛擬音訊設定唔受影響。"
+    "otherPlatforms": "Linux 版而家支援 Ubuntu 22.04。喺 macOS 上，MicYou 自動切換到 BlackHole 之後，斷線時會轉返原本嘅輸入裝置。"
   },
   "zh-tw": {
     "title": "MicYou 更新內容",
-    "summary": "Windows 上現在建議使用 Steam Streaming Microphone 作為虛擬麥克風。",
-    "fixTitle": "修復安裝與升級問題",
-    "fixDesc": "安裝程式現在可以在乾淨電腦或覆蓋安裝、升級時正確安裝 Valve 的 Steam Streaming Microphone 驅動程式。",
-    "steamTitle": "無需額外驅動程式安裝器",
-    "steamDesc": "Steam 驅動程式隨 MicYou 一起提供；如果你想保留 VB-CABLE，它仍然可以繼續使用。",
+    "summary": "新版 Android 首頁集中顯示附近的電腦，點選裝置即可填入 IP 位址與連接埠。",
+    "fixTitle": "切換 App 也能靜音",
+    "fixDesc": "在 Android 開啟懸浮靜音按鈕，使用其他 App 時也能控制麥克風。將按鈕拖到螢幕邊緣，閒置時會自動收合。",
+    "steamTitle": "減少手機外放回音",
+    "steamDesc": "如果麥克風收到了手機喇叭的聲音，可以在音訊設定中試試「裝置端回音消除」。使用電腦喇叭時，請使用桌面版的回音消除。",
     "migrationTitle": "選擇虛擬麥克風",
     "checking": "正在檢查已安裝的音訊裝置…",
     "vbDetected": "偵測到 VB-CABLE。你可以繼續使用它，也可以切換到 Steam Streaming Microphone 並解除安裝 VB-CABLE。",
@@ -90,15 +90,15 @@
     "openApps": "開啟應用程式清單卸載 VB-CABLE",
     "restartHint": "如果正在串流，請重新啟動串流後新的輸出裝置才會生效。",
     "installFailed": "Steam Streaming Microphone 安裝失敗。請重試，或在設定 → 音訊中手動安裝。",
-    "otherPlatforms": "此版本同時包含 Windows 安裝程式修正；你目前的虛擬音訊設定不受影響。"
+    "otherPlatforms": "Linux 版已支援 Ubuntu 22.04。在 macOS 上，MicYou 自動切換至 BlackHole 後，斷線時會還原原本的輸入裝置。"
   },
   "zh-ss": {
     "title": "麦克风你更新内容项",
-    "summary": "在窗口操作系统上，现在推荐使用蒸汽流式传输麦克风作为虚拟微型电话项。",
-    "fixTitle": "修复安装与升级问题项",
-    "fixDesc": "安装程序项现在可以在干净计算机或者覆盖安装、升级时，正确安装阀门公司的蒸汽流式传输麦克风驱动程序项。",
-    "steamTitle": "无需额外驱动程序安装器项",
-    "steamDesc": "蒸汽驱动程序项随麦克风你一起提供；如果您想保留虚拟音频线缆，它仍然可以继续使用项。",
+    "summary": "安卓版本主界面已更新，点选附近的计算机即可填入 IP 地址和端口项。",
+    "fixTitle": "跨应用程序静音项",
+    "fixDesc": "启用安卓端悬浮静音按钮项，即可在其他应用程序中控制麦克风。按钮移至屏幕边缘后，闲置时自动收起。",
+    "steamTitle": "减少本机扬声器回声项",
+    "steamDesc": "若麦克风收录本机扬声器声音，请在音频设置中尝试「设备端回声消除项」。计算机扬声器外放请使用桌面端回声消除功能。",
     "migrationTitle": "选择您的虚拟微型电话项",
     "checking": "正在检查已安装的音频设备项…",
     "vbDetected": "检测到虚拟音频线缆项。您可以继续使用它，也可以切换到蒸汽流式传输麦克风并卸载虚拟音频线缆项。",
@@ -113,15 +113,15 @@
     "openApps": "打开已安装的应用项以卸载虚拟音频线缆项",
     "restartHint": "如果正在流式传输，请重新启动流式传输后新的输出设备才会生效项。",
     "installFailed": "蒸汽流式传输麦克风安装失败项。请重试，或者在设置 → 音频中手动安装项。",
-    "otherPlatforms": "此版本同时包含窗口操作系统安装程序修复项；您当前的虚拟音频设置不受影响项。"
+    "otherPlatforms": "Linux 版本现兼容 Ubuntu 22.04。macOS 自动切换至 BlackHole 后，断开连接时将恢复原输入设备项。"
   },
   "cat": {
     "title": "MicYou 更新内容喵~",
-    "summary": "Windows 上现在推荐用 Steam Streaming Microphone 做虚拟麦克风喵~",
-    "fixTitle": "修复安装和升级问题喵~",
-    "fixDesc": "安装程序现在可以在干净电脑或者覆盖安装、升级时正确安装 Valve 的 Steam Streaming Microphone 驱动喵~",
-    "steamTitle": "不用额外装驱动喵~",
-    "steamDesc": "Steam 驱动跟着 MicYou 一起提供喵~想保留 VB-CABLE 也还可以继续用喵~",
+    "summary": "安卓首页换新装啦，点一下附近的电脑就能填好 IP 地址和端口喵~",
+    "fixTitle": "切换应用也能静音喵",
+    "fixDesc": "在安卓端打开悬浮静音按钮，玩别的应用也能控制麦克风。把按钮拖到屏幕边，不用时它会自己躲起来喵~",
+    "steamTitle": "减少手机外放回声喵",
+    "steamDesc": "麦克风收进了手机自己的声音？试试音频设置里的「设备端回声消除」喵~ 用电脑音箱就请在桌面端开启回声消除。",
     "migrationTitle": "选你的虚拟麦克风喵~",
     "checking": "正在检查已安装的音频设备喵~",
     "vbDetected": "检测到 VB-CABLE 喵~可以继续用它，也可以切换到 Steam Streaming Microphone 并卸载 VB-CABLE 喵~",
@@ -136,15 +136,15 @@
     "openApps": "打开应用列表卸载 VB-CABLE 喵~",
     "restartHint": "如果正在串流，重启串流后新的输出设备才会生效喵~",
     "installFailed": "Steam Streaming Microphone 安装失败了喵~请重试，或者在设置 → 音频里手动安装喵~",
-    "otherPlatforms": "这个版本也包含 Windows 安装程序修复喵~你现在的虚拟音频设置不受影响喵~"
+    "otherPlatforms": "Linux 版支持 Ubuntu 22.04 啦！在 macOS 上，MicYou 自动切到 BlackHole 后，断开连接就会换回原来的麦克风喵~"
   },
   "lzh": {
     "title": "MicYou 更新志",
-    "summary": "Windows 今以 Steam Streaming Microphone 为荐用虚拟麦克风。",
-    "fixTitle": "修安装升级之弊",
-    "fixDesc": "安装之器今于净机或覆盖安装、升级时，可正装 Valve 之 Steam Streaming Microphone 驱动。",
-    "steamTitle": "无须别装驱动",
-    "steamDesc": "Steam 驱动随 MicYou 而备；若欲留 VB-CABLE，亦可续用。",
+    "summary": "安卓首页一新，近旁电脑列于前，点之即填其 IP 地址与端口。",
+    "fixTitle": "身在他处，亦可静音",
+    "fixDesc": "于安卓启悬浮静音钮，虽用他程，亦可开闭麦克风。拖至屏缘，闲则自隐。",
+    "steamTitle": "减本机回声",
+    "steamDesc": "若麦克风兼收本机扬声器之声，可于音频设置试启设备端回声消除。声自电脑出者，宜于电脑端消之。",
     "migrationTitle": "择虚拟麦克风",
     "checking": "正查已装音频之器…",
     "vbDetected": "见 VB-CABLE。可续用之，亦可改用 Steam Streaming Microphone 而卸 VB-CABLE。",
@@ -159,6 +159,6 @@
     "openApps": "启已装之应用以卸 VB-CABLE",
     "restartHint": "若方串流，请重启串流，新输出之器乃生效。",
     "installFailed": "Steam Streaming Microphone 安装未成。请再试，或于设置 → 音频手装。",
-    "otherPlatforms": "此版亦含 Windows 安装器之修；今之虚拟音频设置不受影响。"
+    "otherPlatforms": "Linux 版今可用于 Ubuntu 22.04。于 macOS，若 MicYou 自动改用 BlackHole，断线则复用原输入设备。"
   }
 }

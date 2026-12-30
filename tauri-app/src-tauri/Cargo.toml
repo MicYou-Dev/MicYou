@@ -1,6 +1,6 @@
 [package]
 name = "micyou-app"
-version = "2.2.3"
+version = "2.3.0"
 description = "MicYou - Turn your Android device into a high-quality PC microphone"
 authors.workspace = true
 edition.workspace = true
@@ -16,7 +16,9 @@ vbcable = ["micyou-core/vbcable"]
 web-server = ["micyou-core/web-server"]
 
 [dependencies]
+micyou-cli.workspace = true
 micyou-core.workspace = true
+micyou-tui.workspace = true
 
 tauri = { version = "2", features = [
   "macos-private-api",
@@ -38,7 +40,7 @@ serde_json.workspace = true
 tauri-build = { version = "2", features = [] }
 
 [target.'cfg(windows)'.dependencies]
-winapi = { version = "0.3", features = ["winuser", "dwmapi"] }
+winapi = { version = "0.3", features = ["winuser", "wingdi", "dwmapi"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = { version = "0.18", default-features = false }

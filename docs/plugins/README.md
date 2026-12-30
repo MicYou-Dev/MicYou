@@ -64,24 +64,24 @@ MicYou 插件系统允许第三方为桌面端与（未来）安卓端扩展能�
 ## 开发工具
 
 ```bash
-micyou-cli plugin create dev.micyou.myplugin --kind utility --capabilities config.read   # wasm 骨架默认 Rust（自动编译）
-micyou-cli plugin create dev.micyou.myplugin --lang wat                                 # 高级场景才手写 WAT
-micyou-cli plugin create dev.micyou.mynative --runtime native --kind dsp
-micyou-cli plugin validate ./myplugin
-micyou-cli plugin install ./myplugin            # 一键部署到应用插件目录
-micyou-cli plugin dev ./myplugin                # 监听变更自动重装（开发循环）
-micyou-cli plugin package ./myplugin -o out.zip
-micyou-cli plugin bump ./myplugin               # 版本 patch +1
+micyou cli plugin create dev.micyou.myplugin --kind utility --capabilities config.read   # wasm 骨架默认 Rust（自动编译）
+micyou cli plugin create dev.micyou.myplugin --lang wat                                 # 高级场景才手写 WAT
+micyou cli plugin create dev.micyou.mynative --runtime native --kind dsp
+micyou cli plugin validate ./myplugin
+micyou cli plugin install ./myplugin            # 一键部署到应用插件目录
+micyou cli plugin dev ./myplugin                # 监听变更自动重装（开发循环）
+micyou cli plugin package ./myplugin -o out.zip
+micyou cli plugin bump ./myplugin               # 版本 patch +1
 ```bash
-# 常用 CLI 插件命令（在 tauri-app/ 下通过 cargo 运行或直接使用 micyou-cli）
-micyou-cli plugin list                          # 列出已安装插件及状态
-micyou-cli plugin enable <id>                   # 启用指定插件
-micyou-cli plugin disable <id>                  # 禁用指定插件
-micyou-cli plugin install ./myplugin            # 安装插件目录到配置目录
-micyou-cli plugin validate ./myplugin           # 校验清单与入口文件
-micyou-cli plugin package ./myplugin -o out.zip # 打包为分发 zip
-micyou-cli plugin dev ./myplugin                # 监听变更自动重装
-micyou-cli plugin create dev.micyou.demo        # 生成 WASM 插件骨架
+# 常用 CLI 插件命令（在 tauri-app/ 下通过 cargo 运行或直接使用 micyou cli）
+micyou cli plugin list                          # 列出已安装插件及状态
+micyou cli plugin enable <id>                   # 启用指定插件
+micyou cli plugin disable <id>                  # 禁用指定插件
+micyou cli plugin install ./myplugin            # 安装插件目录到配置目录
+micyou cli plugin validate ./myplugin           # 校验清单与入口文件
+micyou cli plugin package ./myplugin -o out.zip # 打包为分发 zip
+micyou cli plugin dev ./myplugin                # 监听变更自动重装
+micyou cli plugin create dev.micyou.demo        # 生成 WASM 插件骨架
 ```
 
 ### 插件市场

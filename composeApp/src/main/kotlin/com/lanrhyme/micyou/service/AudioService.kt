@@ -33,6 +33,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.lanrhyme.micyou.audio.AudioEngine
 import com.lanrhyme.micyou.MainActivity
+import com.lanrhyme.micyou.ui.overlay.FloatingMuteOverlay
 import com.lanrhyme.micyou.util.AppLanguage
 import com.lanrhyme.micyou.util.appLocale
 import com.lanrhyme.micyou.util.getString
@@ -60,18 +61,31 @@ class AudioService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START -> startForegroundService(
-                intent.getBooleanExtra(EXTRA_USE_WIFI_LOCK, false),
-                streaming = true
-            )
-            ACTION_START_IDLE -> startForegroundService(useWifiLock = false, streaming = false)
+            ACTION_START -> {
+                startForegroundService(
+                    intent.getBooleanExtra(EXTRA_USE_WIFI_LOCK, false),
+                    streaming = true
+                )
+                // Streaming just came up; the overlay shows itself only when
+                // the setting is on, permission is granted and the app is in
+                // the background.
+                FloatingMuteOverlay.sync(this)
+            }
+            ACTION_START_IDLE -> {
+                startForegroundService(useWifiLock = false, streaming = false)
+                FloatingMuteOverlay.dismiss()
+            }
             // Streaming ended. A fresh instance means the service was already stopped
             // (the app was swiped away): there is no notification to downgrade, and
             // startForeground from the background would throw on Android 12+.
-            ACTION_STOP -> if (inForeground) enterIdle() else stopSelf()
+            ACTION_STOP -> {
+                if (inForeground) enterIdle() else stopSelf()
+                FloatingMuteOverlay.dismiss()
+            }
             ACTION_DISCONNECT -> {
                 AudioEngine.requestDisconnectFromNotification()
                 enterIdle()
+                FloatingMuteOverlay.dismiss()
             }
         }
         // The stream lives in AudioEngine, which dies with the process: a service the
@@ -153,6 +167,7 @@ class AudioService : Service() {
         // Swiping the app away exits it, streaming or not. The engine belongs to the
         // activity's view model and stops with it anyway; stop it here explicitly.
         AudioEngine.requestDisconnectFromNotification()
+        FloatingMuteOverlay.dismiss()
         releaseSessionLocks()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         inForeground = false
@@ -168,6 +183,7 @@ class AudioService : Service() {
     }
 
     override fun onDestroy() {
+        FloatingMuteOverlay.dismiss()
         releaseSessionLocks()
         super.onDestroy()
     }

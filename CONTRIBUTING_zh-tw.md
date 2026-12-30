@@ -15,8 +15,8 @@
     - `micyou-protocol` — 網路通訊協定定義（Protobuf）
     - `micyou-audio` — 音訊傳輸、緩衝與 DSP 處理鏈
     - `micyou-plugin` — 外掛程式框架（Native 與 WASM 執行時期）
-    - `micyou-cli` — 命令列伺服器（二進位檔 `micyou-cli`）
-    - `micyou-tui` — 終端機互動儀表板（二進位檔 `micyou-tui`）
+    - `micyou-cli` — 命令列前端函式庫（透過 `micyou cli ...` 啟動）
+    - `micyou-tui` — 終端機互動前端函式庫（透過 `micyou tui` 啟動）
 - `plugins/` — 範例外掛程式與外掛開發資源
 - `docs/` — 專案文件（含外掛規範與開發指南）
 - `img/` — README 與專案截圖
@@ -63,11 +63,11 @@ bun run tauri build  # 發布套件（Windows 為 NSIS 安裝程式，Linux 為 
 
 ```bash
 cd tauri-app
-cargo run -p micyou-cli -- serve    # CLI（無介面；執行 `cargo run -p micyou-cli -- --help` 查看全部指令）
-cargo run -p micyou-tui             # 互動式 TUI 儀表板
+cargo run -p micyou-app -- cli serve    # CLI（無介面；執行 `cargo run -p micyou-app -- cli --help` 查看全部指令）
+cargo run -p micyou-app -- tui          # 互動式 TUI 儀表板
 ```
 
-GUI、CLI 與 TUI 共用同一份伺服器設定與 DSP 設定。
+GUI、CLI 與 TUI 是同一個 `micyou` 可執行檔的不同模式，並共用同一份伺服器設定與 DSP 設定。
 
 ### 版本管理
 

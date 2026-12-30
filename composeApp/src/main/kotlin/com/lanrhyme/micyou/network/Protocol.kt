@@ -18,9 +18,6 @@ package com.lanrhyme.micyou.network
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.protobuf.ProtoNumber
-import com.lanrhyme.micyou.audio.AudioFormat
-import com.lanrhyme.micyou.audio.ChannelCount
-import com.lanrhyme.micyou.audio.SampleRate
 import com.lanrhyme.micyou.network.AudioPacketMessage
 import com.lanrhyme.micyou.network.AudioPacketMessageOrdered
 import com.lanrhyme.micyou.network.calculateUdpPort

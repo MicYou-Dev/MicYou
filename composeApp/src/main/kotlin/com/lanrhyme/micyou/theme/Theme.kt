@@ -20,6 +20,7 @@ package com.lanrhyme.micyou.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import com.lanrhyme.micyou.ui.kit.MicTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -29,7 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.lanrhyme.micyou.ui.compose.material3.*
-import kotlin.math.abs
+
+internal const val DefaultSeedArgb = 0xFF879ED1L
 
 // 导出类型供外部使用
 typealias AppPaletteStyle = PaletteStyle
@@ -38,7 +40,7 @@ typealias AppPaletteStyle = PaletteStyle
  * 预设种子颜色 - 参考 InstallerX-Revived PresetColors
  */
 object PresetColors {
-    val Default = Color(0xFF4A672D)
+    val Default = Color(DefaultSeedArgb)
     val Pink = Color(0xFFB94073)
     val Red = Color(0xFFBA1A1A)
     val Orange = Color(0xFF944A00)
@@ -57,52 +59,6 @@ object PresetColors {
     val Brown = Color(0xFF7D524A)
     val Grey = Color(0xFF5F6162)
     val allColors = listOf(Default, Pink, Red, Orange, Amber, Yellow, Lime, Green, Cyan, Teal, LightBlue, Blue, Indigo, Purple, DeepPurple, BlueGrey, Brown, Grey)
-}
-
-// HSV 工具函数 - 用于 ColorPicker
-fun colorToHSV(color: Int, hsv: FloatArray) {
-    val r = ((color shr 16) and 0xFF) / 255f
-    val g = ((color shr 8) and 0xFF) / 255f
-    val b = (color and 0xFF) / 255f
-    val max = maxOf(r, g, b)
-    val min = minOf(r, g, b)
-    val l = (max + min) / 2f
-    var h = 0f
-    var s = 0f
-    if (max != min) {
-        val delta = max - min
-        s = if (l > 0.5f) delta / (2f - max - min) else delta / (max + min)
-        h = when (max) {
-            r -> ((g - b) / delta + if (g < b) 6f else 0f)
-            g -> ((b - r) / delta + 2f)
-            else -> ((r - g) / delta + 4f)
-        } / 6f
-    }
-    hsv[0] = h * 360f
-    hsv[1] = s
-    hsv[2] = l
-}
-
-fun hsvToColor(hsv: FloatArray): Int {
-    val h = hsv[0] / 360f
-    val s = hsv[1]
-    val l = hsv[2]
-    if (s == 0f) {
-        val v = (l * 255f).toInt()
-        return (0xFF shl 24) or (v shl 16) or (v shl 8) or v
-    }
-    val c = (1f - abs(2f * l - 1f)) * s
-    val x = c * (1f - abs((h * 6f) % 2f - 1f))
-    val m = l - c / 2f
-    val (r, g, b) = when ((h * 6f).toInt() % 6) {
-        0 -> Triple(c, x, 0f)
-        1 -> Triple(x, c, 0f)
-        2 -> Triple(0f, c, x)
-        3 -> Triple(0f, x, c)
-        4 -> Triple(x, 0f, c)
-        else -> Triple(c, 0f, x)
-    }
-    return (0xFF shl 24) or (((r + m) * 255f).toInt() shl 16) or (((g + m) * 255f).toInt() shl 8) or ((b + m) * 255f).toInt()
 }
 
 // 兼容旧名称
@@ -147,8 +103,7 @@ val DefaultSeedColor = PresetColors.Default
 val DefaultPaletteStyle = PaletteStyle.TonalSpot
 
 /**
- * 应用主题 - 参考 InstallerX-Revived InstallerTheme.kt
- * 完全依赖 materialkolor 生成的配色方案，强制使用 Expressive (2025)
+ * Resolve wallpaper and palette preferences once for the app and its controls.
  */
 @Composable
 fun AppTheme(
@@ -183,8 +138,9 @@ fun AppTheme(
     MaterialTheme(
         colorScheme = finalColorScheme,
         shapes = if (useExpressiveShapes) ExpressiveShapes else MaterialTheme.shapes,
-        content = content
-    )
+    ) {
+        MicTheme(isDark, isDark && oledPureBlack, useExpressiveShapes, content)
+    }
 }
 
 @Composable

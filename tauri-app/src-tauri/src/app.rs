@@ -180,8 +180,6 @@ pub fn run() {
             commands::audio::check_steam_audio,
             commands::audio::install_steam_audio,
             commands::audio::check_blackhole,
-            commands::audio::set_blackhole_as_input,
-            commands::audio::restore_input_device,
             commands::network::enable_usb_mode,
             commands::network::list_adb_devices,
             commands::network::get_network_info,
@@ -189,7 +187,6 @@ pub fn run() {
             commands::network::get_web_status,
             commands::network::allow_firewall,
             commands::mode::get_mode_status,
-            commands::mode::release_gui_lock,
             commands::mode::switch_to_cli,
             commands::mode::switch_to_tui,
             commands::mode::save_ui_prefs,
@@ -246,6 +243,11 @@ pub fn run() {
                 }
                 tauri::RunEvent::Exit => {
                     if let Some(state) = app.try_state::<ServerState>() {
+                        if let Err(e) = tauri::async_runtime::block_on(
+                            micyou_core::server::stop_server(&state),
+                        ) {
+                            log::info!(target: "app", "exit: server was not running: {e}");
+                        }
                         service::close_output_device(&state);
                     }
                 }
