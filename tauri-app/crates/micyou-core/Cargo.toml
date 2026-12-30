@@ -18,7 +18,7 @@ micyou-audio = { workspace = true, features = ["dsp", "noise-suppression"] }
 micyou-plugin.workspace = true
 micyou-protocol.workspace = true
 
-arboard = "3.6.1"
+arboard = { version = "3.6", default-features = false }
 cpal.workspace = true
 hostname = "0.4.2"
 local-ip-address = "0.6.13"
@@ -38,7 +38,7 @@ tokio-util = "0.7.18"
 zip.workspace = true
 
 axum = { version = "0.8.9", features = ["ws"], optional = true }
-rcgen = { version = "0.14", optional = true }
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "aws_lc_rs"], optional = true }
 rustls = { version = "0.23.40", optional = true }
 tokio-rustls = { version = "0.26.4", optional = true }
 
@@ -51,8 +51,8 @@ libc.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # AppKit's resolved accent colour (`NSColor.controlAccentColor`).
-objc = "0.2"
+objc.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-winapi = { version = "0.3.9", features = ["handleapi", "processthreadsapi", "winbase", "winnt", "winsock2"] }
+winapi = { workspace = true, features = ["handleapi", "processthreadsapi", "winbase", "winnt", "winsock2"] }
 winreg = "0.55"

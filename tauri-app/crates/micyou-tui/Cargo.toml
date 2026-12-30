@@ -17,7 +17,7 @@ clap.workspace = true
 log.workspace = true
 crossterm = "0.29"
 ratatui = "0.30"
-sysinfo = "0.39.6"
+sysinfo = { version = "0.39", default-features = false, features = ["system"] }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 
 [build-dependencies]
