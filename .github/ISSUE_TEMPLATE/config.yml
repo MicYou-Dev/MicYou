@@ -1,7 +1,7 @@
 blank_issues_enabled: true
 contact_links:
-  - name: "使用指南 / FAQ"
-    url: "https://github.com/MicYou-Dev/MicYou/blob/master/docs/FAQ_ZH.md"
+  - name: "使用指南 / Quick Start & FAQ"
+    url: "https://micyou.top/docs/quick-start"
     about: "在报告问题前，请先查阅使用指南和常见问题解答\nPlease read the user guide and FAQ before reporting issues"
   
   - name: "QQ 群 / QQ Group"

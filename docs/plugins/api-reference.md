@@ -185,7 +185,7 @@ typedef struct mpl_host_api {
 插件在 `init` 或运行期调用，设置自己在设置对话框侧边栏中的面板图标
 
 - 参数 `panel_id`：插件声明的 ui.panels 中的面板 id
-- 参数 `icon`：简短文本或 emoji（如 🎛 / 🍅），或插件目录内图片文件名（前端暂以文本渲染）
+- 参数 `icon`：简短文本图标，或插件目录内图片文件名（前端暂以文本渲染）
 - 无需能力声明，宿主按插件隔离存储（plugin id -> panel id -> icon）
 
 WASM 导入签名：`(panel_id_ptr: i32, icon_ptr: i32) -> ()`
@@ -283,7 +283,7 @@ message PluginMessage {
 | 11 | message delivery failed（无设备 / 超时） |
 | 12 | io error |
 
-Native 的 `mpl_result_t` 数值与此保持一致（0-5 子集）
+Native C ABI 使用独立的 `mpl_result_t` 枚举（定义见 `micyou_plugin_abi.h`）：`0 = MPL_OK`、`1 = MPL_ERR_NOT_IMPLEMENTED`、`2 = MPL_ERR_INVALID_ARG`、`3 = MPL_ERR_RUNTIME`、`4 = MPL_ERR_BUFFER_TOO_SMALL`、`5 = MPL_ERR_PERMISSION`，由宿主转换后映射至上述 `PluginError` 码。
 
 ## 权限清单
 

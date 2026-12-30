@@ -53,7 +53,7 @@ libmicyou 仓库(模型生产与验证,不进本仓库):
   tauri-app/crates/micyou-infer         (零依赖纯 Rust VM:~26 个定形算子内核,
         │                                预打包 arena,每帧零分配、零图解析)
         ▼
-  micyou-audio dsp.rs                   (PureVoxProcessor / AecProcessor:
+  micyou-audio src/dsp/                 (PureVoxProcessor / AecProcessor:
                                          STFT/OLA 布线不变,ort Session → VM Session)
 ```
 
@@ -117,7 +117,7 @@ VM 的唯一 unsafe 不变量:**同一 op 的输出区间与任何输入区间�
 ①–⑦ 在 libmicyou 的移植分支上全部通过(该仓库的 VM 源码、blob 与本仓库
 逐字节一致;本仓库分支 `feat/pure-rust-inference-full` 曾携带完整工具链与
 fixtures 复跑过同一矩阵,CI 全绿,可作对拍记录)。本仓库内保留的是
-**零夹具行为测试**:`micyou-audio` dsp.rs `native_tests`(PureVox 衰减稳态
+**零夹具行为测试**:`micyou-audio` `src/dsp/` `native_tests`(PureVox 衰减稳态
 噪声、AEC7 压制对齐噪声回声、全链 smoke),`cargo test -p micyou-audio
 --features noise-suppression` 即可运行,无需任何外部文件。
 
@@ -167,7 +167,7 @@ libmicyou 仓库(模型生产与验证):
 本仓库(运行时):
   tauri-app/crates/micyou-infer/        # 纯 Rust VM(零依赖)
   tauri-app/crates/micyou-audio/src/assets/*.mcy   # 编译好的权重 blob
-  tauri-app/crates/micyou-audio/src/dsp.rs         # 处理器接线 + 行为测试
+  tauri-app/crates/micyou-audio/src/dsp/           # 处理器接线 + 行为测试
 ```
 
 ## 7. 已知边界与后续优化空间

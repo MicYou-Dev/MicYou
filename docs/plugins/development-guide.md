@@ -147,7 +147,7 @@ Manifest 示例（`plugin.json`）：
 
 规则与约定：
 
-- 键为 BCP-47 标签。**宿主界面 locale 的实际取值**为 `zh` / `zh-hk` / `zh-tw` / `zh-ss` / `en` / `cat` / `lzh`（见 `main.ts`），与常见的 `zh-CN` 写法不同；匹配规则对大小写与区域后缀**双向宽容**（精确 → 小写精确 → 语言前缀双向：宿主 `zh` 可命中插件键 `zh-CN`，插件键 `zh` 也可命中宿主 `zh-CN`）→ 回退基础字段。**建议同时提供 `zh` 与 `zh-CN`（及 `en`）**以兼容旧版宿主的精确匹配；
+- 键为 BCP-47 标签。**宿主界面 locale 的实际取值**为 `zh` / `zh-hk` / `zh-tw` / `zh-ss` / `en` / `cat` / `lzh`（见 `src/i18n.ts`），与常见的 `zh-CN` 写法不同；匹配规则对大小写与区域后缀**双向宽容**（精确 → 小写精确 → 语言前缀双向：宿主 `zh` 可命中插件键 `zh-CN`，插件键 `zh` 也可命中宿主 `zh-CN`）→ 回退基础字段。**建议同时提供 `zh` 与 `zh-CN`（及 `en`）**以兼容旧版宿主的精确匹配；
 - 仅影响**展示文本**：`id`、日志、能力名等不参与本地化；面板（panel.html）内部文案请自行用桥接 `locale` API 适配；
 - 市场仓库的 `generate_catalog.ts` 会把这两个字段透传进 `index.json`，市场页据此展示；市场条目（`plugin/<id>/plugin.json`）同样建议携带；
 - `configSchema` 的 label/description 暂不参与本地化（保持单一语言文案）。
@@ -214,7 +214,7 @@ mpl_result_t micyou_plugin_handle_message(const char *source, const char *topic,
 
 ### 完整最小示例（Rust）
 
-`plugins/examples/native-gain/` 是完整可构建示例（`cargo build --release`），核心骨架：
+可通过 `micyou-cli plugin create dev.micyou.example.gain --runtime native --kind dsp` 生成完整可构建骨架（`cargo build --release`），核心结构如下：
 
 ```rust
 #![allow(non_camel_case_types)]
@@ -393,7 +393,7 @@ extern "C" {
 
 #[no_mangle]
 pub extern "C" fn init() -> i32 {
-    unsafe { set_panel_icon(b"control\0".as_ptr(), "🧩".as_bytes().as_ptr()) }
+    unsafe { set_panel_icon(b"control\0".as_ptr(), b"CTRL\0".as_ptr()) }
     0
 }
 
@@ -507,10 +507,10 @@ host->send_message(host->ctx,
 }
 ```
 
-### 降噪引擎（native-noisegate）：实时 DSP 处理
+### 变声器（wasm-voicechanger）：实时 DSP 处理
 
-- 帧 RMS 噪声门：低于阈值按 depth 衰减，attack/release 包络平滑避免咔哒声
-- 全程无分配、无 host 调用（配置经原子变量无锁读取），满足实时安全
+- **类型**：WASM 插件（Rust 编译到 `wasm32-unknown-unknown`）
+- **源码路径**：`plugins/examples/wasm-voicechanger/`
 - 进 DSP 链的位置由 `dsp.insertAfter` 决定；缺失节点默认补在最后一个插件节点之后，没有插件节点时补在 `AEC` 之后，否则链尾。`AEC` 只是普通内置节点，用户可以在链编辑器里把它拖到任意位置
 - 每个启用中的 DSP 插件在链中拥有独立的 `Plugin:<id>` 节点；声明 `dsp.allowMultipleNodes: true` 后同一个 `Plugin:<id>` 可以重复出现，每次出现都会通过 `AudioFrameCtx::node_index` / `micyou_plugin_process_node` 得到自己的 0-based 序号
 

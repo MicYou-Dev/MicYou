@@ -8,7 +8,7 @@ body:
       value: |
         Thank you for taking the time to fill out this bug report! Please provide as much detail as possible to help us locate and resolve the issue quickly.
 
-        ⚠️ **Important**: We **only process issues for the latest version**. Before submitting, please ensure you have upgraded to the [latest release](https://github.com/MicYou-Dev/MicYou/releases).
+        **Important**: We **only process issues for the latest version**. Before submitting, please ensure you have upgraded to the [latest release](https://github.com/MicYou-Dev/MicYou/releases).
 
   - type: checkboxes
     id: latest_version_confirmation
@@ -76,7 +76,7 @@ body:
       description: Which connection method were you using when the issue occurred?
       options:
         - Wi-Fi
-        - USB (ADB/AOA)
+        - USB (ADB / iOS USB)
         - Web
       default: 0
     validations:
@@ -89,7 +89,7 @@ body:
       description: Please provide the MicYou version you are currently using (e.g., v1.2.3). You can find the version in the "About" page within the app.
       placeholder: e.g., v1.2.3
     validations:
-      required: false
+      required: true
 
   - type: dropdown
     id: severity
@@ -121,25 +121,25 @@ body:
 
   - type: markdown
     attributes:
-      value: "## 📱 Environment Information"
+      value: "## Environment Information"
 
   - type: input
     id: android_version
     attributes:
-      label: Android Version
-      description: e.g., Android 13, Android 14, etc.
+      label: Mobile OS Version (Optional)
+      description: e.g., Android 14, iOS 18 (leave blank for desktop-only issues)
       placeholder: e.g., Android 14
     validations:
-      required: true
+      required: false
 
   - type: input
     id: device_model
     attributes:
-      label: Device Model
-      description: e.g., Xiaomi 14 Pro, Samsung S24, Pixel 8, etc.
-      placeholder: e.g., Xiaomi 14 Pro
+      label: Mobile Device Model (Optional)
+      description: e.g., Xiaomi 14 Pro, Pixel 8, iPhone 15
+      placeholder: e.g., Pixel 8
     validations:
-      required: true
+      required: false
 
   - type: input
     id: system_version

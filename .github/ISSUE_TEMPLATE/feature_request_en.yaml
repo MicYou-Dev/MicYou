@@ -62,7 +62,7 @@ body:
         - Android Client
         - Web Client
         - PC Server
-        - Both
+        - All Platforms
       default: 0
     validations:
       required: true
