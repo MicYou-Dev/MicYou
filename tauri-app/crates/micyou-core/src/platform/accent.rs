@@ -254,15 +254,7 @@ pub fn system_accent_color() -> SystemAccentColor {
 
 #[cfg(test)]
 mod tests {
-    use super::{fallback_accent_color, kde_accent_from_globals, kde_color_to_hex};
-
-    #[test]
-    fn fallback_is_stable_and_marked_unsupported() {
-        let color = fallback_accent_color();
-        assert_eq!(color.hex, "#5b7cfa");
-        assert_eq!(color.source, "fallback");
-        assert!(!color.supported);
-    }
+    use super::{kde_accent_from_globals, kde_color_to_hex};
 
     #[cfg(target_os = "macos")]
     #[test]

@@ -20,8 +20,6 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
 
-pub const DEFAULT_WEB_PORT: u16 = 8443;
-
 pub struct WebServer {
     cancel_token: std::sync::Mutex<CancellationToken>,
     client_count: Arc<AtomicUsize>,
@@ -166,16 +164,14 @@ fn load_or_generate_cert_pem() -> Result<GeneratedCert, String> {
     Ok(cert)
 }
 
-fn float32_to_pcm16(float32_bytes: &[u8]) -> Vec<u8> {
-    float32_bytes
-        .as_chunks::<4>()
-        .0
-        .iter()
-        .flat_map(|chunk| {
-            let sample = f32::from_le_bytes(*chunk).clamp(-1.0, 1.0);
-            ((sample * 32767.0) as i16).to_le_bytes()
-        })
-        .collect()
+fn web_audio_packet(float32_bytes: Vec<u8>) -> micyou_protocol::micyou::AudioPacketMessage {
+    micyou_protocol::micyou::AudioPacketMessage {
+        buffer: float32_bytes,
+        sample_rate: 48_000,
+        channel_count: 1,
+        audio_format: 4, // ENCODING_PCM_FLOAT
+        codec: micyou_protocol::CODEC_PCM,
+    }
 }
 
 #[cfg(test)]
@@ -311,28 +307,17 @@ mod tests {
     }
 
     #[test]
-    fn test_float32_to_pcm16_one() {
-        let input = 1.0f32.to_le_bytes();
-        let pcm = float32_to_pcm16(&input);
-        assert_eq!(pcm.len(), 2);
-        let sample = i16::from_le_bytes([pcm[0], pcm[1]]);
-        assert_eq!(sample, 32767);
-    }
-
-    #[test]
-    fn test_float32_to_pcm16_neg_one() {
-        let input = (-1.0f32).to_le_bytes();
-        let pcm = float32_to_pcm16(&input);
-        let sample = i16::from_le_bytes([pcm[0], pcm[1]]);
-        assert_eq!(sample, -32767);
-    }
-
-    #[test]
-    fn test_float32_to_pcm16_zero() {
-        let input = 0.0f32.to_le_bytes();
-        let pcm = float32_to_pcm16(&input);
-        let sample = i16::from_le_bytes([pcm[0], pcm[1]]);
-        assert_eq!(sample, 0);
+    fn web_audio_packet_forwards_float32_pcm_without_requantization() {
+        let raw = [0.5f32, -0.25f32]
+            .into_iter()
+            .flat_map(f32::to_le_bytes)
+            .collect::<Vec<_>>();
+        let packet = web_audio_packet(raw.clone());
+        assert_eq!(packet.audio_format, 4);
+        assert_eq!(packet.sample_rate, 48_000);
+        assert_eq!(packet.channel_count, 1);
+        assert_eq!(packet.codec, micyou_protocol::CODEC_PCM);
+        assert_eq!(packet.buffer, raw);
     }
 
     #[test]
@@ -527,14 +512,7 @@ async fn handle_ws_socket(
                     break;
                 }
 
-                let pcm = float32_to_pcm16(&data);
-                let packet = micyou_protocol::micyou::AudioPacketMessage {
-                    buffer: pcm,
-                    sample_rate: 48000,
-                    channel_count: 1,
-                    audio_format: 2,
-                    codec: micyou_protocol::CODEC_PCM,
-                };
+                let packet = web_audio_packet(data.to_vec());
                 match state.audio_tx.try_send((generation, packet)) {
                     Ok(()) | Err(tokio::sync::mpsc::error::TrySendError::Full(_)) => {}
                     Err(tokio::sync::mpsc::error::TrySendError::Closed(_)) => break,
@@ -746,10 +724,14 @@ impl WebServer {
         let private_key = PrivateKeyDer::from_pem_slice(cert.key_pem.as_bytes())
             .map_err(|e| format!("Failed to read private key: {}", e))?;
 
-        let mut tls_config = ServerConfig::builder()
-            .with_no_client_auth()
-            .with_single_cert(cert_chain, private_key)
-            .map_err(|e| format!("TLS config error: {}", e))?;
+        let mut tls_config = ServerConfig::builder_with_provider(Arc::new(
+            rustls::crypto::aws_lc_rs::default_provider(),
+        ))
+        .with_safe_default_protocol_versions()
+        .map_err(|e| format!("TLS protocol config error: {}", e))?
+        .with_no_client_auth()
+        .with_single_cert(cert_chain, private_key)
+        .map_err(|e| format!("TLS config error: {}", e))?;
 
         tls_config.alpn_protocols = vec![b"http/1.1".to_vec()];
 

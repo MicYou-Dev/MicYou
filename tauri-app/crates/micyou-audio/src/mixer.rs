@@ -86,12 +86,10 @@ impl SoundMixer {
         if frames == 0 {
             return;
         }
-        let mut finished: Vec<usize> = Vec::new();
-        for (idx, fx) in self.effects.iter_mut().enumerate() {
+        self.effects.retain_mut(|fx| {
             let remaining = fx.samples.len().saturating_sub(fx.pos);
             if remaining == 0 {
-                finished.push(idx);
-                continue;
+                return false;
             }
             let n = remaining.min(frames);
             let gain = fx.gain;
@@ -102,14 +100,8 @@ impl SoundMixer {
                 }
             }
             fx.pos += n;
-            if fx.pos >= fx.samples.len() {
-                finished.push(idx);
-            }
-        }
-        // Remove finished effects from the back so indices stay valid
-        for idx in finished.into_iter().rev() {
-            self.effects.remove(idx);
-        }
+            fx.pos < fx.samples.len()
+        });
     }
 }
 

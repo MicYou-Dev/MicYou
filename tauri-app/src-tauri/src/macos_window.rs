@@ -279,6 +279,16 @@ pub fn apply_to_window(_window: &tauri::Window, _mode: Mode) -> Result<(), Strin
     Ok(())
 }
 
+#[cfg(not(target_os = "macos"))]
+pub fn apply_measured(
+    _window: &tauri::Window,
+    _mode: Mode,
+    _center_y: Option<f64>,
+    _inset_x: Option<f64>,
+) -> Result<(), String> {
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -315,9 +325,4 @@ mod tests {
         assert!(!super::imp::spacing_is_usable(-20.0));
         assert!(super::imp::spacing_is_usable(20.0));
     }
-}
-
-#[cfg(not(target_os = "macos"))]
-pub fn apply_measured(_window: &tauri::Window, _mode: Mode, _center_y: Option<f64>, _inset_x: Option<f64>) -> Result<(), String> {
-    Ok(())
 }

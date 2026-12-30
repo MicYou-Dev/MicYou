@@ -155,14 +155,7 @@ pub fn enable_usb_mode(port: u16, device_serial: Option<&str>) -> Result<UsbMode
         return Ok(UsbModeResult::Success);
     }
 
-    let output = Command::new(&adb)
-        .arg("devices")
-        .arg("-l")
-        .output()
-        .map_err(|e| format!("Failed to execute adb command: {}", e))?;
-
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let devices = parse_adb_devices(&stdout);
+    let devices = list_adb_devices()?;
 
     match devices.len() {
         0 if super::usbmux::has_usb_device() => Ok(UsbModeResult::Success),

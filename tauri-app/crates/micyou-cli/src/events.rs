@@ -51,7 +51,7 @@ impl ServerEvents for CliEventSink {
             metrics.network_latency_ms,
             metrics.buffer_duration_ms,
             metrics.jitter_ms,
-            metrics.packet_loss_rate * 100.0
+            metrics.packet_loss_rate
         );
     }
 

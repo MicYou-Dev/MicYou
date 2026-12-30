@@ -228,8 +228,9 @@ pub async fn start_udp_server(
                             ) else {
                                 continue;
                             };
-                            stats.mark_udp_received(crate::stats::unix_millis());
-                            stats.mark_audio_received(crate::stats::unix_millis());
+                            let now = crate::stats::unix_millis();
+                            stats.mark_udp_received(now);
+                            stats.mark_audio_received(now);
                             meter.observe(&stats, epoch, &audio_packet_ordered, payload.len());
 
                             match tx.try_send(AudioStreamEvent::Packet {

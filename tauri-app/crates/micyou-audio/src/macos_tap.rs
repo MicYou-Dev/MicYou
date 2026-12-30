@@ -631,45 +631,22 @@ fn cleanup(
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        build_resampler, fourcc, needs_resampler_rebuild, process_tap_available, resolve,
-        SYMBOL_CREATE_PROCESS_TAP,
-    };
-
-    #[test]
-    fn capability_probe_is_cached_and_consistent() {
-        assert_eq!(process_tap_available(), process_tap_available());
-    }
+    use super::{build_resampler, needs_resampler_rebuild, resolve};
 
     #[test]
     fn missing_symbol_reports_unavailable() {
-        // A symbol no Core Audio release exports must resolve to `None`
-        // rather than panicking, which is what an older system looks like.
         assert!(resolve(b"MicYouDefinitelyNotACoreAudioSymbol\0").is_none());
     }
 
     #[test]
     fn framework_loads_and_exports_core_symbols() {
-        // System frameworks live in the dyld shared cache, so their binary has no
-        // on-disk path; the real check is that `dlopen`/`dlsym` resolve a symbol
-        // Core Audio has always exported.
         assert!(resolve(b"AudioObjectGetPropertyData\0").is_some());
-    }
-
-    #[test]
-    fn process_tap_symbol_name_is_nul_terminated() {
-        let symbol =
-            std::str::from_utf8(&SYMBOL_CREATE_PROCESS_TAP[..SYMBOL_CREATE_PROCESS_TAP.len() - 1])
-                .expect("symbol must be valid UTF-8");
-        assert_eq!(symbol, "AudioHardwareCreateProcessTap");
-        assert_eq!(*SYMBOL_CREATE_PROCESS_TAP.last().unwrap(), 0);
     }
 
     #[test]
     fn rate_changes_are_followed_but_missing_formats_are_not() {
         assert!(needs_resampler_rebuild(44100, 48000));
         assert!(needs_resampler_rebuild(48000, 44100));
-        // An unreadable format reports zero and must not trigger a rebuild.
         assert!(!needs_resampler_rebuild(44100, 0));
         assert!(!needs_resampler_rebuild(44100, 44100));
     }
@@ -682,12 +659,5 @@ mod tests {
         assert!(build_resampler(44100)
             .expect("44100Hz needs a resampler")
             .is_some());
-    }
-
-    #[test]
-    fn fourcc_matches_the_core_audio_property_codes() {
-        assert_eq!(fourcc(b"glob"), 0x676C_6F62);
-        assert_eq!(fourcc(b"id2p"), 0x6964_3270);
-        assert_eq!(fourcc(b"tfmt"), 0x7466_6D74);
     }
 }

@@ -111,12 +111,6 @@ impl ServerLifecycleState {
         self.phase = ServerLifecyclePhase::Stopping;
     }
 
-    pub fn mark_stopped_without_audio(&mut self) {
-        if matches!(self.audio_thread, AudioThreadState::None) {
-            self.phase = ServerLifecyclePhase::Stopped;
-        }
-    }
-
     pub async fn join_audio_bounded(
         &mut self,
         timeout_duration: std::time::Duration,

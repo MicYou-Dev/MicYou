@@ -280,10 +280,7 @@ pub fn is_bindable_v6(ip: &Ipv6Addr) -> bool {
     }
     let seg0 = ip.segments()[0];
     // fe80::/10 link-local
-    if seg0 & 0xffc0 == 0xfe80 {
-        return false;
-    }
-    true
+    seg0 & 0xffc0 != 0xfe80
 }
 
 /// Ranks IPv6 addresses for LAN streaming, mirroring the IPv4 `score_ip`

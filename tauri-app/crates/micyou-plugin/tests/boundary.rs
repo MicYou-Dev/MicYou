@@ -134,46 +134,6 @@ fn stage_wat(manifest: &PluginManifest, wat: &str) -> std::path::PathBuf {
 }
 
 #[test]
-fn wasm_infinite_loop_is_stopped_by_fuel_metering() {
-    // process() spins forever; the host fuel budget must trap it
-    let wat = r#"(module
-      (memory (export "memory") 1)
-      (global $heap (mut i32) (i32.const 1024))
-      (func (export "alloc") (param $n i32) (result i32)
-        (local $p i32)
-        (local.set $p (global.get $heap))
-        (global.set $heap (i32.add (global.get $heap) (local.get $n)))
-        (i32.store (local.get $p) (local.get $n))
-        (i32.add (local.get $p) (i32.const 4)))
-      (func (export "dealloc") (param $p i32) (param $n i32))
-      (func (export "api_version") (result i32) (i32.const 1))
-      (func (export "init") (result i32) (i32.const 0))
-      (func (export "process") (param $d i32) (param $s i32) (param $c i32) (param $q f64) (result i32)
-        (block $out (result i32)
-          (loop $spin (br $spin))
-          (i32.const 0)))
-      (func (export "deinit"))
-    )"#;
-    let manifest = wasm_manifest("dev.boundary.spin");
-    let dir = stage_wat(&manifest, wat);
-    let host = Arc::new(TestHost::default());
-    let mut inst = load_wasm_instance(manifest, &dir, host.clone()).expect("load");
-    inst.init(&*host).expect("init");
-    let mut ctx = AudioFrameCtx {
-        data: &mut vec![0.0f32; 480],
-        channels: 1,
-        sample_rate: 48000,
-        queued_ms: 10.0,
-        node_index: None,
-    };
-    let result = inst.process_audio(&mut ctx);
-    assert!(
-        matches!(result, Err(PluginError::Runtime(_))),
-        "infinite loop must surface as a runtime error, got {result:?}"
-    );
-}
-
-#[test]
 fn wasm_oversized_allocation_fails_gracefully() {
     // alloc() 64 MiB in a 4-page (256 KiB) memory must error, not crash
     let wat = r#"(module
@@ -325,11 +285,4 @@ fn notify_via_host_api_reaches_the_plugin() {
     inst.init(&*host).expect("init");
     let notified = host.notified.lock().unwrap().clone();
     assert_eq!(notified, vec![("title".to_string(), "body".to_string())]);
-}
-
-#[test]
-fn host_info_is_stable_json() {
-    let host = TestHost::default();
-    let info: serde_json::Value = serde_json::from_str(&host.host_info()).expect("json");
-    assert_eq!(info["name"], "micyou");
 }

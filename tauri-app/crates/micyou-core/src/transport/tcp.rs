@@ -241,31 +241,20 @@ async fn serve(
                         }
                     };
                     log::info!("New client connected: {}", addr);
-                    let events = events.clone();
-                    let audio_tx = audio_tx.clone();
-                    let stats = stats.clone();
-                    let active_connection = active_connection.clone();
-                    let takeover_lock = takeover_lock.clone();
-                    let active_audio_session = active_audio_session.clone();
-                    let plugins = plugins.clone();
-                    let client_cancel = cancel_token.clone();
+                    let ctx = ClientHandlerCtx {
+                        events: events.clone(),
+                        audio_tx: audio_tx.clone(),
+                        stats: stats.clone(),
+                        mode,
+                        active_connection: active_connection.clone(),
+                        takeover_lock: takeover_lock.clone(),
+                        active_audio_session: active_audio_session.clone(),
+                        plugins: plugins.clone(),
+                        cancel_token: cancel_token.clone(),
+                    };
                     clients.spawn(async move {
                         let _permit = permit;
-                        if let Err(e) = handle_client(
-                            socket,
-                            addr,
-                            events,
-                            audio_tx,
-                            stats,
-                            mode,
-                            active_connection,
-                            takeover_lock,
-                            active_audio_session,
-                            plugins,
-                            client_cancel,
-                        )
-                        .await
-                        {
+                        if let Err(e) = handle_client(socket, addr, ctx).await {
                             log::warn!("Client {} error: {}", addr, e);
                         }
                         log::info!("Client {} disconnected", addr);
@@ -460,10 +449,7 @@ async fn clear_if_active(active: &SharedActiveConnection, connection_id: u64) ->
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-async fn handle_client(
-    mut socket: TcpStream,
-    addr: SocketAddr,
+struct ClientHandlerCtx {
     events: SharedEvents,
     audio_tx: tokio::sync::mpsc::Sender<AudioStreamEvent>,
     stats: Arc<crate::stats::NetworkStats>,
@@ -473,7 +459,37 @@ async fn handle_client(
     active_audio_session: SharedActiveAudioSession,
     plugins: Arc<crate::plugins::PluginHost>,
     cancel_token: CancellationToken,
+}
+
+struct MessageSession<'a> {
+    tx: &'a tokio::sync::mpsc::Sender<MessageWrapper>,
+    audio_tx: &'a tokio::sync::mpsc::Sender<AudioStreamEvent>,
+    stats: &'a Arc<crate::stats::NetworkStats>,
+    events: &'a SharedEvents,
+    takeover_token: &'a CancellationToken,
+    connection_id: u64,
+    active_connection: &'a SharedActiveConnection,
+    active_audio_session: &'a SharedActiveAudioSession,
+    plugins: &'a Arc<crate::plugins::PluginHost>,
+    peer_ip: std::net::IpAddr,
+}
+
+async fn handle_client(
+    mut socket: TcpStream,
+    addr: SocketAddr,
+    ctx: ClientHandlerCtx,
 ) -> Result<(), Box<dyn Error + Send + Sync>> {
+    let ClientHandlerCtx {
+        events,
+        audio_tx,
+        stats,
+        mode,
+        active_connection,
+        takeover_lock,
+        active_audio_session,
+        plugins,
+        cancel_token,
+    } = ctx;
     let mut handshake_buf = vec![0u8; HANDSHAKE_CLIENT_STR.len()];
     tokio::select! {
         _ = cancel_token.cancelled() => return Ok(()),
@@ -615,21 +631,19 @@ async fn handle_client(
     }
 
     let mut meter = crate::stats::StreamMeter::default();
-    handle_message(
-        first_message,
-        &mut meter,
-        &tx,
-        &audio_tx,
-        &stats,
-        &events,
-        &takeover_token,
+    let msg_session = MessageSession {
+        tx: &tx,
+        audio_tx: &audio_tx,
+        stats: &stats,
+        events: &events,
+        takeover_token: &takeover_token,
         connection_id,
-        &active_connection,
-        &active_audio_session,
-        plugins.clone(),
-        addr.ip(),
-    )
-    .await;
+        active_connection: &active_connection,
+        active_audio_session: &active_audio_session,
+        plugins: &plugins,
+        peer_ip: addr.ip(),
+    };
+    handle_message(first_message, &mut meter, &msg_session).await;
 
     let (mut read_half, mut write_half) = socket.into_split();
     let writer_task = tokio::spawn(async move {
@@ -724,14 +738,12 @@ async fn handle_client(
     });
     let task_guard = TaskGuard::new(vec![writer_task, ping_task, monitor_task]);
 
-    let plugins_reader = plugins.clone();
     let reader = async {
         loop {
             let mut header = [0u8; FRAME_HEADER_LEN];
             let frame_result = timeout(FRAME_READ_TIMEOUT, async {
                 read_half.read_exact(&mut header).await?;
                 let payload_len = parse_frame_header(&header)?;
-                // The parser guarantees this allocation never exceeds header + 1 MiB.
                 let mut payload = vec![0u8; payload_len];
                 read_half.read_exact(&mut payload).await?;
                 Ok::<Vec<u8>, IoError>(payload)
@@ -743,23 +755,8 @@ async fn handle_client(
             if takeover_token.is_cancelled() {
                 break;
             }
-            handle_message(
-                message,
-                &mut meter,
-                &tx,
-                &audio_tx,
-                &stats,
-                &events,
-                &takeover_token,
-                connection_id,
-                &active_connection,
-                &active_audio_session,
-                plugins_reader.clone(),
-                addr.ip(),
-            )
-            .await;
+            handle_message(message, &mut meter, &msg_session).await;
         }
-        #[allow(unreachable_code)]
         Ok::<(), Box<dyn Error + Send + Sync>>(())
     };
 
@@ -796,21 +793,23 @@ fn stats_message(metrics: &crate::stats::AudioMetrics) -> MessageWrapper {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 async fn handle_message(
     msg: MessageWrapper,
     meter: &mut crate::stats::StreamMeter,
-    tx: &tokio::sync::mpsc::Sender<MessageWrapper>,
-    audio_tx: &tokio::sync::mpsc::Sender<AudioStreamEvent>,
-    stats: &Arc<crate::stats::NetworkStats>,
-    events: &SharedEvents,
-    takeover_token: &CancellationToken,
-    connection_id: u64,
-    active_connection: &SharedActiveConnection,
-    active_audio_session: &SharedActiveAudioSession,
-    plugins: Arc<crate::plugins::PluginHost>,
-    peer_ip: std::net::IpAddr,
+    session: &MessageSession<'_>,
 ) {
+    let MessageSession {
+        tx,
+        audio_tx,
+        stats,
+        events,
+        takeover_token,
+        connection_id,
+        active_connection,
+        active_audio_session,
+        plugins,
+        peer_ip,
+    } = *session;
     if let Some(audio) = msg.audio_packet {
         if !validate_audio_packet(&audio) {
             return;
@@ -878,7 +877,7 @@ async fn handle_message(
         // A superseded connection must not flip the mute state either. The
         // plugin callbacks run outside the connection lock: plugins query
         // that lock (try_lock) and would misread a held one as disconnected.
-        if crate::config::load_server_prefs().mute_sync
+        if crate::config::mute_sync_enabled()
             && is_active(active_connection, takeover_token, connection_id).await
         {
             let is_muted = mute.is_muted.unwrap_or(false);

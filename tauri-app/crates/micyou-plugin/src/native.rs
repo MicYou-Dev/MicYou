@@ -43,22 +43,17 @@ type MessageFn = unsafe extern "C" fn(*const c_char, *const c_char, *const u8, u
 ///
 /// # Safety
 /// `Symbol<'static>` pointers are obtained by transmuting the borrowed
-/// symbols; this is sound because the `Library` field is dropped *after* the
-/// symbols and no symbol is ever called after drop.
+/// symbols; `_lib` is declared last so Rust drops every symbol before closing
+/// the dynamic library.
 pub struct NativePlugin {
     manifest: PluginManifest,
-    _lib: Library,
-    /// Kept alive so the raw `ctx` pointer inside `host_table` stays valid for
-    /// the plugin's lifetime (the field itself is only a drop-guard).
-    #[allow(dead_code)]
-    host_ctx: Arc<NativeHostCtx>,
     host_table: mpl_host_api_t,
-    f_init: Symbol<'static, InitFn>,
     f_deinit: Symbol<'static, DeinitFn>,
     f_process: Option<Symbol<'static, ProcessFn>>,
     f_process_node: Option<Symbol<'static, ProcessNodeFn>>,
     f_event: Option<Symbol<'static, EventFn>>,
     f_message: Option<Symbol<'static, MessageFn>>,
+    _lib: Library,
 }
 
 // The raw pointers inside `host_table`/`host_ctx` are only dereferenced on the
@@ -155,23 +150,21 @@ impl NativePlugin {
                 host,
                 capabilities: manifest.capabilities.clone(),
             });
-            let host_table = abi::host_table_for(host_ctx.clone());
+            let host_table = abi::host_table_for(host_ctx);
 
             let plugin = NativePlugin {
                 manifest,
-                _lib: lib,
-                host_ctx,
                 host_table,
-                f_init,
                 f_deinit,
                 f_process,
                 f_process_node,
                 f_event,
                 f_message,
+                _lib: lib,
             };
 
             // ── init ──
-            let code = (plugin.f_init)(&plugin.host_table);
+            let code = f_init(&plugin.host_table);
             if code != mpl_result_t::MPL_OK {
                 return Err(abi::result_from_code(code, "micyou_plugin_init").unwrap_err());
             }
@@ -303,10 +296,4 @@ pub fn load_native_instance(
     Ok(PluginInstance::Native(Box::new(NativePlugin::load(
         manifest, plugin_dir, host,
     )?)))
-}
-
-/// Utility used by tests: read a C string.
-#[allow(dead_code)]
-unsafe fn cstr_ptr<'a>(ptr: *const c_char) -> &'a str {
-    unsafe { CStr::from_ptr(ptr).to_str().unwrap_or_default() }
 }

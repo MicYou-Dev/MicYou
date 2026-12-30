@@ -726,74 +726,74 @@ mod tests {
         assert!(json.get("insertAfter").is_none()); // nested struct not flattened
         assert_eq!(json["kind"], "dsp");
     }
-}
 
-#[test]
-fn dependency_validation_accepts_valid_deps() {
-    let m = serde_json::from_str::<PluginManifest>(
-        r#"{"id":"a.b.c","name":"C","version":"1.0.0","runtime":"wasm",
-            "entry":"x.wasm","apiVersion":1,
-            "dependencies":[{"id":"a.b.dep","version":"^1.0.0"}]}"#,
-    )
-    .expect("parse");
-    m.validate().expect("valid");
-}
+    #[test]
+    fn dependency_validation_accepts_valid_deps() {
+        let m = serde_json::from_str::<PluginManifest>(
+            r#"{"id":"a.b.c","name":"C","version":"1.0.0","runtime":"wasm",
+                "entry":"x.wasm","apiVersion":1,
+                "dependencies":[{"id":"a.b.dep","version":"^1.0.0"}]}"#,
+        )
+        .expect("parse");
+        m.validate().expect("valid");
+    }
 
-#[test]
-fn dependency_validation_rejects_bad_id() {
-    let m = serde_json::from_str::<PluginManifest>(
-        r#"{"id":"a.b.c","name":"C","version":"1.0.0","runtime":"wasm",
-            "entry":"x.wasm","apiVersion":1,
-            "dependencies":[{"id":"NO_DOTS"}]}"#,
-    )
-    .expect("parse");
-    assert!(m.validate().is_err());
-}
+    #[test]
+    fn dependency_validation_rejects_bad_id() {
+        let m = serde_json::from_str::<PluginManifest>(
+            r#"{"id":"a.b.c","name":"C","version":"1.0.0","runtime":"wasm",
+                "entry":"x.wasm","apiVersion":1,
+                "dependencies":[{"id":"NO_DOTS"}]}"#,
+        )
+        .expect("parse");
+        assert!(m.validate().is_err());
+    }
 
-#[test]
-fn dependency_validation_rejects_bad_version_req() {
-    let m = serde_json::from_str::<PluginManifest>(
-        r#"{"id":"a.b.c","name":"C","version":"1.0.0","runtime":"wasm",
-            "entry":"x.wasm","apiVersion":1,
-            "dependencies":[{"id":"a.b.dep","version":"not-a-version"}]}"#,
-    )
-    .expect("parse");
-    assert!(m.validate().is_err());
-}
+    #[test]
+    fn dependency_validation_rejects_bad_version_req() {
+        let m = serde_json::from_str::<PluginManifest>(
+            r#"{"id":"a.b.c","name":"C","version":"1.0.0","runtime":"wasm",
+                "entry":"x.wasm","apiVersion":1,
+                "dependencies":[{"id":"a.b.dep","version":"not-a-version"}]}"#,
+        )
+        .expect("parse");
+        assert!(m.validate().is_err());
+    }
 
-#[test]
-fn config_schema_validation_accepts_valid_schema() {
-    let m = serde_json::from_str::<PluginManifest>(
-        r#"{"id":"a.b.c","name":"C","version":"1.0.0","runtime":"wasm",
-            "entry":"x.wasm","apiVersion":1,
-            "configSchema":{"fields":[
-                {"key":"gain","fieldType":"number","min":0,"max":10,"step":0.1,"default":1},
-                {"key":"enabled","fieldType":"boolean","default":true},
-                {"key":"mode","fieldType":"select","options":[{"value":"a","label":"A"}]}
-            ]}}"#,
-    )
-    .expect("parse");
-    m.validate().expect("valid");
-}
+    #[test]
+    fn config_schema_validation_accepts_valid_schema() {
+        let m = serde_json::from_str::<PluginManifest>(
+            r#"{"id":"a.b.c","name":"C","version":"1.0.0","runtime":"wasm",
+                "entry":"x.wasm","apiVersion":1,
+                "configSchema":{"fields":[
+                    {"key":"gain","fieldType":"number","min":0,"max":10,"step":0.1,"default":1},
+                    {"key":"enabled","fieldType":"boolean","default":true},
+                    {"key":"mode","fieldType":"select","options":[{"value":"a","label":"A"}]}
+                ]}}"#,
+        )
+        .expect("parse");
+        m.validate().expect("valid");
+    }
 
-#[test]
-fn config_schema_validation_rejects_unknown_type() {
-    let m = serde_json::from_str::<PluginManifest>(
-        r#"{"id":"a.b.c","name":"C","version":"1.0.0","runtime":"wasm",
-            "entry":"x.wasm","apiVersion":1,
-            "configSchema":{"fields":[{"key":"x","fieldType":"color"}]}}"#,
-    )
-    .expect("parse");
-    assert!(m.validate().is_err());
-}
+    #[test]
+    fn config_schema_validation_rejects_unknown_type() {
+        let m = serde_json::from_str::<PluginManifest>(
+            r#"{"id":"a.b.c","name":"C","version":"1.0.0","runtime":"wasm",
+                "entry":"x.wasm","apiVersion":1,
+                "configSchema":{"fields":[{"key":"x","fieldType":"color"}]}}"#,
+        )
+        .expect("parse");
+        assert!(m.validate().is_err());
+    }
 
-#[test]
-fn config_schema_validation_rejects_select_without_options() {
-    let m = serde_json::from_str::<PluginManifest>(
-        r#"{"id":"a.b.c","name":"C","version":"1.0.0","runtime":"wasm",
-            "entry":"x.wasm","apiVersion":1,
-            "configSchema":{"fields":[{"key":"mode","fieldType":"select"}]}}"#,
-    )
-    .expect("parse");
-    assert!(m.validate().is_err());
+    #[test]
+    fn config_schema_validation_rejects_select_without_options() {
+        let m = serde_json::from_str::<PluginManifest>(
+            r#"{"id":"a.b.c","name":"C","version":"1.0.0","runtime":"wasm",
+                "entry":"x.wasm","apiVersion":1,
+                "configSchema":{"fields":[{"key":"mode","fieldType":"select"}]}}"#,
+        )
+        .expect("parse");
+        assert!(m.validate().is_err());
+    }
 }

@@ -276,7 +276,7 @@ fn download_to(
     let mut response = request
         .send()
         .and_then(|r| r.error_for_status())
-        .map_err(|e| format!("下载插件失败（清单可能已过期，请刷新市场后重试）：{e}"))?;
+        .map_err(|e| format!("Failed to download plugin package (refresh the market and retry): {e}"))?;
 
     let resumed = response.status() == reqwest::StatusCode::PARTIAL_CONTENT;
     let mut downloaded = if resumed { resume_from } else { 0 };
@@ -286,7 +286,7 @@ fn download_to(
     } else {
         std::fs::File::create(path)
     }
-    .map_err(|e| format!("打开临时文件失败: {e}"))?;
+    .map_err(|e| format!("Failed to open temporary file: {e}"))?;
 
     let mut buffer = [0u8; 8192];
     let mut last_report = std::time::Instant::now();
@@ -296,16 +296,16 @@ fn download_to(
             if let Err(e) = std::fs::remove_file(path) {
                 log::warn!("[plugins] failed to remove cancelled download: {e}");
             }
-            return Err("下载已取消".to_string());
+            return Err("Download cancelled".to_string());
         }
         let read = response
             .read(&mut buffer)
-            .map_err(|e| format!("读取插件包失败(网络中断): {e}"))?;
+            .map_err(|e| format!("Failed to read plugin package (network interrupted): {e}"))?;
         if read == 0 {
             break;
         }
         out.write_all(&buffer[..read])
-            .map_err(|e| format!("写入临时文件失败: {e}"))?;
+            .map_err(|e| format!("Failed to write temporary file: {e}"))?;
         downloaded += read as u64;
         if last_report.elapsed() > PROGRESS_INTERVAL {
             progress(downloaded, total, false);

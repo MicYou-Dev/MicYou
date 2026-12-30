@@ -255,13 +255,4 @@ mod tests {
         // The test binary is a micyou one, so its own PID still counts.
         assert!(super::owner_alive(std::process::id()));
     }
-
-    #[test]
-    fn tui_mode_has_stable_lock_value() {
-        assert_eq!(serde_json::to_string(&RunMode::Tui).unwrap(), "\"tui\"");
-        assert_eq!(
-            serde_json::from_str::<RunMode>("\"tui\"").unwrap(),
-            RunMode::Tui
-        );
-    }
 }

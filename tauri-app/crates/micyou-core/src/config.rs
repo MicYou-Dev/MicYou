@@ -94,17 +94,9 @@ pub fn load_dsp_settings() -> AudioDspSettings {
         .unwrap_or_default()
 }
 
-/// Persist DSP settings to settings.json (GUI, CLI and TUI share this file).
+/// Persist DSP settings to settings.json (caller normalizes before calling).
 pub fn save_dsp_settings(settings: &AudioDspSettings) -> Result<(), String> {
-    let mut normalized = settings.clone();
-    normalized.normalize();
-    save_json(&settings_path(), &normalized)
-}
-
-/// Raw settings.json as a JSON value (for the CLI `settings get`).
-pub fn settings_json() -> serde_json::Value {
-    load_json(&settings_path())
-        .unwrap_or_else(|| serde_json::to_value(AudioDspSettings::default()).unwrap_or_default())
+    save_json(&settings_path(), settings)
 }
 
 /// GUI UI preferences persisted to ui.json.
@@ -184,15 +176,34 @@ impl Default for ServerPrefs {
     }
 }
 
+fn mute_sync_cache() -> &'static std::sync::atomic::AtomicBool {
+    static CACHE: std::sync::OnceLock<std::sync::atomic::AtomicBool> = std::sync::OnceLock::new();
+    CACHE.get_or_init(|| {
+        let enabled = load_json::<ServerPrefs>(&server_prefs_path())
+            .map(|p| p.mute_sync)
+            .unwrap_or(true);
+        std::sync::atomic::AtomicBool::new(enabled)
+    })
+}
+
+/// Cached `mute_sync` preference without hitting disk on every mute frame.
+pub fn mute_sync_enabled() -> bool {
+    mute_sync_cache().load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// Load connection settings from server.json, falling back to defaults.
 pub fn load_server_prefs() -> ServerPrefs {
-    load_json(&server_prefs_path()).unwrap_or_default()
+    let prefs: ServerPrefs = load_json(&server_prefs_path()).unwrap_or_default();
+    mute_sync_cache().store(prefs.mute_sync, std::sync::atomic::Ordering::Relaxed);
+    prefs
 }
 
 /// Persist connection settings to server.json (GUI, CLI and TUI share this file).
 pub fn save_server_prefs(prefs: &ServerPrefs) -> Result<(), String> {
     validate_web_allowed_origins(&prefs.web_allowed_origins)?;
-    save_json(&server_prefs_path(), prefs)
+    save_json(&server_prefs_path(), prefs)?;
+    mute_sync_cache().store(prefs.mute_sync, std::sync::atomic::Ordering::Relaxed);
+    Ok(())
 }
 
 /// Require serialized origins, not URLs, patterns or DNS lookups. Exact

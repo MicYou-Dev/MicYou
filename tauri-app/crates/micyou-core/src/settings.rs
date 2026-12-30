@@ -30,7 +30,7 @@ use micyou_plugin::PluginEvent;
 use micyou_protocol::micyou::{MessageWrapper, MuteMessage};
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, RwLock, Weak};
 
 /// Names of the output devices cpal can open, sorted and deduplicated.
 pub fn audio_devices() -> Vec<String> {
@@ -109,18 +109,25 @@ pub struct StreamingStatus {
 }
 
 /// Handles on the live server state that runtime controls act on.
+/// Holds a `Weak<PluginHost>` to avoid an `Arc` cycle with `PluginHost::controls`.
 #[derive(Clone)]
 pub struct Controls {
     pub(crate) events: SharedEvents,
     pub(crate) stats: Arc<NetworkStats>,
     pub(crate) active_connection: SharedActiveConnection,
-    pub(crate) plugins: Arc<PluginHost>,
+    pub(crate) plugins: Weak<PluginHost>,
     pub(crate) is_monitoring: Arc<AtomicBool>,
     pub(crate) audio_output: Arc<AudioOutputHandle>,
     pub(crate) dsp_settings: Arc<RwLock<AudioDspSettings>>,
 }
 
 impl Controls {
+    fn broadcast_plugin_event(&self, event: &PluginEvent) {
+        if let Some(plugins) = self.plugins.upgrade() {
+            plugins.broadcast_event(event);
+        }
+    }
+
     pub fn is_muted(&self) -> bool {
         self.stats.is_muted()
     }
@@ -130,9 +137,8 @@ impl Controls {
     pub fn set_muted(&self, muted: bool) {
         self.stats.set_muted(muted);
         self.events.mute_state_changed(muted);
-        self.plugins
-            .broadcast_event(&PluginEvent::MuteChanged { muted });
-        if !crate::config::load_server_prefs().mute_sync {
+        self.broadcast_plugin_event(&PluginEvent::MuteChanged { muted });
+        if !crate::config::mute_sync_enabled() {
             return;
         }
         self.send_mute_to_phone(muted);
@@ -186,8 +192,7 @@ impl Controls {
         self.is_monitoring.store(enabled, Ordering::Relaxed);
         self.audio_output.set_monitoring(enabled);
         self.events.monitoring_state_changed(enabled);
-        self.plugins
-            .broadcast_event(&PluginEvent::MonitoringChanged { enabled });
+        self.broadcast_plugin_event(&PluginEvent::MonitoringChanged { enabled });
     }
 
     pub fn dsp_settings(&self) -> AudioDspSettings {
@@ -199,13 +204,6 @@ impl Controls {
 
     /// Validate, persist to settings.json and apply a full settings value.
     pub fn apply_dsp_settings(&self, mut settings: AudioDspSettings) -> Result<(), String> {
-        settings.normalize();
-        // The chain keeps the user's order: AEC is an ordinary stage that can
-        // be moved anywhere, not a mandatory first node.
-        // Keep the per-plugin chain nodes in sync with the live registry
-        // (#347): a full write must neither drop active nor keep stale nodes.
-        self.plugins.reconcile_settings_chain(&mut settings);
-
         let mut current = self
             .dsp_settings
             .write()
@@ -215,11 +213,17 @@ impl Controls {
                 return Err(reason.as_str().to_string());
             }
         }
+        settings.normalize();
+        // Keep per-plugin chain nodes in sync with the live registry (#347).
+        if let Some(plugins) = self.plugins.upgrade() {
+            plugins.reconcile_settings_chain(&mut settings);
+        }
+
         crate::config::save_dsp_settings(&settings)
             .map_err(|e| format!("Failed to persist settings: {e}"))?;
         *current = settings;
         drop(current);
-        self.plugins.broadcast_event(&PluginEvent::DspSettingsChanged);
+        self.broadcast_plugin_event(&PluginEvent::DspSettingsChanged);
         Ok(())
     }
 
@@ -246,7 +250,7 @@ impl ServerState {
             events: self.events.clone(),
             stats: self.network_stats.clone(),
             active_connection: self.active_connection.clone(),
-            plugins: self.plugins.clone(),
+            plugins: Arc::downgrade(&self.plugins),
             is_monitoring: self.is_monitoring.clone(),
             audio_output: self.audio_output.clone(),
             dsp_settings: self.dsp_settings.clone(),

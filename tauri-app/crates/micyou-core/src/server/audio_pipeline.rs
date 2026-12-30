@@ -47,7 +47,6 @@ pub(super) struct Pipeline {
     pub plugins: Arc<PluginHost>,
     pub events: SharedEvents,
     pub active_audio_session: SharedActiveAudioSession,
-    pub is_monitoring: Arc<AtomicBool>,
     pub spectrum_streaming_enabled: Arc<AtomicBool>,
     pub stats: Arc<NetworkStats>,
     /// Web clients send already-clean browser audio: skip the DSP chain.
@@ -224,14 +223,6 @@ impl StreamDecoder {
     }
 }
 
-/// Mean square root of a block, the level shown in meters.
-fn rms(samples: &[f32]) -> f32 {
-    if samples.is_empty() {
-        return 0.0;
-    }
-    (samples.iter().map(|x| x * x).sum::<f32>() / samples.len() as f32).sqrt()
-}
-
 /// How long the audio thread waits for the next event before re-checking the
 /// session (loopback capture start/stop). Packets wake it immediately.
 const ACTIVE_POLL: Duration = Duration::from_millis(100);
@@ -259,14 +250,11 @@ fn run(pipeline: Pipeline) {
         plugins,
         events,
         active_audio_session,
-        is_monitoring,
         spectrum_streaming_enabled,
         stats,
         bypass_dsp,
     } = pipeline;
 
-    // The thread blocks on the async channel through a minimal runtime, so a
-    // packet is processed the moment it arrives instead of on a poll tick.
     let runtime = match tokio::runtime::Builder::new_current_thread()
         .enable_time()
         .build()
@@ -278,9 +266,6 @@ fn run(pipeline: Pipeline) {
         }
     };
 
-    // Ensure the virtual device is open. This is normally a no-op (already
-    // opened at app startup); it also covers CLI/TUI first run and the rare
-    // case where opening failed earlier and a later attempt succeeds.
     if !output::ensure_started(
         &audio_output,
         output_device,
@@ -290,34 +275,19 @@ fn run(pipeline: Pipeline) {
         log::error!("[Audio] Output device unavailable; audio will be silent");
     }
     let _ = ready_tx.send(Ok(()));
-    let mut dsp_processor = DspProcessor::new(dsp_settings.clone(), resource_dir);
-    // Attach the plugin DSP stage (runs at the legacy "Plugins" node and
-    // at per-plugin "Plugin:<id>" nodes, issue #347).
+    let mut dsp_processor = DspProcessor::new(dsp_settings.clone());
     dsp_processor.set_external_hook(Some(plugins.dsp_hook()));
     let mut jb = JitterBuffer::new(12);
     let mut decoder = StreamDecoder::default();
     let mut pcm_f32 = Vec::new();
+    let mut far_scratch = Vec::new();
     let mut frame_counter: u32 = 0;
-    let mut monitoring: Option<bool> = None;
 
-    // Speaker loopback capture for the AEC far-end reference. The audio crate
-    // picks the platform source - WASAPI loopback, the PipeWire sink monitor, or
-    // on macOS a Core Audio process tap falling back to BlackHole - so every
-    // platform gets a capture and this layer only asks whether it is active.
-    // It still starts lazily, once an AEC-enabled session sends audio.
-    let loopback: Option<micyou_audio::LoopbackCapture> =
-        Some(micyou_audio::LoopbackCapture::new());
-
+    let loopback = micyou_audio::LoopbackCapture::new();
     let mut audio_received_for_session = false;
     let mut aec_runtime_available = micyou_audio::aec_reference_availability().available;
-    // A newly started server always begins with a fresh runtime state, even
-    // before the first client session arrives.
-    if loopback.is_some() {
-        restore_aec_runtime(&mut aec_runtime_available, &dsp_settings, &events);
-    }
-    // Sync the AEC far-end capture with actual audio flow. A control session
-    // alone is not enough: while waiting for the first valid audio packet,
-    // there is no microphone stream that needs an echo reference.
+    restore_aec_runtime(&mut aec_runtime_available, &dsp_settings, &events);
+
     let sync_loopback = |audio_received: &mut bool, runtime_available: &mut bool| {
         let transport_active = !matches!(
             *active_audio_session
@@ -329,9 +299,6 @@ fn run(pipeline: Pipeline) {
             *audio_received = false;
         }
 
-        let Some(lb) = &loopback else {
-            return transport_active;
-        };
         let aec_enabled = dsp_settings
             .read()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -344,16 +311,18 @@ fn run(pipeline: Pipeline) {
         );
 
         if !should_capture {
-            if lb.is_active() {
-                lb.stop();
+            if loopback.is_active() {
+                loopback.stop();
             }
             return transport_active;
         }
-        if lb.is_active() {
+        if loopback.is_active() {
             return transport_active;
         }
 
-        let failure = lb.take_failure_reason().or_else(|| lb.start().err());
+        let failure = loopback
+            .take_failure_reason()
+            .or_else(|| loopback.start().err());
         if let Some(reason) = failure {
             disable_aec_runtime(runtime_available, &events, reason);
         } else {
@@ -375,18 +344,11 @@ fn run(pipeline: Pipeline) {
             }
         };
 
-        let monitoring_now = is_monitoring.load(Ordering::Relaxed);
-        if monitoring != Some(monitoring_now) {
-            monitoring = Some(monitoring_now);
-            audio_output.set_monitoring(monitoring_now);
-        }
         match event {
             AudioStreamEvent::SessionStarting { expected, epoch } => {
                 audio_received_for_session = false;
-                if let Some(lb) = &loopback {
-                    lb.reset_session();
-                    restore_aec_runtime(&mut aec_runtime_available, &dsp_settings, &events);
-                }
+                loopback.reset_session();
+                restore_aec_runtime(&mut aec_runtime_available, &dsp_settings, &events);
                 dsp_processor.reset_aec_session();
                 decoder.reset();
                 jb.prepare_transport_session_epoch(expected, epoch);
@@ -411,19 +373,13 @@ fn run(pipeline: Pipeline) {
             let channels = (audio_data.channel_count as usize).max(1);
 
             let (input_rms, processed_rms) = if bypass_dsp {
-                let level = rms(&pcm_f32);
+                let level = micyou_audio::dsp::compute_rms(&pcm_f32);
                 (level, level)
             } else {
-                // The loopback capture is the true echo source the phone mic
-                // picks up. Feed one mono reference sample per near-end frame
-                // so packet sizes or input rates cannot make the two drift.
                 let near_frames = pcm_f32.len() / channels;
-                if let Some(far_data) = loopback
-                    .as_ref()
-                    .filter(|capture| capture.is_active())
-                    .map(|capture| capture.read(near_frames))
-                {
-                    dsp_processor.set_far_end_audio(&far_data);
+                if loopback.is_active() {
+                    loopback.read_into(near_frames, &mut far_scratch);
+                    dsp_processor.set_far_end_audio(&far_scratch);
                 }
                 let levels =
                     dsp_processor.process(&mut pcm_f32, channels, audio_output.queued_ms());
@@ -433,22 +389,23 @@ fn run(pipeline: Pipeline) {
                 levels
             };
 
-            // Local hard-mute: the output engine drops the audio itself;
-            // report silence too so meters and plugin snapshots read zero.
             let muted = stats.is_muted();
             if muted {
                 stats.set_levels(0.0, 0.0);
             } else {
                 stats.set_levels(input_rms, processed_rms);
+                audio_output.push(pcm_f32.clone(), channels);
             }
-
-            audio_output.push(pcm_f32.clone(), channels);
 
             frame_counter = frame_counter.wrapping_add(1);
             if !frame_counter.is_multiple_of(6) {
                 continue;
             }
-            let level = if muted { 0 } else { (processed_rms * 500.0).min(100.0) as u32 };
+            let level = if muted {
+                0
+            } else {
+                (processed_rms * 500.0).min(100.0) as u32
+            };
             events.audio_level(level);
             if spectrum_streaming_enabled.load(Ordering::Acquire) {
                 let (mut raw, mut processed) = dsp_processor.get_spectrums();
@@ -461,12 +418,10 @@ fn run(pipeline: Pipeline) {
         }
     }
 
-    if let Some(lb) = &loopback {
-        let was_active = lb.is_active();
-        lb.stop();
-        if was_active {
-            log::info!("[Audio] Speaker loopback stopped");
-        }
+    let was_active = loopback.is_active();
+    loopback.stop();
+    if was_active {
+        log::info!("[Audio] Speaker loopback stopped");
     }
 }
 

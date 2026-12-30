@@ -304,12 +304,10 @@ impl PluginHost {
         &self,
         dsp_settings: &RwLock<micyou_audio::dsp::AudioDspSettings>,
     ) {
-        let ids = self.dsp_registry.plugin_ids();
-        let multi = self.dsp_registry.multi_node_ids();
         let mut settings = dsp_settings
             .write()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        reconcile_plugin_chain(&mut settings.processing_chain, &ids, &multi);
+        self.reconcile_settings_chain(&mut settings);
     }
 
     /// Reconcile the chain inside a settings value about to be applied, so a

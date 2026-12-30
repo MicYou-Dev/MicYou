@@ -102,7 +102,7 @@ pub enum PluginAction {
 
 pub fn run(action: PluginAction) -> Result<(), String> {
     match action {
-        PluginAction::Validate { dir, json: _json } => validate(&dir),
+        PluginAction::Validate { dir, json } => validate(&dir, json),
         PluginAction::Package { dir, out } => package(&dir, out.as_deref()),
         PluginAction::Create {
             id,
@@ -125,19 +125,22 @@ pub fn run(action: PluginAction) -> Result<(), String> {
         PluginAction::Dev { dir, interval } => dev(&dir, interval),
         PluginAction::Bump { dir, version } => bump(&dir, version.as_deref()),
         PluginAction::List => list_installed(),
-        PluginAction::Enable { id } => enable_plugin(&id),
-        PluginAction::Disable { id } => disable_plugin(&id),
+        PluginAction::Enable { id } => set_plugin_enabled(&id, true),
+        PluginAction::Disable { id } => set_plugin_enabled(&id, false),
     }
 }
 
 /// 列出已安装插件
 fn list_installed() -> Result<(), String> {
-    let plugins_dir = micyou_core::config::config_dir()
-        .join("plugins");
+    let config_dir = micyou_core::config::config_dir();
+    let plugins_dir = config_dir.join("plugins");
     if !plugins_dir.exists() {
         println!("(插件目录不存在: {})", plugins_dir.display());
         return Ok(());
     }
+    let state_json = std::fs::read_to_string(config_dir.join("plugin-state.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
     let mut rows: Vec<(String, String, String, bool)> = Vec::new();
     let mut total = 0usize;
     for entry in std::fs::read_dir(&plugins_dir).map_err(|e| e.to_string())? {
@@ -148,21 +151,13 @@ fn list_installed() -> Result<(), String> {
         }
         total += 1;
         let text = std::fs::read_to_string(&manifest_path).unwrap_or_default();
-        let enabled = {
-            // 读取全局插件状态文件（与应用共用 ~/.config/micyou/plugin-state.json）
-            let state_path = micyou_core::config::config_dir().join("plugin-state.json");
-            let enabled = std::fs::read_to_string(&state_path)
-                .ok()
-                .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
-                .and_then(|v| {
-                    // plugin-state.json 顶层键即插件 id
-                    v.get(dir.file_name().and_then(|n| n.to_str()).unwrap_or(""))
-                        .and_then(|p| p.get("enabled").cloned())
-                        .and_then(|e| e.as_bool())
-                })
-                .unwrap_or(false);
-            enabled
-        };
+        let dir_name = dir.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        let enabled = state_json
+            .as_ref()
+            .and_then(|v| v.get(dir_name))
+            .and_then(|p| p.get("enabled"))
+            .and_then(|e| e.as_bool())
+            .unwrap_or(false);
         match micyou_plugin::PluginManifest::from_json(&text) {
             Ok(m) => rows.push((
                 m.id,
@@ -171,7 +166,7 @@ fn list_installed() -> Result<(), String> {
                 enabled,
             )),
             Err(_) => rows.push((
-                dir.file_name().and_then(|n| n.to_str()).unwrap_or("?").to_string(),
+                if dir_name.is_empty() { "?" } else { dir_name }.to_string(),
                 "?".into(),
                 "?".into(),
                 enabled,
@@ -196,51 +191,54 @@ fn list_installed() -> Result<(), String> {
     Ok(())
 }
 
-fn enable_plugin(id: &str) -> Result<(), String> {
-    let plugins_dir = micyou_core::config::config_dir().join("plugins");
-    let state_path = micyou_core::config::config_dir().join("plugin-state.json");
-    let mut manager = micyou_plugin::PluginManager::new(plugins_dir, state_path);
+fn set_plugin_enabled(id: &str, enabled: bool) -> Result<(), String> {
+    let config_dir = micyou_core::config::config_dir();
+    let mut manager = micyou_plugin::PluginManager::new(
+        config_dir.join("plugins"),
+        config_dir.join("plugin-state.json"),
+    );
     manager.scan().map_err(|e| e.to_string())?;
-    manager.set_enabled(id, true).map_err(|e| e.to_string())?;
-    println!("已启用插件: {id}");
+    manager.set_enabled(id, enabled).map_err(|e| e.to_string())?;
+    println!("{}: {id}", if enabled { "已启用插件" } else { "已禁用插件" });
     Ok(())
 }
 
-fn disable_plugin(id: &str) -> Result<(), String> {
-    let plugins_dir = micyou_core::config::config_dir().join("plugins");
-    let state_path = micyou_core::config::config_dir().join("plugin-state.json");
-    let mut manager = micyou_plugin::PluginManager::new(plugins_dir, state_path);
-    manager.scan().map_err(|e| e.to_string())?;
-    manager.set_enabled(id, false).map_err(|e| e.to_string())?;
-    println!("已禁用插件: {id}");
-    Ok(())
-}
-
-fn validate(dir: &str) -> Result<(), String> {
+fn validate(dir: &str, as_json: bool) -> Result<(), String> {
     let manifest_path = Path::new(dir).join("plugin.json");
     let text = std::fs::read_to_string(&manifest_path)
         .map_err(|e| format!("read {}: {e}", manifest_path.display()))?;
     let manifest = micyou_plugin::PluginManifest::from_json(&text)
         .map_err(|e| format!("invalid plugin.json: {e}"))?;
-    
+
     let base_path = Path::new(dir).join(&manifest.entry);
-
-    let entry_ok = if base_path.extension().is_none() {
-        base_path.with_extension("dll").exists()
-            || base_path.with_extension("so").exists()
-            || base_path.with_extension("dylib").exists()
-    } else {
-        base_path.exists()
-    };
-
     let entry_display_path = if base_path.extension().is_none() {
-        if base_path.with_extension("dll").exists() { base_path.with_extension("dll") }
-        else if base_path.with_extension("so").exists() { base_path.with_extension("so") }
-        else if base_path.with_extension("dylib").exists() { base_path.with_extension("dylib") }
-        else { base_path.clone() }
+        ["dll", "so", "dylib"]
+            .into_iter()
+            .map(|ext| base_path.with_extension(ext))
+            .find(|p| p.exists())
+            .unwrap_or_else(|| base_path.clone())
     } else {
         base_path.clone()
     };
+    let entry_ok = entry_display_path.exists();
+
+    if as_json {
+        let out = serde_json::json!({
+            "ok": true,
+            "id": manifest.id,
+            "name": manifest.name,
+            "version": manifest.version,
+            "runtime": manifest.runtime,
+            "kind": manifest.kind,
+            "capabilities": manifest.capabilities,
+            "platforms": manifest.platforms,
+            "arches": manifest.arches,
+            "entry": entry_display_path.display().to_string(),
+            "entryExists": entry_ok,
+        });
+        println!("{}", serde_json::to_string_pretty(&out).unwrap_or_default());
+        return Ok(());
+    }
 
     println!(
         "OK  id={} name={} version={} runtime={:?}",
@@ -638,7 +636,7 @@ pub struct mpl_plugin_info_t {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct mpl_host_api_t {
-    pub log: unsafe extern "C" fn(*mut std::ffi::c_void, i32, *const std::ffi::c_char) -> mpl_result_t,
+    pub log: unsafe extern "C" fn(*mut std::ffi::c_void, i32, *const std::ffi::c_char),
     pub get_config: unsafe extern "C" fn(*mut std::ffi::c_void, *const std::ffi::c_char, *mut std::ffi::c_char, *mut u32) -> mpl_result_t,
     pub set_config: unsafe extern "C" fn(*mut std::ffi::c_void, *const std::ffi::c_char, *const std::ffi::c_char) -> mpl_result_t,
     pub emit_event: unsafe extern "C" fn(*mut std::ffi::c_void, *const std::ffi::c_char, *const std::ffi::c_char) -> mpl_result_t,
@@ -665,6 +663,12 @@ pub struct mpl_host_api_t {
     pub clipboard_read: unsafe extern "C" fn(*mut std::ffi::c_void, *mut std::ffi::c_char, *mut u32) -> mpl_result_t,
     pub clipboard_write: unsafe extern "C" fn(*mut std::ffi::c_void, *const std::ffi::c_char) -> mpl_result_t,
     pub set_panel_icon: unsafe extern "C" fn(*mut std::ffi::c_void, *const std::ffi::c_char, *const std::ffi::c_char) -> mpl_result_t,
+    pub get_muted: unsafe extern "C" fn(*mut std::ffi::c_void, *mut u32) -> mpl_result_t,
+    pub set_muted: unsafe extern "C" fn(*mut std::ffi::c_void, u32) -> mpl_result_t,
+    pub get_monitoring: unsafe extern "C" fn(*mut std::ffi::c_void, *mut u32) -> mpl_result_t,
+    pub set_monitoring: unsafe extern "C" fn(*mut std::ffi::c_void, u32) -> mpl_result_t,
+    pub get_dsp_settings: unsafe extern "C" fn(*mut std::ffi::c_void, *mut std::ffi::c_char, *mut u32) -> mpl_result_t,
+    pub set_dsp_settings: unsafe extern "C" fn(*mut std::ffi::c_void, *const std::ffi::c_char) -> mpl_result_t,
 }
 
 const ID: &str = "dev.micyou.example.mynative";
@@ -702,8 +706,12 @@ pub extern "C" fn micyou_plugin_process(
     samples: u32,
     channels: u32,
     queued_ms: f64,
+    bypass: *mut u32,
 ) -> mpl_result_t {
     unsafe {
+        if !bypass.is_null() {
+            *bypass = 0;
+        }
         // TODO: real-time-safe DSP here. Never call host APIs from process().
         let _ = (data, samples, channels, queued_ms);
     }
@@ -973,7 +981,7 @@ fn install(dir: &str) -> Result<(), String> {
 /// 开发模式：轮询监听目录变更，自动重新安装
 fn dev(dir: &str, interval: f64) -> Result<(), String> {
     // 先校验 + 安装一次
-    validate(dir)?;
+    validate(dir, false)?;
     install(dir)?;
     let ms = (interval.max(0.3) * 1000.0) as u64;
     println!(

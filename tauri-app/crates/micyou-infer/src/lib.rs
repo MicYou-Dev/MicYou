@@ -335,8 +335,8 @@ impl Graph {
         // const data (f32 LE)
         let bytes = r.take(const_len * 4)?;
         let mut const_data = Vec::with_capacity(const_len);
-        for chunk in bytes.chunks_exact(4) {
-            const_data.push(f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
+        for chunk in bytes.as_chunks::<4>().0 {
+            const_data.push(f32::from_le_bytes(*chunk));
         }
 
         let mut g = Graph {
@@ -466,42 +466,6 @@ impl Graph {
     pub fn num_outputs(&self) -> usize {
         self.outputs.len()
     }
-    /// Shape (f32 element counts per axis) of model input `i`.
-    pub fn input_shape(&self, i: usize) -> Option<&[u32]> {
-        self.inputs
-            .get(i)
-            .map(|&sid| &*self.slots[sid as usize].shape)
-    }
-    /// Shape of model output `i`.
-    pub fn output_shape(&self, i: usize) -> Option<&[u32]> {
-        self.outputs
-            .get(i)
-            .map(|&sid| &*self.slots[sid as usize].shape)
-    }
-    /// Element count expected for model input `i`.
-    pub fn input_len(&self, i: usize) -> Option<usize> {
-        self.inputs
-            .get(i)
-            .map(|&sid| self.slots[sid as usize].numel)
-    }
-    /// Element count of model output `i`.
-    pub fn output_len(&self, i: usize) -> Option<usize> {
-        self.outputs
-            .get(i)
-            .map(|&sid| self.slots[sid as usize].numel)
-    }
-    /// Total f32 elements in the embedded weight/constant blob.
-    pub fn const_len(&self) -> usize {
-        self.const_data.len()
-    }
-    /// Total f32 elements in the runtime arena.
-    pub fn arena_len(&self) -> usize {
-        self.arena_len
-    }
-    /// Number of emitted ops.
-    pub fn num_ops(&self) -> usize {
-        self.ops.len()
-    }
 }
 
 // ─── session ─────────────────────────────────────────────────────────────
@@ -509,6 +473,9 @@ impl Graph {
 struct Bound {
     ptr: *const f32,
 }
+
+/// Pre-transposed GRU weight tables `(Wt, Rt)` for a single GRU op.
+type GruPreWeights = (Box<[f32]>, Box<[f32]>);
 
 /// Mutable execution context over a [`Graph`]: owns the f32 arena and the
 /// per-run scratch buffer. Not `Clone`; create one per audio channel.
@@ -523,7 +490,7 @@ pub struct Session<'g> {
     /// `Wt[dir][k][j] = W[dir][j][k]`, `Rt[dir][k][j] = R[dir][j][k]`.
     /// Built once here so the audio thread never re-transposes (~0.6 ms per
     /// AEC7 frame otherwise). Parallel to `g.ops`; `None` for other opcodes.
-    gru_pre: Vec<Option<(Box<[f32]>, Box<[f32]>)>>,
+    gru_pre: Vec<Option<GruPreWeights>>,
 }
 
 // SAFETY: `bound` holds caller pointers that are only dereferenced during
@@ -855,15 +822,19 @@ impl<'g> Session<'g> {
                 let axis = op.i64[0] as usize;
                 let o = op.outs[0];
                 let dst = unsafe { arena.add(g.slots[o as usize].off as usize) };
-                let mut ins: Vec<(*const f32, &[u32])> = Vec::with_capacity(op.ins.len());
+                let count = op.ins.len();
+                if count > 16 {
+                    return Err(InferError::BadOperand("concat too many inputs"));
+                }
+                let mut ins: [(*const f32, &[u32]); 16] = [(std::ptr::null(), &[]); 16];
                 for (k, &sid) in op.ins.iter().enumerate() {
                     if ip[k].is_null() {
                         return Err(InferError::BadOperand("concat null input"));
                     }
-                    ins.push((ip[k], sh(sid)));
+                    ins[k] = (ip[k], sh(sid));
                 }
                 unsafe {
-                    ops::concat(&ins, axis, dst, sh(o));
+                    ops::concat(&ins[..count], axis, dst, sh(o));
                 }
             }
             OP_SLICE => {
@@ -940,7 +911,7 @@ impl<'g> Session<'g> {
 }
 
 /// Pre-transpose constant GRU W/R into projection-friendly layouts.
-fn build_gru_pre(g: &Graph, op: &Op) -> Option<(Box<[f32]>, Box<[f32]>)> {
+fn build_gru_pre(g: &Graph, op: &Op) -> Option<GruPreWeights> {
     let w_slot = &g.slots[op.ins[1] as usize];
     let r_slot = &g.slots[op.ins[2] as usize];
     let w_root = &g.slots[w_slot.root as usize];

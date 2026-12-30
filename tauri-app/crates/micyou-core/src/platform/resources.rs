@@ -32,14 +32,7 @@ fn exe_dir() -> Option<PathBuf> {
 /// same tree below its mount point. `hint` is the frontend's own idea of the
 /// resource directory, if it has one.
 pub fn find_resource_dir(hint: Option<&Path>) -> Option<PathBuf> {
-    // The ALSA/PipeWire config is the canonical marker; the legacy .onnx
-    // markers keep pre-port install trees (which still ship the model files)
-    // resolvable after an in-place upgrade.
-    const MARKERS: [&str; 3] = [
-        "alsa/micyou-pipewire.conf",
-        "purevox6.onnx",
-        "aec7_ep0185.onnx",
-    ];
+    const MARKERS: [&str; 2] = ["alsa/micyou-pipewire.conf", "steam-audio/configure.ps1"];
 
     let mut candidates = Vec::new();
     if let Some(dir) = hint {
