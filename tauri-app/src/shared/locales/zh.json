@@ -292,8 +292,8 @@
       "desc": "CLI 和 TUI 模式使用更少内存，通过终端运行",
       "switchButton": "切换到 CLI 模式",
       "switchTuiButton": "切换到 TUI 模式",
-      "confirmSwitch": "切换到 CLI 模式？图形界面将关闭，终端将打开并运行 micyou-cli serve",
-      "confirmSwitchTui": "切换到 TUI 模式？图形界面将关闭，终端将打开并运行 micyou-tui",
+      "confirmSwitch": "切换到 CLI 模式？图形界面将关闭，终端将打开并运行 micyou cli serve",
+      "confirmSwitchTui": "切换到 TUI 模式？图形界面将关闭，终端将打开并运行 micyou tui",
       "switchFailed": "切换失败",
       "guiCurrent": "图形界面 (GUI)",
       "cliRunningShort": "CLI 运行中",
@@ -597,7 +597,7 @@
     "complete": "设置完成",
     "completeDesc": "一切就绪！您现在可以开始使用 MicYou 了！",
     "startUsing": "开始使用",
-    "cliTuiHint": "CLI/TUI：安装包同时包含 micyou-cli 和 micyou-tui，可在 设置 → 运行模式 中切换，适合无界面或终端使用。"
+    "cliTuiHint": "CLI/TUI：同一程序可通过启动参数启用无界面或终端模式（micyou cli / micyou tui），可在 设置 → 运行模式 中切换，适合无界面或终端使用。"
   },
   "vbcableDetect": {
     "title": "需要虚拟麦克风驱动",

@@ -187,7 +187,6 @@ pub fn run() {
             commands::network::get_web_status,
             commands::network::allow_firewall,
             commands::mode::get_mode_status,
-            commands::mode::release_gui_lock,
             commands::mode::switch_to_cli,
             commands::mode::switch_to_tui,
             commands::mode::save_ui_prefs,

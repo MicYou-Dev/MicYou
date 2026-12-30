@@ -16,7 +16,9 @@ vbcable = ["micyou-core/vbcable"]
 web-server = ["micyou-core/web-server"]
 
 [dependencies]
+micyou-cli.workspace = true
 micyou-core.workspace = true
+micyou-tui.workspace = true
 
 tauri = { version = "2", features = [
   "macos-private-api",

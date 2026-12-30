@@ -14,7 +14,6 @@
  */
 
 use micyou_core::config::{self, ThemeColors, UiPrefs};
-use micyou_core::mode_lock::{self, RunMode};
 use micyou_core::modes::{ModeStatus, TerminalMode};
 use micyou_core::server::ServerState;
 use tauri::State;
@@ -24,22 +23,14 @@ pub fn get_mode_status() -> ModeStatus {
     micyou_core::modes::mode_status()
 }
 
-/// Release the GUI lock before handing off to a terminal mode.
-#[tauri::command]
-pub fn release_gui_lock() {
-    if mode_lock::read_lock().is_some_and(|info| info.mode == RunMode::Gui && info.pid == std::process::id()) {
-        mode_lock::release();
-    }
-}
-
-/// Stop the server and launch `micyou-cli serve` in a terminal. The frontend
+/// Stop the server and launch `micyou cli serve` in a terminal. The frontend
 /// exits the app after this succeeds.
 #[tauri::command]
 pub async fn switch_to_cli(state: State<'_, ServerState>) -> Result<(), String> {
     micyou_core::modes::switch_to_terminal(&state, TerminalMode::Cli).await
 }
 
-/// Stop the server and launch `micyou-tui` in a terminal.
+/// Stop the server and launch `micyou tui` in a terminal.
 #[tauri::command]
 pub async fn switch_to_tui(state: State<'_, ServerState>) -> Result<(), String> {
     micyou_core::modes::switch_to_terminal(&state, TerminalMode::Tui).await

@@ -10,11 +10,11 @@ If you serve the web client through a trusted reverse proxy (for example, Tailsc
 }
 ```
 
-Add the property to the existing configuration; do not replace your other settings. On Windows the file is `%APPDATA%\micyou\server.json`; `micyou-cli config` prints the configuration directory on every platform. The same setting can be updated from PowerShell:
+Add the property to the existing configuration; do not replace your other settings. On Windows the file is `%APPDATA%\micyou\server.json`; `micyou cli config` prints the configuration directory on every platform. The same setting can be updated from PowerShell:
 
 ```powershell
-micyou-cli server set webAllowedOrigins '["https://computer.example.ts.net"]'
-micyou-cli server get
+micyou cli server set webAllowedOrigins '["https://computer.example.ts.net"]'
+micyou cli server get
 ```
 
 Stop and restart Web mode after changing the list. Origins are validated and captured when the web server starts. The GUI preserves this advanced setting when it saves other connection settings.
@@ -24,7 +24,7 @@ Each entry must be a canonical HTTP(S) origin: scheme, host, and an optional non
 Only add origins you control and intend to use for microphone streaming. MicYou compares the complete origin exactly; it does not resolve hostnames to decide whether to trust them. Unlisted hostnames continue to be rejected, and an empty list restores the default policy:
 
 ```powershell
-micyou-cli server set webAllowedOrigins '[]'
+micyou cli server set webAllowedOrigins '[]'
 ```
 
 ## Proxy and access control

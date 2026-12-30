@@ -4,11 +4,7 @@ version.workspace = true
 authors.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "MicYou command-line interface"
-
-[[bin]]
-name = "micyou-cli"
-path = "src/main.rs"
+description = "MicYou command-line frontend library"
 
 [dependencies]
 micyou-core = { workspace = true, features = ["headless-host", "vbcable", "web-server"] }
@@ -21,6 +17,3 @@ serde_json.workspace = true
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "signal"] }
 wat.workspace = true
 zip.workspace = true
-
-[build-dependencies]
-tauri-winres.workspace = true

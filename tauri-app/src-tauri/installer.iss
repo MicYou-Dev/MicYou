@@ -5,8 +5,6 @@
 #define MyAppPublisher "LanRhyme"
 #define MyAppURL "https://github.com/MicYou-Dev/MicYou"
 #define MyAppExeName "micyou.exe"
-#define MyCliExeName "micyou-cli.exe"
-#define MyTuiExeName "micyou-tui.exe"
 
 [Setup]
 AppId={{C8E6D8A6-3A1B-4E38-B76B-C9DB2A0058C0}
@@ -41,17 +39,20 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "..\target\release\micyou.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "binaries\micyou-cli-x86_64-pc-windows-msvc.exe"; DestDir: "{app}"; DestName: "{#MyCliExeName}"; Flags: ignoreversion
-Source: "binaries\micyou-tui-x86_64-pc-windows-msvc.exe"; DestDir: "{app}"; DestName: "{#MyTuiExeName}"; Flags: ignoreversion
 Source: "resources\*"; DestDir: "{app}\resources"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[InstallDelete]
+; Upgrades from the sidecar releases leave the old standalone executables behind.
+Type: files; Name: "{app}\micyou-cli.exe"
+Type: files; Name: "{app}\micyou-tui.exe"
 
 [Icons]
 ; Each shortcut gets its own AppUserModelID. Sharing one AUMID across GUI/CLI/TUI
 ; made Windows collapse the three shortcuts into a single Start-menu search
 ; result / taskbar identity ("overlapping" shortcuts).
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; AppUserModelID: "com.lanrhyme.micyou"
-Name: "{autoprograms}\{#MyAppName} TUI"; Filename: "{app}\{#MyTuiExeName}"; IconFilename: "{app}\{#MyAppExeName}"; AppUserModelID: "com.lanrhyme.micyou.tui"
-Name: "{autoprograms}\{#MyAppName} CLI"; Filename: "{app}\{#MyCliExeName}"; IconFilename: "{app}\{#MyAppExeName}"; AppUserModelID: "com.lanrhyme.micyou.cli"
+Name: "{autoprograms}\{#MyAppName} TUI"; Filename: "{app}\{#MyAppExeName}"; Parameters: "tui"; IconFilename: "{app}\{#MyAppExeName}"; AppUserModelID: "com.lanrhyme.micyou.tui"
+Name: "{autoprograms}\{#MyAppName} CLI"; Filename: "{app}\{#MyAppExeName}"; Parameters: "cli serve"; IconFilename: "{app}\{#MyAppExeName}"; AppUserModelID: "com.lanrhyme.micyou.cli"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon; AppUserModelID: "com.lanrhyme.micyou"
 
 [Run]
@@ -61,9 +62,9 @@ Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChang
 // Windows Firewall handling, modeled after the qBittorrent installer
 // (nsisFirewallW::AddAuthorizedApplication on install /
 //  RemoveAuthorizedApplication on uninstall):
-//   - install: add inbound allow rules for the GUI, CLI and TUI executables;
-//     all three frontends can host the same server that Android devices
-//     connect to. The installer always runs elevated, so this is mandatory.
+//   - install: add an inbound allow rule for the single executable; every
+//     frontend hosts the same server that Android devices connect to. The
+//     installer always runs elevated, so this is mandatory.
 //   - uninstall: remove those rules unconditionally (a delete for a
 //     non-existent rule is a harmless no-op).
 // Inno Setup has no built-in firewall support, so netsh advfirewall is used.
@@ -92,8 +93,6 @@ begin
   // Delete first so re-installs/upgrades never leave duplicate rules behind.
   RemoveFirewallRules;
   ExecNetsh('advfirewall firewall add rule name="{#MyAppName}" dir=in action=allow enable=yes profile=any program="' + AppDir + '\{#MyAppExeName}"');
-  ExecNetsh('advfirewall firewall add rule name="{#MyAppName} CLI" dir=in action=allow enable=yes profile=any program="' + AppDir + '\{#MyCliExeName}"');
-  ExecNetsh('advfirewall firewall add rule name="{#MyAppName} TUI" dir=in action=allow enable=yes profile=any program="' + AppDir + '\{#MyTuiExeName}"');
 end;
 
 // Install Valve's Steam Streaming audio driver from the files bundled under
