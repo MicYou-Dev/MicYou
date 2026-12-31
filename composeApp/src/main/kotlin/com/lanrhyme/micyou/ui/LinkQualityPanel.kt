@@ -16,6 +16,7 @@
 package com.lanrhyme.micyou.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -71,53 +72,84 @@ fun LinkQualityPanel(
     quality: LinkQuality?,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        // 平板/横屏的底栏很宽：把四项指标并排成一行，避免面板在页面底部堆成高塔。
+        val wide = maxWidth >= 520.dp
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Icon(
-                Icons.Filled.Speed,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
-            )
-            Text(
-                stringResource(R.string.linkQualityLabel),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.weight(1f)
-            )
-            if (quality != null) {
-                GradeBadge(quality)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    Icons.Filled.Speed,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    stringResource(R.string.linkQualityLabel),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f)
+                )
+                if (quality != null) {
+                    GradeBadge(quality)
+                }
             }
-        }
 
-        if (quality == null) {
+            if (quality == null) {
+                Text(
+                    stringResource(R.string.linkQualityWaiting),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                val rtt = "${quality.rttMs} ms"
+                val jitter = String.format(Locale.US, "%.1f ms", quality.jitterMs)
+                val loss = String.format(Locale.US, "%.2f%%", quality.packetLoss * 100f)
+                val latency = "${quality.latencyMs} ms"
+                if (wide) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        MetricCell(stringResource(R.string.linkQualityRtt), rtt, Modifier.weight(1f))
+                        MetricCell(stringResource(R.string.linkQualityJitter), jitter, Modifier.weight(1f))
+                        MetricCell(stringResource(R.string.linkQualityLoss), loss, Modifier.weight(1f))
+                        MetricCell(stringResource(R.string.linkQualityLatency), latency, Modifier.weight(1f))
+                    }
+                } else {
+                    MetricRow(stringResource(R.string.linkQualityRtt), rtt)
+                    MetricRow(stringResource(R.string.linkQualityJitter), jitter)
+                    MetricRow(stringResource(R.string.linkQualityLoss), loss)
+                    MetricRow(stringResource(R.string.linkQualityLatency), latency)
+                }
+            }
+
             Text(
-                stringResource(R.string.linkQualityWaiting),
-                style = MaterialTheme.typography.bodySmall,
+                stringResource(R.string.linkQualityHint),
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        } else {
-            MetricRow(stringResource(R.string.linkQualityRtt), "${quality.rttMs} ms")
-            MetricRow(
-                stringResource(R.string.linkQualityJitter),
-                String.format(Locale.US, "%.1f ms", quality.jitterMs)
-            )
-            MetricRow(
-                stringResource(R.string.linkQualityLoss),
-                String.format(Locale.US, "%.2f%%", quality.packetLoss * 100f)
-            )
-            MetricRow(stringResource(R.string.linkQualityLatency), "${quality.latencyMs} ms")
         }
+    }
+}
 
+/** Wide-panel cell: label above value, so four metrics line up in one row. */
+@Composable
+private fun MetricCell(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            stringResource(R.string.linkQualityHint),
+            label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold
         )
     }
 }
