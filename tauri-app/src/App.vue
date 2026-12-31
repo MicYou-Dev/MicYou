@@ -5,6 +5,8 @@ import { useStorage, onClickOutside } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import {
   ActivitySquare as MonitoringIcon,
+  BatteryCharging,
+  BatteryMedium,
   CheckCircle2,
   ChevronDown,
   Globe,
@@ -716,6 +718,22 @@ const connectionModes: { id: ConnectionMode; label: string; icon: typeof Wifi }[
                 <p class="text-xs text-on-surface-variant mt-1 max-w-[200px] mx-auto">
                   {{ server.statusDescription.value }}
                 </p>
+                <div
+                  v-if="server.deviceBattery.value"
+                  class="mt-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors duration-300"
+                  :class="
+                    server.deviceBattery.value.charging
+                      ? 'bg-primary/10 text-primary'
+                      : server.deviceBattery.value.level <= 20
+                        ? 'bg-error/10 text-error'
+                        : 'bg-surface-variant/60 text-on-surface-variant'
+                  "
+                >
+                  <BatteryCharging v-if="server.deviceBattery.value.charging" class="w-3.5 h-3.5" aria-hidden="true" />
+                  <BatteryMedium v-else class="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{{ $t('app.status.battery', { level: server.deviceBattery.value.level }) }}</span>
+                  <span v-if="server.deviceBattery.value.charging">{{ $t('app.status.charging') }}</span>
+                </div>
               </div>
             </div>
           </div>

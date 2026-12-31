@@ -33,15 +33,15 @@ MicYou 插件系统允许第三方为桌面端与（规划中的）安卓端扩�
 ## CLI 工具
 
 ```bash
-micyou-cli plugin list                                                                 # 列出已安装插件及状态
-micyou-cli plugin enable <id> / disable <id>                                           # 启用或禁用插件
-micyou-cli plugin create dev.micyou.myplugin --kind utility --capabilities config.read # 生成 Rust WASM 骨架（--lang wat 可选）
-micyou-cli plugin create dev.micyou.mynative --runtime native --kind dsp               # 生成 Native 骨架
-micyou-cli plugin validate ./myplugin [--json]                                         # 校验清单与入口产物
-micyou-cli plugin install ./myplugin                                                   # 部署到插件目录
-micyou-cli plugin dev ./myplugin                                                       # 监听变更自动重装
-micyou-cli plugin package ./myplugin -o out.zip                                        # 打包分发 zip
-micyou-cli plugin bump ./myplugin [version]                                            # 递增版本号
+micyou cli plugin list                                                                 # 列出已安装插件及状态
+micyou cli plugin enable <id> / disable <id>                                           # 启用或禁用插件
+micyou cli plugin create dev.micyou.myplugin --kind utility --capabilities config.read # 生成 Rust WASM 骨架（--lang wat 可选）
+micyou cli plugin create dev.micyou.mynative --runtime native --kind dsp               # 生成 Native 骨架
+micyou cli plugin validate ./myplugin [--json]                                         # 校验清单与入口产物
+micyou cli plugin install ./myplugin                                                   # 部署到插件目录
+micyou cli plugin dev ./myplugin                                                       # 监听变更自动重装
+micyou cli plugin package ./myplugin -o out.zip                                        # 打包分发 zip
+micyou cli plugin bump ./myplugin [version]                                            # 递增版本号
 ```
 
 ## 代码结构

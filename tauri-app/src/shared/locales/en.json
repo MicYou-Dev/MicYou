@@ -13,6 +13,8 @@
       "streamingDesc": "Connected to device successfully.",
       "streamingDescAndroid": "Connected to Android device successfully.",
       "streamingDescIos": "Connected to iOS device successfully.",
+      "battery": "Battery {level}%",
+      "charging": "Charging",
       "connectingDesc": "Listening on port {port}",
       "startingDesc": "Initializing audio service, please wait.",
       "readyDesc": "Click start to wait for connections.",
@@ -295,8 +297,8 @@
       "desc": "CLI and TUI modes use less memory and run in a terminal",
       "switchButton": "Switch to CLI Mode",
       "switchTuiButton": "Switch to TUI Mode",
-      "confirmSwitch": "Switch to CLI mode? The GUI will close and a terminal will run micyou-cli serve",
-      "confirmSwitchTui": "Switch to TUI mode? The GUI will close and a terminal will run micyou-tui",
+      "confirmSwitch": "Switch to CLI mode? The GUI will close and a terminal will run micyou cli serve",
+      "confirmSwitchTui": "Switch to TUI mode? The GUI will close and a terminal will run micyou tui",
       "switchFailed": "Switch failed",
       "guiCurrent": "GUI",
       "cliRunningShort": "CLI running",
@@ -581,7 +583,7 @@
     "complete": "Setup Complete",
     "completeDesc": "Setup complete. You can start streaming now.",
     "startUsing": "Start Using",
-    "cliTuiHint": "CLI/TUI: the installer also ships micyou-cli and micyou-tui. Switch under Settings → Run mode for headless or terminal use."
+    "cliTuiHint": "CLI/TUI: the same executable runs the headless frontends with launch arguments (micyou cli / micyou tui). Switch under Settings → Run mode for headless or terminal use."
   },
   "vbcableDetect": {
     "title": "Virtual Microphone Driver Required",

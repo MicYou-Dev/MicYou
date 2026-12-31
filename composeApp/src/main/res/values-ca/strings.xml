@@ -247,4 +247,15 @@
     <string name="soundpadVolume">音量喵</string>
     <string name="soundpadBack">返回上级喵</string>
     <string name="soundpadFolderCount">%1$d 项喵</string>
+    <string name="linkQualityLabel">链路质量喵</string>
+    <string name="linkQualityRtt">往返时延喵</string>
+    <string name="linkQualityJitter">抖动喵</string>
+    <string name="linkQualityLoss">丢包喵</string>
+    <string name="linkQualityLatency">端到端延迟喵</string>
+    <string name="linkQualityWaiting">等待桌面端回报喵…</string>
+    <string name="linkQualityHint">由桌面端测量喵~</string>
+    <string name="linkQualityExcellent">超棒喵</string>
+    <string name="linkQualityGood">良好喵</string>
+    <string name="linkQualityFair">一般喵</string>
+    <string name="linkQualityPoor">较差喵</string>
 </resources>

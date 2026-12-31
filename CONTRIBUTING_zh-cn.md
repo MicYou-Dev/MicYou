@@ -14,8 +14,8 @@
     - `micyou-core` — 无界面服务端核心、TCP/UDP/Web 传输、抖动缓冲、生命周期与系统集成
     - `micyou-audio` — cpal 音频输出引擎、DSP 处理链与各平台 AEC 环回采集
     - `micyou-plugin` — Native 与 WASM 插件运行时、总线与 DSP 挂钩
-    - `micyou-cli` — 命令行服务端（`micyou-cli`）
-    - `micyou-tui` — 终端交互仪表盘（`micyou-tui`）
+    - `micyou-cli` — 命令行前端库（通过 `micyou cli ...` 启动）
+    - `micyou-tui` — 终端交互前端库（通过 `micyou tui` 启动）
 - `plugins/` — 示例插件与开发模板
 - `docs/` — 架构、插件、Web 模式与兼容构建文档
 - `img/` — README 截图
@@ -47,20 +47,21 @@ bun run build       # 生成许可清单 + vue-tsc --noEmit + vite build
 bun run test:web    # Web 客户端（tauri-app/crates/micyou-core/assets/web_client.html）单元测试
 ```
 
-如需端到端验证 Web 模式，请先退出桌面 GUI 后运行 `cargo run -p micyou-cli -- serve --mode web --port 8443`。
+如需端到端验证 Web 模式，请先退出桌面 GUI 后运行 `cargo run -p micyou-app -- cli serve --mode web --port 8443`。
 
 ### 桌面 GUI、CLI 与 TUI
 
 ```bash
 cd tauri-app
-bun run tauri dev                  # GUI 开发模式
-bun run tauri build                # 发布包（Windows 为 Inno Setup，Linux 为 .deb/.rpm/.AppImage，macOS 为 .dmg）
-cargo test --workspace             # Rust 单元测试（运行原生插件集成测试前需先执行 cargo build -p micyou-plugin-fixture-native）
+bun run tauri dev                        # GUI 开发模式
+bun run tauri build                      # 发布包（Windows 为 Inno Setup，Linux 为 .deb/.rpm/.AppImage，macOS 为 .dmg）
+cargo test --workspace                   # Rust 单元测试（运行原生插件集成测试前需先执行 cargo build -p micyou-plugin-fixture-native）
 cargo clippy --workspace --all-targets
-cargo run -p micyou-cli -- serve   # CLI 服务端
-cargo run -p micyou-tui            # TUI 仪表盘
+cargo run -p micyou-app -- cli serve     # CLI 服务端（运行 `-- cli --help` 查看全部命令）
+cargo run -p micyou-app -- tui           # TUI 仪表盘
 ```
 
+GUI、CLI 与 TUI 是同一个 `micyou` 可执行文件的不同模式，并共享同一份服务器配置与 DSP 设置。
 ### 版本管理
 
 版本号唯一来源为 `gradle.properties`（`project.version`、`project.version.code`），修改后执行同步：

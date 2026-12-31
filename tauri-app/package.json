@@ -15,8 +15,6 @@
     "build-tray-icon": "bun build-tray-icon.js",
     "preview": "vite preview",
     "test:web": "node --test tests/*.test.cjs",
-    "prepare-sidecars": "bun prepare-sidecars.js",
-    "prepare-sidecars:dev": "bun prepare-sidecars.js --debug",
     "tauri": "bun run-tauri.js",
     "sync-version": "bun sync-version.js"
   },

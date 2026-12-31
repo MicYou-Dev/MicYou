@@ -14,8 +14,8 @@ This guide covers the project layout, building from source, localization, and su
     - `micyou-core` — headless server core, TCP/UDP/Web transports, jitter buffer, lifecycle, and OS integrations
     - `micyou-audio` — cpal output engine, DSP chain, and platform AEC loopback capture
     - `micyou-plugin` — Native and WASM plugin runtime, bus, and DSP hook
-    - `micyou-cli` — headless CLI server (`micyou-cli`)
-    - `micyou-tui` — interactive terminal dashboard (`micyou-tui`)
+    - `micyou-cli` — command-line frontend library (launched as `micyou cli ...`)
+    - `micyou-tui` — interactive terminal frontend library (launched as `micyou tui`)
 - `plugins/` — example plugins and templates
 - `docs/` — architecture, plugin, Web mode, and compatibility build docs
 - `img/` — README screenshots
@@ -47,20 +47,21 @@ bun run build       # generates licenses + vue-tsc --noEmit + vite build
 bun run test:web    # unit tests for web_client.html (tauri-app/crates/micyou-core/assets/web_client.html)
 ```
 
-To test Web mode end-to-end, close the GUI and run `cargo run -p micyou-cli -- serve --mode web --port 8443`.
+To test Web mode end-to-end, close the GUI and run `cargo run -p micyou-app -- cli serve --mode web --port 8443`.
 
 ### Desktop GUI, CLI, and TUI
 
 ```bash
 cd tauri-app
-bun run tauri dev                  # GUI development
-bun run tauri build                # release bundles (Inno Setup on Windows, .deb/.rpm/.AppImage on Linux, .dmg on macOS)
-cargo test --workspace             # Rust unit tests (run `cargo build -p micyou-plugin-fixture-native` first for native plugin tests)
+bun run tauri dev                        # GUI development
+bun run tauri build                      # release bundles (Inno Setup on Windows, .deb/.rpm/.AppImage on Linux, .dmg on macOS)
+cargo test --workspace                   # Rust unit tests (run `cargo build -p micyou-plugin-fixture-native` first for native plugin tests)
 cargo clippy --workspace --all-targets
-cargo run -p micyou-cli -- serve   # CLI server
-cargo run -p micyou-tui            # TUI dashboard
+cargo run -p micyou-app -- cli serve     # CLI server (run `-- cli --help` for all commands)
+cargo run -p micyou-app -- tui           # TUI dashboard
 ```
 
+The GUI, CLI, and TUI are launch modes of the same `micyou` executable and share the same server configuration and DSP settings.
 ### Versioning
 
 `gradle.properties` (`project.version`, `project.version.code`) is the single source of truth. Sync desktop version files with:
