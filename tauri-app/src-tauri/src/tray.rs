@@ -109,21 +109,17 @@ pub fn build_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     // macOS wants a monochrome template image in the menu bar so the icon takes on the
     // bar's tint, while the other platforms keep the coloured application icon.
     #[cfg(target_os = "macos")]
-    let (icon, icon_is_template) = (
+    let builder = TrayIconBuilder::with_id(TRAY_ID).icon_templated(
         tauri::image::Image::from_bytes(include_bytes!("../icons/tray-icon-template.png"))?,
-        true,
     );
     #[cfg(not(target_os = "macos"))]
-    let (icon, icon_is_template) = (
+    let builder = TrayIconBuilder::with_id(TRAY_ID).icon(
         app.default_window_icon()
             .cloned()
             .ok_or_else(|| tauri::Error::AssetNotFound("default window icon".into()))?,
-        false,
     );
 
-    TrayIconBuilder::with_id(TRAY_ID)
-        .icon(icon)
-        .icon_as_template(icon_is_template)
+    builder
         .tooltip(&strings.tooltip)
         .menu(&menu)
         .show_menu_on_left_click(true)

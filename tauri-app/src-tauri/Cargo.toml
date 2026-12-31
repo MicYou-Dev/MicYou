@@ -43,9 +43,8 @@ tauri-build = { version = "2", features = [] }
 winapi = { workspace = true, features = ["winuser", "wingdi", "dwmapi"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-gtk = { version = "0.18", default-features = false }
-glib = "0.18"
-gdkwayland-sys = "0.18"
+gtk = { version = "0.19", default-features = false }
+gdkwayland-sys = "0.19"
 libc.workspace = true
 wayland-client = { version = "0.31", features = ["system"] }
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
