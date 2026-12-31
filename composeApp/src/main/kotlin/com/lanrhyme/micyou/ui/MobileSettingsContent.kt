@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.rounded.TextSnippet
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -63,42 +64,107 @@ internal fun MobileSettingsPage(
         }
     }
 
+    val generalContent: @Composable SettingsSection.() -> Unit = {
+        GeneralSettings(state, viewModel) { enabled ->
+            when {
+                !enabled -> viewModel.setFloatingMuteButton(false)
+                FloatingMuteOverlay.canDrawOverlays(context) -> {
+                    viewModel.setFloatingMuteButton(true)
+                    viewModel.showSnackbar(context.getString(R.string.floatingMuteEnabled))
+                }
+                else -> {
+                    viewModel.showSnackbar(context.getString(R.string.floatingMutePermissionRequest))
+                    FloatingMuteOverlay.overlayPermissionIntent(context)?.let { overlayPermission.launch(it) }
+                }
+            }
+        }
+    }
+    val appearanceContent: @Composable SettingsSection.() -> Unit = { AppearanceSettings(state, viewModel) }
+    val audioContent: @Composable SettingsSection.() -> Unit = { AudioSettingsPage(state, viewModel) }
+    val aboutContent: @Composable SettingsSection.() -> Unit = { AboutSettings(viewModel) }
+
     Column(
         Modifier.fillMaxSize()
             .background(if (wallpaper) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer)
             .safeDrawingPadding().imePadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.widthIn(max = 712.dp).fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)) {
-            MicSettingsHeader(stringResource(R.string.settingsTitle)) {
-                MicIcon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.close), onClose)
-            }
-        }
-        LazyColumn(
-            Modifier.widthIn(max = 712.dp).fillMaxWidth().weight(1f),
-            state = rememberLazyListState(initialFirstVisibleItemIndex = start.index),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-        ) {
-            item {
-                section.Group(R.string.generalSection) {
-                    GeneralSettings(state, viewModel) { enabled ->
-                        when {
-                            !enabled -> viewModel.setFloatingMuteButton(false)
-                            FloatingMuteOverlay.canDrawOverlays(context) -> {
-                                viewModel.setFloatingMuteButton(true)
-                                viewModel.showSnackbar(context.getString(R.string.floatingMuteEnabled))
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            if (maxWidth >= 840.dp) {
+                // 大屏设置：左侧分类导航 + 右侧当前分类，不再把全部设置挤在中间一条窄列。
+                var selectedSection by rememberSaveable { mutableStateOf(start.index) }
+                val categories = listOf(
+                    Triple(0, R.string.generalSection, Icons.Rounded.Settings),
+                    Triple(1, R.string.appearanceSection, Icons.Rounded.Palette),
+                    Triple(2, R.string.audioSection, Icons.Rounded.Mic),
+                    Triple(3, R.string.aboutSection, Icons.Rounded.Info),
+                )
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Column(Modifier.width(232.dp).fillMaxHeight()) {
+                        MicSettingsHeader(stringResource(R.string.settingsTitle)) {
+                            MicIcon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.close), onClose)
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Column(
+                            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            for (category in categories) {
+                                val (index, title, icon) = category
+                                MicButton(
+                                    onClick = { selectedSection = index },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    primary = selectedSection == index,
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Icon(icon, null, Modifier.size(18.dp))
+                                        Text(stringResource(title))
+                                    }
+                                }
                             }
-                            else -> {
-                                viewModel.showSnackbar(context.getString(R.string.floatingMutePermissionRequest))
-                                FloatingMuteOverlay.overlayPermissionIntent(context)?.let { overlayPermission.launch(it) }
+                        }
+                    }
+                    Spacer(Modifier.width(20.dp))
+                    LazyColumn(
+                        Modifier.weight(1f, fill = false).widthIn(max = 760.dp).fillMaxHeight(),
+                        contentPadding = PaddingValues(bottom = 24.dp),
+                    ) {
+                        item {
+                            when (selectedSection) {
+                                1 -> section.Group(R.string.appearanceSection, appearanceContent)
+                                2 -> section.Group(R.string.audioSection, audioContent)
+                                3 -> section.Group(R.string.aboutSection, aboutContent)
+                                else -> section.Group(R.string.generalSection, generalContent)
                             }
                         }
                     }
                 }
+            } else {
+                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.widthIn(max = 712.dp).fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)) {
+                        MicSettingsHeader(stringResource(R.string.settingsTitle)) {
+                            MicIcon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.close), onClose)
+                        }
+                    }
+                    LazyColumn(
+                        Modifier.widthIn(max = 712.dp).fillMaxWidth().weight(1f),
+                        state = rememberLazyListState(initialFirstVisibleItemIndex = start.index),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                    ) {
+                        item { section.Group(R.string.generalSection, generalContent) }
+                        item { section.Group(R.string.appearanceSection, appearanceContent) }
+                        item { section.Group(R.string.audioSection, audioContent) }
+                        item { section.Group(R.string.aboutSection, aboutContent) }
+                    }
+                }
             }
-            item { section.Group(R.string.appearanceSection) { AppearanceSettings(state, viewModel) } }
-            item { section.Group(R.string.audioSection) { AudioSettingsPage(state, viewModel) } }
-            item { section.Group(R.string.aboutSection) { AboutSettings(viewModel) } }
         }
     }
     if (state.showMirrorCdkDialog) {
