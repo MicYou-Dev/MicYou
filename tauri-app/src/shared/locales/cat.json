@@ -31,7 +31,9 @@
       "running": "MicYou 服务运行中喵~",
       "web": "通过网页连接喵~",
       "webClients": "{count} 个客户端已连接喵~",
-      "webWaiting": "等待浏览器连接中喵..."
+      "webWaiting": "等待浏览器连接中喵...",
+      "enableEarback": "开启耳返监听喵~",
+      "disableEarback": "关闭耳返监听喵~"
     },
     "web": {
       "title": "网页连接喵~",
@@ -82,6 +84,11 @@
       "bitrate": "比特率喵~",
       "totalLatency": "总延迟喵~",
       "buffer": "缓冲区喵~"
+    },
+    "title": "MicYou",
+    "subtitle": "手机变电脑麦克风喵~",
+    "window": {
+      "minimize": "缩起来喵~"
     }
   },
   "settings": {
@@ -190,7 +197,8 @@
       "active": "活跃喵~",
       "available": "可用喵~",
       "notAvailable": "不可用喵~",
-      "desc": "PipeWire 虚拟音频设备在服务器启动时自动创建喵~音频通过虚拟 sink 路由到虚拟 source，其他应用可以把它当麦克风输入喵~"
+      "desc": "PipeWire 虚拟音频设备在服务器启动时自动创建喵~音频通过虚拟 sink 路由到虚拟 source，其他应用可以把它当麦克风输入喵~",
+      "copyCommand": "复制指令喵~"
     },
     "audioOutput": {
       "title": "输出设备喵~",
@@ -255,11 +263,6 @@
       "presetVocalClarity": "人声清晰喵~ (≧∇≦)",
       "presetWarmVocal": "温暖人声喵~ (´,,•ω•,,)"
     },
-    "webPort": {
-      "title": "网页端口喵~",
-      "desc": "网页连接模式的端口喵~（默认：8443）",
-      "webOnly": "切换到网页连接模式才能配置此设置喵~"
-    },
     "mirrorDownload": {
       "title": "Mirror酱 飞速镜像喵~",
       "desc": "用 Mirror酱 镜像高速下更新，吃小鱼乾更神速喵！",
@@ -285,7 +288,9 @@
       "copied": "复制好啦喵~",
       "exportLog": "导出日志文件喵~",
       "introTitle": "简介喵~",
-      "introText": "MicYou 是一个开源麦克风工具喵~可以把你的安卓或 iOS 设备变成电脑的高质量麦克风喵！支持 Wi-Fi 和 USB 连接，提供低延迟音频传输喵~ (≧∇≦)/"
+      "introText": "MicYou 是一个开源麦克风工具喵~可以把你的安卓或 iOS 设备变成电脑的高质量麦克风喵！支持 Wi-Fi 和 USB 连接，提供低延迟音频传输喵~ (≧∇≦)/",
+      "developer": "铲屎官们喵~",
+      "repository": "代码窝喵~"
     },
     "runMode": {
       "title": "运行模式喵~",
@@ -345,7 +350,8 @@
       "count": "{count} 位赞助者喵~",
       "empty": "暂无赞助者喵~ 等待好心人出现 (｡•́︿•̀｡)",
       "disclaimer": "此处仅显示爱发电上对项目发起者个人 LanRhyme 的赞助喵~ 🐾",
-      "sponsorBtn": "赞助喵~ ❤️"
+      "sponsorBtn": "赞助喵~ ❤️",
+      "anonymous": "神秘猫猫喵~"
     },
     "licenses": {
       "title": "开源许可证喵~",
@@ -406,7 +412,7 @@
     "hideOthers": "隐藏其他喵~",
     "showAll": "全部显示喵~",
     "quit": "退出 MicYou 喵~ (´;ω;`)",
-    "service": "服务喵~",
+    "service": "控制喵~",
     "view": "视图喵~",
     "edit": "编辑喵~",
     "window": "窗口喵~",
@@ -502,10 +508,6 @@
       "title": "权限不够喵~",
       "message": "权限不足喵~请以管理员身份运行应用喵~"
     },
-    "deviceNotFound": {
-      "title": "找不到设备喵~",
-      "message": "未找到指定的设备喵~请检查网络连接喵~"
-    },
     "usbConnectionFailed": {
       "title": "USB 连接失败喵~",
       "message": "USB 连接失败喵~请检查 USB 线缆并确保 Android 设备已启用 USB 调试喵~"
@@ -518,25 +520,9 @@
       "title": "握手失败喵~",
       "message": "与目标设备握手失败喵~这可能表示版本不匹配或协议错误喵~"
     },
-    "protocolError": {
-      "title": "协议错误喵~",
-      "message": "通信过程中发生协议错误喵~请重启两端应用喵~"
-    },
     "audioDevice": {
       "title": "音频设备错误喵~",
       "message": "音频设备错误喵~请检查音频设备设置并重启应用喵~"
-    },
-    "audioFormat": {
-      "title": "音频格式错误喵~",
-      "message": "不支持的音频格式喵~请尝试不同的音频设置或使用自动配置喵~"
-    },
-    "versionMismatch": {
-      "title": "版本不匹配喵~",
-      "message": "检测到版本不匹配喵~请确保两台设备运行相同版本的 MicYou 喵~"
-    },
-    "adminPrivilege": {
-      "title": "需要管理员权限喵~",
-      "message": "此操作需要管理员权限喵~请以管理员身份重新启动应用喵~"
     },
     "udpPortBlocked": {
       "title": "UDP 端口被阻止了喵~",
@@ -636,11 +622,6 @@
     "configSaved": "已保存喵",
     "save": "保存喵",
     "inChain": "DSP 链中喵",
-    "sync": {
-      "connected": "设备已连接喵",
-      "disconnected": "无设备喵",
-      "tip": "跨端喵插件同步状态：手机连上后，喵插件消息可以跨端收发喵"
-    },
     "kind": {
       "dsp": "DSP 处理喵",
       "utility": "工具喵",
@@ -683,6 +664,7 @@
       "runtime": "类型喵",
       "capabilities": "要的能力喵",
       "none": "（没有喵）"
-    }
+    },
+    "marketHomepage": "看主页喵~"
   }
 }

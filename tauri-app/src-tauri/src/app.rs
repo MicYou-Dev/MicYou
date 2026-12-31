@@ -120,29 +120,25 @@ pub fn run() {
             Some(vec!["--minimized"]),
         ))
         .plugin(tauri_plugin_notification::init())
-        .on_window_event(|window, event| {
+        .on_window_event(|_window, _event| {
             #[cfg(target_os = "macos")]
-            let is_main_window = window.label() == "main";
+            let is_main_window = _window.label() == "main";
 
             #[cfg(target_os = "macos")]
             if matches!(
-                event,
+                _event,
                 tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Focused(_)
             ) {
                 if is_main_window {
-                    crate::macos_window::reapply(window);
+                    crate::macos_window::reapply(_window);
                 }
             }
 
-            // The native close button has to keep the existing hide-to-tray /
-            // confirm behaviour, which lives in the frontend. Other windows are
-            // not intercepted: they have no handler for the forwarded request
-            // and would be left unable to close.
             #[cfg(target_os = "macos")]
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = _event {
                 if is_main_window {
                     api.prevent_close();
-                    let _ = window.emit("main-window-close-requested", ());
+                    let _ = _window.emit("main-window-close-requested", ());
                 }
             }
         })

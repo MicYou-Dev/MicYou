@@ -86,7 +86,12 @@ object BackgroundImagePicker {
             if (!backgroundDir.exists()) {
                 backgroundDir.mkdirs()
             }
-            val outputFile = File(backgroundDir, "custom_background.$extension")
+            // Use a unique timestamped filename so replacing a background with the same
+            // extension invalidates Compose remember keys cleanly, and remove older copies.
+            backgroundDir.listFiles()?.forEach { old ->
+                if (old.name.startsWith("custom_background")) old.delete()
+            }
+            val outputFile = File(backgroundDir, "custom_background_${System.currentTimeMillis()}.$extension")
             val input = resolver.openInputStream(uri) ?: return@withContext null
             input.use { src -> outputFile.outputStream().use { src.copyTo(it) } }
 

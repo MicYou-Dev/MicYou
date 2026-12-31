@@ -26,10 +26,10 @@ tauri = { version = "2", features = [
   "image-png",
 ] }
 tauri-plugin-autostart = "2"
-tauri-plugin-dialog = "2.7.1"
+tauri-plugin-dialog = "2"
 tauri-plugin-global-shortcut = "2"
-tauri-plugin-log = "2.8.0"
-tauri-plugin-notification = "2.3.3"
+tauri-plugin-log = "2"
+tauri-plugin-notification = "2"
 tauri-plugin-opener = "2"
 
 log.workspace = true
@@ -40,17 +40,16 @@ serde_json.workspace = true
 tauri-build = { version = "2", features = [] }
 
 [target.'cfg(windows)'.dependencies]
-winapi = { version = "0.3", features = ["winuser", "wingdi", "dwmapi"] }
+winapi = { workspace = true, features = ["winuser", "wingdi", "dwmapi"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-gtk = { version = "0.18", default-features = false }
-glib = "0.18"
-gdkwayland-sys = "0.18"
+gtk = { version = "0.19", default-features = false }
+gdkwayland-sys = "0.19"
 libc.workspace = true
 wayland-client = { version = "0.31", features = ["system"] }
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 wayland-protocols-plasma = { version = "0.3", features = ["client"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-objc = "0.2"
-window-vibrancy = "0.7"
+objc.workspace = true
+window-vibrancy = "0.8"

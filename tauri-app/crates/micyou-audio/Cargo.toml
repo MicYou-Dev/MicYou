@@ -11,21 +11,21 @@ dsp = ["dep:nnnoiseless", "dep:rustfft"]
 noise-suppression = ["dsp", "dep:micyou-infer"]
 
 [dependencies]
-serde = { version = "1", features = ["derive"] }
-log = "0.4.32"
+serde.workspace = true
+log.workspace = true
 cpal.workspace = true
 rubato = "5.0.1"
 ringbuf = "0.5.2"
 
 # DSP dependencies (optional)
-nnnoiseless = { version = "0.5.2", optional = true }
+nnnoiseless = { version = "0.5.2", default-features = false, optional = true }
 micyou-infer = { workspace = true, optional = true }
 rustfft = { version = "6.4.1", optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # Core Audio process taps need Objective-C runtime access and a CoreFoundation
 # dictionary for the aggregate device description.
-objc = "0.2"
+objc.workspace = true
 core-foundation = "0.10"
 
 [target.'cfg(windows)'.dependencies]

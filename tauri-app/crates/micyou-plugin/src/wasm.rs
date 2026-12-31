@@ -75,9 +75,6 @@ impl WasmHostCtx {
 /// A loaded WASM plugin.
 pub struct WasmPlugin {
     manifest: PluginManifest,
-    /// Kept alive so `store`/`instance`/`memory` remain valid.
-    #[allow(dead_code)]
-    engine: Engine,
     store: Store<WasmHostCtx>,
     instance: Instance,
     memory: Memory,
@@ -161,7 +158,6 @@ impl WasmPlugin {
 
         Ok(WasmPlugin {
             manifest,
-            engine,
             store,
             instance,
             memory,
@@ -210,16 +206,6 @@ impl WasmPlugin {
     /// Expose the wasmi store mutably (test/debug helper).
     pub fn store_mut(&mut self) -> &mut Store<WasmHostCtx> {
         &mut self.store
-    }
-
-    /// Expose the wasmi store immutably (test/debug helper).
-    pub fn store_ref(&self) -> &Store<WasmHostCtx> {
-        &self.store
-    }
-
-    /// Expose the wasmi instance (test/debug helper).
-    pub fn instance_ref(&self) -> &Instance {
-        &self.instance
     }
 
     /// Fetch a typed export without tripping the borrow checker (test/debug

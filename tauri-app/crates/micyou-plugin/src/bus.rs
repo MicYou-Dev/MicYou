@@ -122,16 +122,6 @@ impl PluginBus {
         &self.transport
     }
 
-    /// Replace the transport (e.g. when the device session changes).
-    pub fn set_transport(&self, transport: Arc<dyn PluginSyncTransport>) {
-        // Swapping an `Arc<dyn>` field requires interior mutability; the bus is
-        // shared, so we box the old one as-is and rely on a Mutex<Arc> wrapper.
-        // (Callers should prefer constructing the bus once with the final
-        // transport and letting the adapter itself point at the live session.)
-        let _ = transport;
-        log::warn!("[plugins] set_transport is a no-op placeholder");
-    }
-
     // ── Local pub/sub ──────────────────────────────────────────────────────
 
     /// Subscribe to a topic. Returns an id usable with `unsubscribe`.

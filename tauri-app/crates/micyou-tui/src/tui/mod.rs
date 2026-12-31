@@ -16,10 +16,10 @@
 use crate::events::Event;
 use crate::i18n;
 use crate::theme::{self, Rgba, Theme};
-use crossterm::event::{
-    self, Event as CrosstermEvent, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton,
-    MouseEvent, MouseEventKind as K,
-};
+mod input;
+
+use input::{handle_key, handle_mouse, is_actionable_key};
+use crossterm::event::{self, Event as CrosstermEvent};
 use crossterm::execute;
 use crossterm::terminal::{
     disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen,
@@ -653,7 +653,7 @@ impl TuiApp {
                 ),
                 row(
                     self.t("packet_loss").as_str(),
-                    format!("{:.1}%", m.packet_loss_rate * 100.0),
+                    format!("{:.1}%", m.packet_loss_rate),
                     loss_color,
                 ),
                 row(
@@ -1333,258 +1333,10 @@ pub fn run_tui(
     }
 }
 
-/// Handle mouse events: click tabs to switch, click list rows to select,
-/// scroll wheel to navigate lists and logs.
-fn handle_mouse(app: &mut TuiApp, mouse: MouseEvent, area: Rect, state: &ServerState) -> bool {
-    let chunks = split_layout(area);
-    let (col, row) = (mouse.column, mouse.row);
-    match mouse.kind {
-        // Left click
-        K::Down(MouseButton::Left) | K::Up(MouseButton::Left) => {
-            let is_up = matches!(mouse.kind, K::Up(_));
-            // Tab bar row
-            if row == chunks[1].y {
-                if let Some(tab) = app.tab_hit(col) {
-                    app.tab = tab;
-                }
-                return false;
-            }
-            // List pages: select the row under the cursor
-            let body = chunks[2];
-            if row > body.y && row < body.y + body.height - 1 {
-                let row_in = (row - body.y - 1) as usize;
-                match app.tab {
-                    1 if row_in <= 6 => {
-                        app.selected_setting = row_in;
-                        if is_up {
-                            toggle_setting(app, row_in, state);
-                        }
-                    }
-                    2 => {
-                        let len = app.settings.processing_chain.len();
-                        if row_in < len {
-                            app.chain_index = row_in;
-                        }
-                    }
-                    3 if row_in <= 4 => {
-                        app.selected_conn = row_in;
-                        if is_up {
-                            act_conn(app, row_in);
-                        }
-                    }
-                    _ => {}
-                }
-            }
-            false
-        }
-        K::ScrollDown => {
-            match app.tab {
-                1 => {
-                    app.selected_setting = (app.selected_setting + 1).min(6);
-                }
-                2 => {
-                    let len = app.settings.processing_chain.len();
-                    if app.chain_index + 1 < len {
-                        app.chain_index += 1;
-                    }
-                }
-                3 => {
-                    app.selected_conn = (app.selected_conn + 1).min(4);
-                }
-                4 => app.log_offset = app.log_offset.saturating_add(1),
-                _ => {}
-            }
-            false
-        }
-        K::ScrollUp => {
-            match app.tab {
-                1 => app.selected_setting = app.selected_setting.saturating_sub(1),
-                2 => app.chain_index = app.chain_index.saturating_sub(1),
-                3 => app.selected_conn = app.selected_conn.saturating_sub(1),
-                4 => app.log_offset = app.log_offset.saturating_sub(1),
-                _ => {}
-            }
-            false
-        }
-        _ => false,
-    }
-}
-
-fn toggle_setting(app: &mut TuiApp, idx: usize, state: &ServerState) {
-    match idx {
-        1 if app.aec_runtime_available => {
-            app.settings.aec_enabled = !app.settings.aec_enabled;
-        }
-        2 => app.settings.ns_enabled = !app.settings.ns_enabled,
-        3 => app.settings.dereverb_enabled = !app.settings.dereverb_enabled,
-        4 => app.settings.agc_enabled = !app.settings.agc_enabled,
-        5 => app.settings.vad_enabled = !app.settings.vad_enabled,
-        _ => {}
-    }
-    sync_settings(app, state);
-}
-
-fn act_conn(app: &mut TuiApp, idx: usize) {
-    match idx {
-        // Mode: cycle wifi -> usb -> web -> wifi
-        0 => {
-            app.prefs.mode = match app.prefs.mode.as_str() {
-                "wifi" => "usb".to_string(),
-                "usb" => "web".to_string(),
-                _ => "wifi".to_string(),
-            };
-            app.mode.clone_from(&app.prefs.mode);
-            sync_server_prefs(app);
-        }
-        // Bind: toggle auto/manual
-        3 => {
-            app.prefs.auto_bind = !app.prefs.auto_bind;
-            if !app.prefs.auto_bind && app.prefs.bind_address.is_empty() {
-                app.prefs.bind_address = "0.0.0.0".to_string();
-            }
-            sync_server_prefs(app);
-        }
-        _ => {}
-    }
-}
-
-/// Windows reports a key-up event after every key-down, while Unix terminals
-/// usually report only key-down. A release must not be handled as a second
-/// press; key repeat (holding a key) stays actionable.
-fn is_actionable_key(key: &KeyEvent) -> bool {
-    key.kind != KeyEventKind::Release
-}
-
-fn handle_key(app: &mut TuiApp, key: KeyEvent, state: &ServerState) -> bool {
-    match key.code {
-        KeyCode::Char('q') | KeyCode::Char('Q') => return true,
-        KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => return true,
-        KeyCode::Esc => return true,
-        KeyCode::Tab => {
-            app.tab = (app.tab + 1) % 5;
-        }
-        KeyCode::BackTab => {
-            app.tab = (app.tab + 4) % 5;
-        }
-        KeyCode::Left => {
-            app.tab = (app.tab + 4) % 5;
-        }
-        KeyCode::Right => {
-            app.tab = (app.tab + 1) % 5;
-        }
-        KeyCode::Up => match app.tab {
-            1 => app.selected_setting = app.selected_setting.saturating_sub(1),
-            3 => app.selected_conn = app.selected_conn.saturating_sub(1),
-            4 => app.log_offset = app.log_offset.saturating_add(1),
-            2 => {
-                let chain = &mut app.settings.processing_chain;
-                if app.chain_index > 0 {
-                    chain.swap(app.chain_index, app.chain_index - 1);
-                    app.chain_index -= 1;
-                    sync_settings(app, state);
-                }
-            }
-            _ => {}
-        },
-        KeyCode::Down => match app.tab {
-            1 => {
-                app.selected_setting = (app.selected_setting + 1).min(6);
-            }
-            3 => {
-                app.selected_conn = (app.selected_conn + 1).min(4);
-            }
-            4 => app.log_offset = app.log_offset.saturating_sub(1),
-            2 => {
-                let chain = &mut app.settings.processing_chain;
-                if app.chain_index + 1 < chain.len() {
-                    chain.swap(app.chain_index, app.chain_index + 1);
-                    app.chain_index += 1;
-                    sync_settings(app, state);
-                }
-            }
-            _ => {}
-        },
-        KeyCode::Enter => {
-            if app.tab == 1 {
-                toggle_setting(app, app.selected_setting, state);
-            } else if app.tab == 3 {
-                act_conn(app, app.selected_conn);
-            }
-        }
-        KeyCode::Char('-') | KeyCode::Char('_') => {
-            if app.tab == 1 {
-                match app.selected_setting {
-                    0 => app.settings.gain = (app.settings.gain - 1.0).clamp(-50.0, 50.0),
-                    6 => {
-                        app.settings.output_buffer_ms =
-                            (app.settings.output_buffer_ms.saturating_sub(100)).clamp(100, 1200);
-                    }
-                    _ => {}
-                }
-                sync_settings(app, state);
-            } else if app.tab == 3 {
-                match app.selected_conn {
-                    1 => {
-                        app.prefs.port = app.prefs.port.saturating_sub(10).max(1024);
-                        app.port = app.prefs.port;
-                        sync_server_prefs(app);
-                    }
-                    2 => {
-                        app.prefs.web_port = app.prefs.web_port.saturating_sub(10).max(1024);
-                        sync_server_prefs(app);
-                    }
-                    _ => {}
-                }
-            }
-        }
-        KeyCode::Char('+') | KeyCode::Char('=') => {
-            if app.tab == 1 {
-                match app.selected_setting {
-                    0 => app.settings.gain = (app.settings.gain + 1.0).clamp(-50.0, 50.0),
-                    6 => {
-                        app.settings.output_buffer_ms =
-                            (app.settings.output_buffer_ms + 100).clamp(100, 1200);
-                    }
-                    _ => {}
-                }
-                sync_settings(app, state);
-            } else if app.tab == 3 {
-                match app.selected_conn {
-                    1 => {
-                        app.prefs.port = app.prefs.port.saturating_add(10);
-                        app.port = app.prefs.port;
-                        sync_server_prefs(app);
-                    }
-                    2 => {
-                        app.prefs.web_port = app.prefs.web_port.saturating_add(10);
-                        sync_server_prefs(app);
-                    }
-                    _ => {}
-                }
-            }
-        }
-        _ => {}
-    }
-    false
-}
-
-/// Persist settings to the shared config file and apply to the running DSP.
-fn sync_settings(app: &mut TuiApp, state: &ServerState) {
-    if let Err(e) = state.controls().apply_dsp_settings(app.settings.clone()) {
-        app.log(format!("[err] {e}"));
-    }
-}
-
-/// Persist the edited connection settings to the shared server.json.
-fn sync_server_prefs(app: &mut TuiApp) {
-    if let Err(e) = micyou_core::config::save_server_prefs(&app.prefs) {
-        app.log(format!("[err] {e}"));
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
     use micyou_core::events::AecStatus;
 
     #[test]

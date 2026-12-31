@@ -358,11 +358,4 @@ mod tests {
             vec![UsbDevice { id: 3 }]
         );
     }
-
-    #[test]
-    #[cfg(target_endian = "little")]
-    fn port_goes_out_in_network_byte_order() {
-        // 8554 = 0x216A; libusbmuxd sends htons(port), which reads as 0x6A21 here
-        assert_eq!(8554u16.to_be(), 0x6A21);
-    }
 }

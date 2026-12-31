@@ -38,12 +38,15 @@ const DEFAULT_AUDIO_SETTINGS = () => ({
   },
 });
 
-// One settings window per webview, so module state is the window's state.
 const settings = reactive(DEFAULT_AUDIO_SETTINGS());
 const suppressAutosave = ref(false);
+let lastNotifiedDevice: string | null = null;
+let syncTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** The main window follows the output device chosen here. */
 function notifyOutputDevice(device: string) {
+  if (device === lastNotifiedDevice) return;
+  lastNotifiedDevice = device;
   void emitToWindow('main', 'output-device-changed', device).catch((e) =>
     console.warn('Failed to notify the main window of the output device:', e),
   );
@@ -84,7 +87,9 @@ async function readSavedSettings() {
   }
   try {
     const { outputDevice } = await command('get_server_prefs');
-    settings.audioDevice = outputDevice && outputDevice !== 'default' ? outputDevice : 'auto';
+    const resolved = outputDevice && outputDevice !== 'default' ? outputDevice : 'auto';
+    settings.audioDevice = resolved;
+    lastNotifiedDevice = resolved;
   } catch (error) {
     console.error('get_server_prefs failed:', error);
   }
@@ -124,14 +129,20 @@ async function syncSettingsToBackend() {
   }
 }
 
-function saveSettings() {
-  // The main window owns server.json and persists the output device.
+function saveSettings(immediate = false) {
   notifyOutputDevice(settings.audioDevice);
-  void syncSettingsToBackend();
+  if (syncTimer) clearTimeout(syncTimer);
+  if (immediate) {
+    syncTimer = null;
+    void syncSettingsToBackend();
+    return;
+  }
+  syncTimer = setTimeout(() => {
+    syncTimer = null;
+    void syncSettingsToBackend();
+  }, 120);
 }
 
-// Autosave: any change persists and syncs to the backend. Suppressed while
-// restoring defaults so the batched reset produces exactly one save.
 watch(
   settings,
   () => {
@@ -145,18 +156,16 @@ async function resetAudioSettings() {
   suppressAutosave.value = true;
   try {
     const defaults = DEFAULT_AUDIO_SETTINGS();
-    // Drop keys that are no longer defaults (renamed or removed fields), then overwrite.
     Object.keys(settings).forEach((k) => {
       if (!(k in defaults)) delete (settings as Record<string, unknown>)[k];
     });
     Object.assign(settings, defaults);
     normalizeAec();
-    // Let the deep watcher flush while still suppressed, so it is a no-op.
     await nextTick();
   } finally {
     suppressAutosave.value = false;
   }
-  saveSettings();
+  saveSettings(true);
 }
 
 export function useAudioSettings() {

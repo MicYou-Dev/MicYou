@@ -16,50 +16,46 @@
 package com.lanrhyme.micyou.util
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-/**
- * 开源库信息
- */
 data class OpenSourceLibrary(
     val name: String,
-    val license: String
+    val license: String,
 )
 
-/**
- * 开源库列表 - 单一数据源
- */
 val OpenSourceLibraries = listOf(
-    OpenSourceLibrary("JetBrains Compose Multiplatform", "Apache License 2.0"),
+    OpenSourceLibrary("Jetpack Compose & Material 3", "Apache License 2.0"),
     OpenSourceLibrary("Kotlin Coroutines", "Apache License 2.0"),
-    OpenSourceLibrary("Ktor", "Apache License 2.0"),
-    OpenSourceLibrary("Material 3 Components", "Apache License 2.0"),
+    OpenSourceLibrary("kotlinx.serialization", "Apache License 2.0"),
+    OpenSourceLibrary("Ktor & OkHttp", "Apache License 2.0"),
+    OpenSourceLibrary("Concentus (Opus)", "BSD 3-Clause License"),
+    OpenSourceLibrary("Haze", "Apache License 2.0"),
     OpenSourceLibrary("RevoUI", "GPL-3.0-or-later"),
     OpenSourceLibrary("MaterialKolor", "MIT License"),
-    OpenSourceLibrary("kotlinx-datetime", "Apache License 2.0"),
-    OpenSourceLibrary("kotlinx-serialization", "Apache License 2.0")
 )
 
-/**
- * 开源库列表组件 - 可在桌面端和移动端复用
- */
 @Composable
-fun OpenSourceLibrariesList(
-    modifier: Modifier = Modifier
-) {
+fun OpenSourceLibrariesList(modifier: Modifier = Modifier) {
     LazyColumn(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        items(OpenSourceLibraries.size) { index ->
-            val library = OpenSourceLibraries[index]
-            Text(library.name, style = MaterialTheme.typography.titleSmall)
-            Text(library.license, style = MaterialTheme.typography.bodySmall)
+        items(OpenSourceLibraries, key = { it.name }) { library ->
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(library.name, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    library.license,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

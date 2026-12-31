@@ -28,45 +28,21 @@ fn is_blackhole_name(name: &str) -> bool {
     lower.contains("blackhole")
 }
 
-/// Check if BlackHole is installed by scanning cpal output devices
-#[cfg(target_os = "macos")]
+/// Check if BlackHole is installed by scanning cpal output devices.
 pub fn is_installed() -> bool {
-    use cpal::traits::{DeviceTrait, HostTrait};
-
-    let host = cpal::default_host();
-    if let Ok(devices) = host.output_devices() {
-        for dev in devices {
-            if let Some(name) = micyou_audio::device_name(&dev) {
-                if is_blackhole_name(&name) {
-                    return true;
-                }
-            }
-        }
-    }
-    false
+    find_blackhole_device_name().is_some()
 }
 
-#[cfg(not(target_os = "macos"))]
-pub fn is_installed() -> bool {
-    false
-}
-
-/// Get the name of the first BlackHole device found
+/// Get the name of the first BlackHole device found.
 #[cfg(target_os = "macos")]
 fn find_blackhole_device_name() -> Option<String> {
-    use cpal::traits::{DeviceTrait, HostTrait};
+    use cpal::traits::HostTrait;
 
-    let host = cpal::default_host();
-    if let Ok(devices) = host.output_devices() {
-        for dev in devices {
-            if let Some(name) = micyou_audio::device_name(&dev) {
-                if is_blackhole_name(&name) {
-                    return Some(name);
-                }
-            }
-        }
-    }
-    None
+    cpal::default_host()
+        .output_devices()
+        .ok()?
+        .filter_map(|dev| micyou_audio::device_name(&dev))
+        .find(|name| is_blackhole_name(name))
 }
 
 #[cfg(not(target_os = "macos"))]

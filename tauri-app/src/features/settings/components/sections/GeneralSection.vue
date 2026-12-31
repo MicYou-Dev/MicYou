@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { AlertTriangle, CheckCircle2 } from '@lucide/vue';
 import { command, type ModeStatus } from '@/platform';
+import { APP_LANGUAGES } from '@/i18n';
+import { askConfirm, showAlert } from '@/shared/lib/confirm';
 import {
   Select,
   SelectContent,
@@ -12,7 +14,11 @@ import {
   SelectValue,
 } from '@/shared/components/ui/select';
 import MD3Switch from '@/shared/components/ui/switch/MD3Switch.vue';
-import { muteSyncEnabled } from '@/features/connection/composables/useMuteSync';
+import {
+  loadMuteSyncFromServer,
+  muteSyncEnabled,
+  setMuteSync,
+} from '@/features/connection/composables/useMuteSync';
 import { useAppPrefs } from '../../composables/useAppPrefs';
 import { useAudioSettings } from '../../composables/useAudioSettings';
 import { useLanguageSetting } from '../../composables/useLanguageSetting';
@@ -43,17 +49,6 @@ const {
 } = useOutputDevices();
 const restore = useRestoreDefaults();
 
-const languages = [
-  ['zh', '简体中文'],
-  ['en', 'English'],
-  ['cat', '喵喵语 (´,,•ω•,,)'],
-  ['zh-hk', '粤语'],
-  ['zh-tw', '繁體中文（台灣）'],
-  ['zh-ss', '中国人（坚硬）'],
-  ['lzh', '文言'],
-] as const;
-
-// ---- Run mode (GUI / CLI / TUI) ----
 const modeStatus = ref<ModeStatus>({ mode: 'none', pid: null, running: false });
 
 const modeLabel = computed(() => {
@@ -72,61 +67,69 @@ async function refreshModeStatus() {
 }
 
 async function switchMode(mode: 'cli' | 'tui') {
-  const ok = confirm(t(mode === 'cli' ? 'settings.runMode.confirmSwitch' : 'settings.runMode.confirmSwitchTui'));
+  const ok = await askConfirm({
+    title: t('settings.runMode.title'),
+    message: t(mode === 'cli' ? 'settings.runMode.confirmSwitch' : 'settings.runMode.confirmSwitchTui'),
+  });
   if (!ok) return;
   try {
     await command(mode === 'cli' ? 'switch_to_cli' : 'switch_to_tui');
     await command('exit_app');
   } catch (e) {
     console.error(`switch_to_${mode} failed:`, e);
-    alert(`${t('settings.runMode.switchFailed')}: ${e}`);
+    await showAlert(t('settings.runMode.switchFailed'), String(e));
     void refreshModeStatus();
   }
 }
 
 onMounted(() => {
-  void refreshModeStatus();
-  void refreshAutostart();
-  void fetchDevices();
+  void Promise.all([
+    refreshModeStatus(),
+    refreshAutostart(),
+    fetchDevices(),
+    loadMuteSyncFromServer(),
+  ]);
 });
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="space-y-4">
     <!-- Run Mode -->
-    <div class="bg-surface-bright/60 backdrop-blur-lg rounded-2xl p-4 shadow-xs border border-white/5">
-      <div class="flex items-center justify-between">
-        <div>
-          <h4 class="font-bold text-on-surface">{{ $t('settings.runMode.title') }}</h4>
-          <p class="text-xs text-on-surface-variant">{{ $t('settings.runMode.desc') }}</p>
+    <div class="surface-card space-y-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h4 class="text-sm font-semibold text-on-surface">{{ $t('settings.runMode.title') }}</h4>
+          <p class="text-xs text-on-surface-variant mt-0.5">{{ $t('settings.runMode.desc') }}</p>
         </div>
         <span
-          class="px-3 py-1 rounded-full text-xs font-semibold"
+          class="px-3 py-1 rounded-full text-xs font-semibold shrink-0"
           :class="
             modeStatus.mode !== 'gui' && modeStatus.mode !== 'none' && modeStatus.running
-              ? 'bg-warning-container/40 text-warning'
-              : 'bg-primary-container/40 text-primary'
+              ? 'bg-warning-container text-on-warning-container'
+              : 'bg-primary-container text-on-primary-container'
           "
         >
           {{ modeLabel }}
         </span>
       </div>
-      <p v-if="modeStatus.mode === 'cli' && modeStatus.running" class="mt-2 text-xs text-warning">
+      <p v-if="modeStatus.mode === 'cli' && modeStatus.running" class="text-xs text-warning">
         {{ $t('settings.runMode.cliRunning', { pid: modeStatus.pid }) }}
       </p>
-      <p v-if="modeStatus.mode === 'tui' && modeStatus.running" class="mt-2 text-xs text-warning">
+      <p v-if="modeStatus.mode === 'tui' && modeStatus.running" class="text-xs text-warning">
         {{ $t('settings.runMode.tuiRunning', { pid: modeStatus.pid }) }}
       </p>
-      <div class="mt-3 grid grid-cols-2 gap-2">
+      <div class="grid grid-cols-2 gap-2.5">
         <button
+          type="button"
+          class="w-full rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-on-primary hover:bg-primary/90 transition-colors"
           @click="switchMode('cli')"
-          class="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary hover:opacity-90 transition-opacity"
         >
           {{ $t('settings.runMode.switchButton') }}
         </button>
         <button
+          type="button"
+          class="w-full rounded-xl bg-secondary-container px-4 py-2.5 text-xs font-semibold text-on-secondary-container hover:bg-secondary transition-colors"
           @click="switchMode('tui')"
-          class="w-full rounded-xl bg-secondary px-4 py-2.5 text-sm font-semibold text-on-secondary hover:opacity-90 transition-opacity"
         >
           {{ $t('settings.runMode.switchTuiButton') }}
         </button>
@@ -135,13 +138,18 @@ onMounted(() => {
 
     <SettingRow :title="$t('settings.language.title')" :desc="$t('settings.language.desc')">
       <Select v-model="currentLanguage">
-        <SelectTrigger class="w-[140px] bg-surface-container border-none shadow-none rounded-lg text-sm font-medium">
+        <SelectTrigger
+          class="w-[156px] bg-surface-variant/45 hover:bg-surface-variant/65 border-none shadow-none rounded-xl text-xs font-medium"
+          :aria-label="$t('settings.language.title')"
+        >
           <SelectValue placeholder="Language" />
         </SelectTrigger>
-        <SelectContent class="border-surface-variant/20 rounded-lg bg-surface shadow-lg">
+        <SelectContent>
           <SelectGroup>
             <SelectItem value="system">{{ $t('settings.language.system') }}</SelectItem>
-            <SelectItem v-for="[value, label] in languages" :key="value" :value="value">{{ label }}</SelectItem>
+            <SelectItem v-for="[value, label] in APP_LANGUAGES" :key="value" :value="value">
+              {{ label }}
+            </SelectItem>
           </SelectGroup>
         </SelectContent>
       </Select>
@@ -149,10 +157,13 @@ onMounted(() => {
 
     <SettingRow :title="$t('closeBehavior.title')" :desc="$t('closeBehavior.desc')">
       <Select v-model="closeBehavior">
-        <SelectTrigger class="w-[160px] bg-surface-container border-none shadow-none rounded-lg text-sm font-medium">
+        <SelectTrigger
+          class="w-[156px] bg-surface-variant/45 hover:bg-surface-variant/65 border-none shadow-none rounded-xl text-xs font-medium"
+          :aria-label="$t('closeBehavior.title')"
+        >
           <SelectValue :placeholder="$t('closeBehavior.ask')" />
         </SelectTrigger>
-        <SelectContent class="border-surface-variant/20 rounded-lg bg-surface shadow-lg">
+        <SelectContent>
           <SelectGroup>
             <SelectItem value="ask">{{ $t('closeBehavior.ask') }}</SelectItem>
             <SelectItem value="hide">{{ $t('closeBehavior.hide') }}</SelectItem>
@@ -163,40 +174,51 @@ onMounted(() => {
     </SettingRow>
 
     <SettingRow :title="$t('startMinimized.title')" :desc="$t('startMinimized.desc')">
-      <MD3Switch v-model="startMinimized" />
+      <MD3Switch v-model="startMinimized" :aria-label="$t('startMinimized.title')" />
     </SettingRow>
 
     <SettingRow :title="$t('autostart.title')" :desc="$t('autostart.desc')">
-      <MD3Switch :model-value="autostartEnabled" @update:model-value="setAutostart" />
+      <MD3Switch
+        :model-value="autostartEnabled"
+        :aria-label="$t('autostart.title')"
+        @update:model-value="setAutostart"
+      />
     </SettingRow>
 
     <SettingRow :title="$t('notifications.title')" :desc="$t('notifications.desc')">
-      <MD3Switch v-model="notificationsEnabled" />
+      <MD3Switch v-model="notificationsEnabled" :aria-label="$t('notifications.title')" />
     </SettingRow>
 
     <SettingRow :title="$t('autoStream.title')" :desc="$t('autoStream.desc')">
-      <MD3Switch v-model="autoStream" />
+      <MD3Switch v-model="autoStream" :aria-label="$t('autoStream.title')" />
     </SettingRow>
 
     <SettingRow :title="$t('muteSync.title')" :desc="$t('muteSync.desc')">
-      <MD3Switch v-model="muteSyncEnabled" />
+      <MD3Switch
+        :model-value="muteSyncEnabled"
+        :aria-label="$t('muteSync.title')"
+        @update:model-value="setMuteSync"
+      />
     </SettingRow>
 
     <SettingRow :title="$t('settings.pocketMode.title')" :desc="$t('settings.pocketMode.desc')">
-      <MD3Switch v-model="pocketMode" />
+      <MD3Switch v-model="pocketMode" :aria-label="$t('settings.pocketMode.title')" />
     </SettingRow>
 
     <!-- Output Device -->
-    <div class="bg-surface-bright rounded-2xl p-4 space-y-4 shadow-xs">
+    <div class="surface-card space-y-3.5">
       <div>
-        <h4 class="font-bold text-on-surface">{{ $t('settings.audioOutput.title') }}</h4>
-        <p class="text-xs text-on-surface-variant">{{ $t('settings.audioOutput.desc') }}</p>
+        <h4 class="text-sm font-semibold text-on-surface">{{ $t('settings.audioOutput.title') }}</h4>
+        <p class="text-xs text-on-surface-variant mt-0.5">{{ $t('settings.audioOutput.desc') }}</p>
       </div>
       <Select v-model="settings.audioDevice">
-        <SelectTrigger class="w-full bg-surface-container border-none shadow-none rounded-xl h-12 px-4 font-medium text-sm">
+        <SelectTrigger
+          class="w-full bg-surface-variant/45 hover:bg-surface-variant/65 border-none shadow-none rounded-xl h-11 px-4 font-medium text-sm"
+          :aria-label="$t('settings.audioOutput.title')"
+        >
           <SelectValue :placeholder="$t('settings.audioOutput.auto')" />
         </SelectTrigger>
-        <SelectContent class="border-surface-variant/20 rounded-xl bg-surface shadow-lg max-h-[40vh]">
+        <SelectContent class="max-h-[40vh]">
           <SelectGroup>
             <SelectItem value="auto">{{ $t('settings.audioOutput.auto') }}</SelectItem>
             <SelectItem v-for="dev in audioDevices" :key="dev" :value="dev">{{ dev }}</SelectItem>
@@ -204,16 +226,16 @@ onMounted(() => {
         </SelectContent>
       </Select>
 
-      <div v-if="isVirtualDeviceSelected" class="flex items-center gap-1.5 text-xs text-green-400 font-medium">
+      <div v-if="isVirtualDeviceSelected" class="flex items-center gap-1.5 text-xs text-success font-medium">
         <CheckCircle2 class="w-3.5 h-3.5 shrink-0" />
         <span>{{ $t('settings.audioOutput.routingActive') }}</span>
       </div>
       <div
         v-else-if="isExplicitPhysicalDevice || isAutoFallbackToPhysical"
-        class="rounded-xl bg-amber-500/10 border border-amber-500/20 p-3 space-y-1 text-xs text-amber-400"
+        class="rounded-xl bg-warning-container/70 border border-warning/30 p-3 space-y-1 text-xs text-on-warning-container"
       >
-        <div class="flex items-center gap-1.5 font-bold">
-          <AlertTriangle class="w-4 h-4 shrink-0 text-amber-400" />
+        <div class="flex items-center gap-1.5 font-semibold">
+          <AlertTriangle class="w-4 h-4 shrink-0 text-warning" />
           <span>
             {{
               isExplicitPhysicalDevice
@@ -222,7 +244,7 @@ onMounted(() => {
             }}
           </span>
         </div>
-        <p class="text-on-surface-variant leading-relaxed">
+        <p class="leading-relaxed opacity-90">
           {{
             isExplicitPhysicalDevice
               ? $t('settings.audioOutput.physicalWarningDesc')
@@ -235,14 +257,15 @@ onMounted(() => {
     <VirtualDeviceCard />
 
     <!-- Restore default settings -->
-    <div class="rounded-2xl bg-surface-variant/20 border border-outline/10 p-4">
+    <div class="rounded-2xl bg-surface-container-low border border-outline-variant/50 p-4">
       <div class="flex items-center justify-between gap-3">
         <div class="min-w-0">
-          <p class="text-sm font-bold text-foreground">{{ $t('settings.restoreDefaults.label') }}</p>
+          <p class="text-sm font-semibold text-on-surface">{{ $t('settings.restoreDefaults.label') }}</p>
           <p class="text-xs text-on-surface-variant mt-0.5">{{ $t('settings.restoreDefaults.desc') }}</p>
         </div>
         <button
-          class="shrink-0 rounded-full bg-error/10 px-4 py-2 text-sm font-medium text-error transition-colors hover:bg-error/20"
+          type="button"
+          class="shrink-0 rounded-full bg-error/12 px-4 py-2 text-xs font-semibold text-error transition-colors hover:bg-error/20"
           @click="restore.request('settings')"
         >
           {{ $t('settings.restoreDefaults.button') }}

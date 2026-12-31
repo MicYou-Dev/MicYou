@@ -15,6 +15,9 @@
 
 package com.lanrhyme.micyou.util
 
+import android.content.Context
+import android.content.res.Configuration
+import android.provider.Settings
 import java.util.Locale as JavaLocale
 
 enum class AppLanguage(val label: String, val code: String) {
@@ -23,7 +26,7 @@ enum class AppLanguage(val label: String, val code: String) {
     ChineseTraditional("繁體中文", "zh-TW"),
     Cantonese("粤语", "zh-HK"),
     English("English", "en"),
-    ChineseCat("中文（猫猫语）🐱", "ca"),
+    ChineseCat("中文（猫猫语）", "ca"),
     ChineseHard("中文（坚硬）", "zh-rHD"),
 }
 
@@ -31,36 +34,24 @@ data class PermissionState(
     val type: PermissionType,
     val manifestPermission: String,
     val isGranted: Boolean,
-    val minSdkVersion: Int = 0
 )
 
-enum class PermissionType(val labelKey: String, val descKey: String, val isRequired: Boolean) {
-    RECORD_AUDIO(
-        labelKey = "permissionRecordAudioLabel",
-        descKey = "permissionRecordAudioDesc",
-        isRequired = true
-    ),
-    POST_NOTIFICATIONS(
-        labelKey = "permissionPostNotificationsLabel",
-        descKey = "permissionPostNotificationsDesc",
-        isRequired = false
-    )
+enum class PermissionType(val isRequired: Boolean) {
+    RECORD_AUDIO(isRequired = true),
+    POST_NOTIFICATIONS(isRequired = false),
 }
 
-/** Captured at app startup, never modified by setAppLocale. */
+/** Captured at app startup, never modified by [setAppLocale]. */
 private val originalSystemLocale: JavaLocale = JavaLocale.getDefault()
 
 /** Locale for an [AppLanguage.code]; "system" is the locale the app started with. */
 fun appLocale(languageCode: String): JavaLocale {
     if (languageCode == "system") return originalSystemLocale
     return try {
-        // e.g. "zh-rHD" -> values-zh-rHD
-        val parts = if (languageCode.contains("-r")) {
-            languageCode.split("-r", limit = 2)
-        } else if (languageCode.contains("-")) {
-            languageCode.split("-", limit = 2)
-        } else {
-            null
+        val parts = when {
+            languageCode.contains("-r") -> languageCode.split("-r", limit = 2)
+            languageCode.contains("-") -> languageCode.split("-", limit = 2)
+            else -> null
         }
         if (parts != null && parts.size == 2) {
             JavaLocale.Builder().setLanguage(parts[0]).setRegion(parts[1]).build()
@@ -73,8 +64,42 @@ fun appLocale(languageCode: String): JavaLocale {
     }
 }
 
+fun resolveSavedLanguageCode(context: Context): String = try {
+    val raw = context.getSharedPreferences("android_mic_prefs", Context.MODE_PRIVATE)
+        .getString("language", null)
+    if (raw != null) {
+        AppLanguage.entries.firstOrNull { it.name == raw || it.code == raw }?.code ?: raw
+    } else {
+        AppLanguage.System.code
+    }
+} catch (_: Exception) {
+    AppLanguage.System.code
+}
+
+fun wrapContextWithLocale(context: Context, languageCode: String): Context {
+    if (languageCode == AppLanguage.System.code) return context
+    val config = Configuration(context.resources.configuration).apply {
+        setLocale(appLocale(languageCode))
+    }
+    return context.createConfigurationContext(config)
+}
+
+fun wrapContextWithSavedLocale(context: Context): Context =
+    wrapContextWithLocale(context, resolveSavedLanguageCode(context))
+
 fun setAppLocale(languageCode: String) {
     val locale = appLocale(languageCode)
     JavaLocale.setDefault(locale)
     ContextHelper.setLocale(locale)
+}
+
+/** Whether the user disabled or zeroed system animations (reduced-motion preference). */
+fun isReducedMotionEnabled(context: Context): Boolean = try {
+    Settings.Global.getFloat(
+        context.contentResolver,
+        Settings.Global.ANIMATOR_DURATION_SCALE,
+        1f,
+    ) == 0f
+} catch (_: Exception) {
+    false
 }

@@ -1,82 +1,71 @@
 <template>
-  <Transition name="dialog">
-    <div v-if="show" class="fixed inset-0 z-100 flex items-center justify-center p-4">
-      <!-- Backdrop -->
-      <div class="absolute inset-0 bg-background/70" @click="close"></div>
-      
-      <!-- Dialog Panel -->
-      <div class="relative w-full max-w-md bg-surface-bright rounded-3xl overflow-hidden shadow-2xl border border-white/10 flex flex-col transform transition-all">
-        
-        <!-- Decorative Glow -->
-        <div class="absolute -top-32 -right-32 w-64 h-64 bg-error/20 rounded-full blur-[80px] pointer-events-none"></div>
-        <div class="absolute -bottom-32 -left-32 w-64 h-64 bg-error/10 rounded-full blur-[80px] pointer-events-none"></div>
-
-        <!-- Header Icon -->
-        <div class="pt-8 pb-4 flex justify-center items-center relative z-10">
-          <div class="relative">
-            <div class="absolute inset-0 bg-error/20 rounded-full blur-xl animate-pulse"></div>
-            <div class="w-20 h-20 rounded-2xl bg-linear-to-br from-error/20 to-error/5 border border-error/20 flex items-center justify-center shadow-inner relative z-10">
-              <ShieldAlertIcon class="w-10 h-10 text-error" stroke-width="1.5" />
-            </div>
-            <!-- Floating particles -->
-            <div class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-error/50 blur-xs"></div>
-            <div class="absolute bottom-2 -left-2 w-2 h-2 rounded-full bg-error/40 blur-xs"></div>
-          </div>
-        </div>
-
-        <!-- Content -->
-        <div class="px-8 pb-6 text-center space-y-4 relative z-10">
-          <h3 class="text-xl font-extrabold text-on-surface tracking-wide">{{ $t('dialogs.udpWarning.title') }}</h3>
-          
-          <div class="bg-surface-container-highest/30 rounded-xl p-4 text-sm text-on-surface-variant text-left leading-relaxed border border-white/5 shadow-inner">
-            {{ $t('dialogs.udpWarning.desc', { port: port }) }}
-          </div>
-        </div>
-
-        <!-- Actions -->
-        <div class="px-8 pb-8 flex flex-col gap-3 relative z-10">
-          <button 
-            @click="handleAllowFirewall" 
-            class="w-full py-3.5 rounded-xl bg-primary hover:bg-primary/90 text-on-primary font-bold shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all duration-300 hover:scale-[0.98] active:scale-95"
-          >
-            {{ $t('dialogs.udpWarning.allowButton') }}
-          </button>
-          <button 
-            @click="close" 
-            class="w-full py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface font-medium transition-all duration-300 hover:scale-[0.98] active:scale-95 text-sm"
-          >
-            {{ $t('dialogs.close') }}
-          </button>
-        </div>
-        
+  <AppDialog
+    :open="show"
+    labelled-by="udp-warning-title"
+    z-index-class="z-100"
+    panel-class="surface-dialog w-full max-w-md flex flex-col"
+    @close="emit('close')"
+  >
+    <div class="pt-7 pb-3 flex justify-center items-center">
+      <div class="w-16 h-16 rounded-2xl bg-error-container border border-error/25 flex items-center justify-center">
+        <ShieldAlertIcon class="w-8 h-8 text-error" :stroke-width="1.75" aria-hidden="true" />
       </div>
     </div>
-  </Transition>
+
+    <div class="px-7 pb-5 text-center space-y-3">
+      <h3 id="udp-warning-title" class="text-lg font-bold text-on-surface">
+        {{ $t('dialogs.udpWarning.title') }}
+      </h3>
+      <div class="bg-surface-container rounded-xl p-4 text-sm text-on-surface-variant text-left leading-relaxed border border-outline-variant/40">
+        {{ $t('dialogs.udpWarning.desc', { port }) }}
+      </div>
+    </div>
+
+    <div class="px-7 pb-7 flex flex-col gap-2.5">
+      <button
+        type="button"
+        :disabled="allowing"
+        class="w-full py-3 rounded-xl bg-primary hover:bg-primary/90 disabled:opacity-60 text-on-primary font-semibold shadow-sm transition-colors active:scale-[0.99] flex items-center justify-center gap-2"
+        @click="handleAllowFirewall"
+      >
+        <Loader2 v-if="allowing" class="w-4 h-4 animate-spin" />
+        {{ $t('dialogs.udpWarning.allowButton') }}
+      </button>
+      <button
+        type="button"
+        class="w-full py-2.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface font-medium transition-colors text-sm"
+        @click="emit('close')"
+      >
+        {{ $t('dialogs.close') }}
+      </button>
+    </div>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
-import { ShieldAlert as ShieldAlertIcon } from '@lucide/vue'
+import { ref } from 'vue';
+import { Loader2, ShieldAlert as ShieldAlertIcon } from '@lucide/vue';
 import { command } from '@/platform';
+import AppDialog from '@/shared/components/ui/dialog/AppDialog.vue';
 
 defineProps<{
-  show: boolean
-  port: number
-}>()
+  show: boolean;
+  port: number;
+}>();
 
-const emit = defineEmits<{
-  (e: 'close'): void
-}>()
+const emit = defineEmits<{ close: [] }>();
+const allowing = ref(false);
 
 async function handleAllowFirewall() {
+  if (allowing.value) return;
+  allowing.value = true;
   try {
-    await command('allow_firewall')
+    await command('allow_firewall');
   } catch (e) {
-    console.error('allow_firewall failed:', e)
+    console.error('allow_firewall failed:', e);
+  } finally {
+    allowing.value = false;
   }
-  emit('close')
-}
-
-const close = () => {
-  emit('close')
+  emit('close');
 }
 </script>

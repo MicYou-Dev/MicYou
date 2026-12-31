@@ -27,6 +27,16 @@ internal fun MicSpectrum(hsv: FloatArray, onChange: (FloatArray) -> Unit, modifi
     }
 }
 
+private val HUE_GRADIENT_COLORS = listOf(
+    Color.hsv(0f, 1f, 1f),
+    Color.hsv(60f, 1f, 1f),
+    Color.hsv(120f, 1f, 1f),
+    Color.hsv(180f, 1f, 1f),
+    Color.hsv(240f, 1f, 1f),
+    Color.hsv(300f, 1f, 1f),
+    Color.hsv(360f, 1f, 1f),
+)
+
 @Composable
 private fun HueSlider(
     hue: Float,
@@ -53,37 +63,24 @@ private fun HueSlider(
             val width = size.width
             val height = size.height
 
-            // 绘制色相渐变条
-            for (x in 0..width.toInt() step 2) {
-                val hueValue = (x / width) * 360f
-                val color = Color.hsv(hueValue, 1f, 1f)
-                drawLine(
-                    color = color,
-                    start = Offset(x.toFloat(), 0f),
-                    end = Offset(x.toFloat(), height),
-                    strokeWidth = 2f
-                )
-            }
+            drawRect(brush = Brush.horizontalGradient(HUE_GRADIENT_COLORS))
 
             // 绘制选择指示器
             val indicatorX = (hue / 360f) * width
             val indicatorY = height / 2f
 
-            // 外圈白色
             drawCircle(
                 color = Color.White,
                 radius = 10f,
                 center = Offset(indicatorX, indicatorY),
                 style = Stroke(width = 3f)
             )
-            // 内圈黑色
             drawCircle(
                 color = Color.Black,
                 radius = 10f,
                 center = Offset(indicatorX, indicatorY),
                 style = Stroke(width = 1f)
             )
-            // 中心填充当前色相
             drawCircle(
                 color = Color.hsv(hue, 1f, 1f),
                 radius = 6f,
@@ -104,6 +101,7 @@ private fun SaturationValuePanel(
     onSaturationValueChanged: (Float, Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val hueColor = remember(hue) { Color.hsv(hue, 1f, 1f) }
     Box(modifier = modifier.clip(RoundedCornerShape(8.dp))) {
         Canvas(
             modifier = Modifier
@@ -111,14 +109,14 @@ private fun SaturationValuePanel(
                 .pointerInput(Unit) {
                     detectDragGestures { change, _ ->
                         val sat = (change.position.x / size.width).coerceIn(0f, 1f)
-    val v = (1f - change.position.y / size.height).coerceIn(0f, 1f)
+                        val v = (1f - change.position.y / size.height).coerceIn(0f, 1f)
                         onSaturationValueChanged(sat, v)
                     }
                 }
                 .pointerInput(Unit) {
                     detectTapGestures { offset ->
                         val sat = (offset.x / size.width).coerceIn(0f, 1f)
-    val v = (1f - offset.y / size.height).coerceIn(0f, 1f)
+                        val v = (1f - offset.y / size.height).coerceIn(0f, 1f)
                         onSaturationValueChanged(sat, v)
                     }
                 }
@@ -126,27 +124,10 @@ private fun SaturationValuePanel(
             val width = size.width
             val height = size.height
 
-            // 绘制基础色相渐变（从左到右：白色 -> 纯色）
-            // 使用最大明度(V=1)来绘制，这样面板背景不会随选择改变
-            for (x in 0..width.toInt() step 2) {
-                val sat = x / width
-                val color = Color.hsv(hue, sat, 1f) // 始终使用 V=1
-                drawLine(
-                    color = color,
-                    start = Offset(x.toFloat(), 0f),
-                    end = Offset(x.toFloat(), height),
-                    strokeWidth = 2f
-                )
-            }
-
-            // 绘制明度渐变遮罩（从上到下：透明 -> 黑色）
-            // 这样无论选择什么颜色，面板左上角始终是白色
+            drawRect(brush = Brush.horizontalGradient(listOf(Color.White, hueColor)))
             drawRect(
                 brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.Transparent,  // 顶部保持原色（白色到纯色）
-                        Color.Black          // 底部变为黑色
-                    ),
+                    colors = listOf(Color.Transparent, Color.Black),
                     startY = 0f,
                     endY = height
                 )

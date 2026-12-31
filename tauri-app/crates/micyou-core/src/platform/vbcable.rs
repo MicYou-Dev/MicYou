@@ -337,13 +337,3 @@ async fn install_inner(events: &crate::events::SharedEvents) -> VBCableResult {
         message: Some("Installation and configuration complete".to_string()),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_is_installed_runs_without_panic() {
-        let _ = is_installed();
-    }
-}

@@ -34,6 +34,7 @@ clap = { version = "4", features = ["derive"] }
 cpal = "0.18.2"
 libc = "0.2.186"
 log = "0.4.32"
+objc = "0.2"
 prost = "0.14.4"
 reqwest = { version = "0.13.4", features = ["json", "blocking"] }
 semver = "1.0.28"
@@ -41,7 +42,13 @@ serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.150"
 tokio = "1.52.3"
 wat = "1.255.0"
+winapi = "0.3.9"
 zip = { version = "8", default-features = false, features = ["deflate"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
 
 [workspace.metadata.tools]
 cargo-about = "0.9.1"

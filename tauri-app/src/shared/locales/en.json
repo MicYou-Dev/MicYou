@@ -84,6 +84,11 @@
       "bitrate": "Bitrate",
       "totalLatency": "Total Latency",
       "buffer": "Buffer"
+    },
+    "title": "MicYou",
+    "subtitle": "Phone-to-PC Microphone",
+    "window": {
+      "minimize": "Minimize"
     }
   },
   "settings": {
@@ -148,7 +153,7 @@
       "advanced": "Advanced Settings",
       "saturation": "Saturation",
       "lightness": "Lightness",
-      "autoManaged": "Saturation and Lightness are automatically managed to maintain a premium tonal aesthetic.",
+      "autoManaged": "Saturation and lightness are adjusted automatically for contrast.",
       "variant": "Theme Variant",
       "variantDesc": "Configure the extended algorithm to generate associated colors",
       "variants": {
@@ -177,7 +182,7 @@
       "title": "Steam Streaming Microphone",
       "installed": "Installed",
       "notDetected": "Not Detected",
-      "desc": "MicYou renders the microphone audio into the Steam Streaming Microphone playback endpoint, so applications can select Steam Streaming Microphone as their input device. The driver is bundled with MicYou and installed during setup, replacing the separate VB-CABLE download.",
+      "desc": "MicYou routes microphone audio to the Steam Streaming Microphone device so other apps can use it as an input. The driver is bundled with the Windows installer.",
       "download": "Open Driver Source"
     },
     "blackhole": {
@@ -192,7 +197,8 @@
       "active": "Active",
       "available": "Available",
       "notAvailable": "Not Available",
-      "desc": "PipeWire virtual audio device is automatically created when the server starts. Audio is routed through a virtual sink to a virtual source that other applications can use as microphone input."
+      "desc": "PipeWire virtual audio device is automatically created when the server starts. Audio is routed through a virtual sink to a virtual source that other applications can use as microphone input.",
+      "copyCommand": "Copy command"
     },
     "audioOutput": {
       "title": "Output Device",
@@ -200,9 +206,9 @@
       "auto": "Auto",
       "routingActive": "Virtual audio routing is active. Audio will be forwarded to the virtual device.",
       "physicalWarningTitle": "Physical playback device selected",
-      "physicalWarningDesc": "Microphone audio will be played directly through speakers. If your phone and speakers share the same environment, this may cause severe acoustic feedback or howling. Using Steam Streaming Microphone (or another virtual audio device) is strongly recommended.",
+      "physicalWarningDesc": "Audio will play through your speakers, which can cause echo or feedback if the phone is nearby. Select a virtual audio device (Steam Streaming Microphone, PipeWire, or BlackHole) instead.",
       "noVirtualDeviceTitle": "No virtual audio device detected",
-      "noVirtualDeviceDesc": "Automatically falling back to the default speaker. If your phone and speakers are in the same environment, echo may occur. Install Steam Streaming Microphone and select it as the output device to avoid this."
+      "noVirtualDeviceDesc": "Falling back to the default speaker, which may cause echo if the phone is nearby. Install and select a virtual audio device to avoid feedback."
     },
     "spectrum": {
       "title": "Real-Time Spectrum",
@@ -257,14 +263,9 @@
       "presetVocalClarity": "Vocal Clarity",
       "presetWarmVocal": "Warm Vocal"
     },
-    "webPort": {
-      "title": "Web Port",
-      "desc": "Port for Web connection mode (default: 8443)",
-      "webOnly": "Switch to Web connection mode to configure this setting."
-    },
     "mirrorDownload": {
       "title": "MirrorChyan Acceleration",
-      "desc": "Use MirrorChyan CDN mirror for high-speed update downloads",
+      "desc": "Download updates via MirrorChyan CDN",
       "cdkLabel": "MirrorChyan CDK",
       "cdkPlaceholder": "Enter MirrorChyan CDK",
       "getCdk": "Get CDK"
@@ -287,7 +288,9 @@
       "copied": "Copied",
       "exportLog": "Export Log",
       "introTitle": "Introduction",
-      "introText": "MicYou is an open source microphone tool that turns your Android or iOS device into a high-quality microphone for your computer. It supports Wi-Fi and USB connections, providing low-latency audio transmission."
+      "introText": "Open-source tool that turns an Android or iOS device into a PC microphone over Wi-Fi, USB, or Web.",
+      "developer": "Developers",
+      "repository": "Source Repository"
     },
     "runMode": {
       "title": "Run Mode",
@@ -347,7 +350,8 @@
       "count": "{count} sponsors",
       "empty": "No sponsors yet",
       "disclaimer": "Only showing personal sponsorships to the project creator LanRhyme on Aifadian.",
-      "sponsorBtn": "Sponsor"
+      "sponsorBtn": "Sponsor",
+      "anonymous": "Anonymous"
     },
     "licenses": {
       "title": "Open Source Licenses",
@@ -356,7 +360,7 @@
     "update": {
       "checking": "Checking for updates...",
       "available": "New version available: {version}\nDo you want to open the release page?",
-      "mirrorAvailable": "New version available: {version} (MirrorChyan Mirror)\nDo you want to download now via high-speed mirror?",
+      "mirrorAvailable": "New version available: {version} (MirrorChyan)\nDownload now?",
       "latest": "You are using the latest version.",
       "failed": "Failed to check for updates: {error}"
     },
@@ -504,10 +508,6 @@
       "title": "Permission Denied",
       "message": "Insufficient permissions to perform this operation. Please run the application as administrator."
     },
-    "deviceNotFound": {
-      "title": "Device Not Found",
-      "message": "The specified device was not found. Please check your network connection."
-    },
     "usbConnectionFailed": {
       "title": "USB Connection Failed",
       "message": "USB connection failed. Please check your USB cable and ensure USB debugging is enabled on your Android device."
@@ -520,25 +520,9 @@
       "title": "Handshake Failed",
       "message": "Handshake failed with the target device. This may indicate a version mismatch or protocol error."
     },
-    "protocolError": {
-      "title": "Protocol Error",
-      "message": "A protocol error occurred during communication. Please restart both applications."
-    },
     "audioDevice": {
       "title": "Audio Device Error",
       "message": "Audio device error. Please check your audio device settings and restart the application."
-    },
-    "audioFormat": {
-      "title": "Audio Format Error",
-      "message": "Unsupported audio format. Please try different audio settings or use auto-configuration."
-    },
-    "versionMismatch": {
-      "title": "Version Mismatch",
-      "message": "Version mismatch detected. Please ensure both devices are running the same version of MicYou."
-    },
-    "adminPrivilege": {
-      "title": "Administrator Privilege Required",
-      "message": "This operation requires administrator privileges. Please restart the application as administrator."
     },
     "udpPortBlocked": {
       "title": "UDP Port Blocked",
@@ -580,7 +564,7 @@
   },
   "onboarding": {
     "title": "Welcome to MicYou",
-    "desc": "This app turns your Android or iOS device into a high-quality microphone for your computer via Wi-Fi or USB.",
+    "desc": "Use your Android or iOS device as a PC microphone over Wi-Fi, USB, or Web.",
     "quickStart": "Quick Start Guide",
     "step1Title": "1. Install Desktop App",
     "step1Desc": "Download and install MicYou desktop app on your computer",
@@ -590,14 +574,14 @@
     "step3Title": "3. Start Streaming",
     "step3Desc": "Click Start button to begin audio streaming",
     "step4Title": "4. Configure Audio",
-    "step4Desc": "Select Steam Streaming Microphone as the input device in your recording software",
+    "step4Desc": "Select the virtual microphone as the input device in your recording or call app.",
     "videoGuide": "Video Tutorial",
     "textGuide": "Text Guide",
     "gotIt": "I know how to use it",
     "next": "Next",
     "skip": "Skip",
     "complete": "Setup Complete",
-    "completeDesc": "You're all set! You can now start using MicYou.",
+    "completeDesc": "Setup complete. You can start streaming now.",
     "startUsing": "Start Using",
     "cliTuiHint": "CLI/TUI: the same executable runs the headless frontends with launch arguments (micyou cli / micyou tui). Switch under Settings → Run mode for headless or terminal use."
   },
@@ -638,11 +622,6 @@
     "configSaved": "Saved",
     "save": "Save",
     "inChain": "in DSP chain",
-    "sync": {
-      "connected": "Device connected",
-      "disconnected": "No device",
-      "tip": "Cross-device plugin sync status: shows when a phone/device is connected over the control channel"
-    },
     "kind": {
       "dsp": "DSP",
       "utility": "Utility",

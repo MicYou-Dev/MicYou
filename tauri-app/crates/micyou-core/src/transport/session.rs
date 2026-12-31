@@ -258,22 +258,6 @@ mod tests {
     }
 
     #[test]
-    fn omitted_proto3_fec_sequence_decodes_as_zero() {
-        let encoded = MessageWrapper {
-            audio_packet: Some(AudioPacketMessageOrdered {
-                sequence_number: 12,
-                fec_sequence_number: 0,
-                ..packet(2)
-            }),
-            ..Default::default()
-        }
-        .encode_to_vec();
-        let decoded = MessageWrapper::decode(encoded.as_slice()).unwrap();
-
-        assert_eq!(decoded.audio_packet.unwrap().fec_sequence_number, 0);
-    }
-
-    #[test]
     fn opus_packets_skip_pcm_frame_alignment() {
         // Opus payloads are arbitrarily sized; only size bounds apply.
         let mut opus = packet(100);

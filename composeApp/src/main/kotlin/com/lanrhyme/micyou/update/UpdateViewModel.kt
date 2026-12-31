@@ -17,20 +17,26 @@ package com.lanrhyme.micyou.update
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.launch
-import java.util.concurrent.atomic.AtomicBoolean
 import com.lanrhyme.micyou.settings.SettingsFactory
 import com.lanrhyme.micyou.util.openUrl
 import com.lanrhyme.micyou.viewmodel.UpdateDownloadState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
+
 data class UpdateUiState(
     val updateInfo: UpdateInfo? = null,
     val updateDownloadState: UpdateDownloadState = UpdateDownloadState.Idle,
     val updateDownloadProgress: Float = 0f,
     val updateDownloadedBytes: Long = 0,
     val updateTotalBytes: Long = 0,
-    val updateErrorMessage: String? = null
+    val updateErrorMessage: String? = null,
 )
 
 sealed class UpdateCheckResult {
@@ -45,6 +51,7 @@ class UpdateViewModel : ViewModel() {
     private val updateChecker = UpdateChecker()
     private val settings = SettingsFactory.getSettings()
     private val closed = AtomicBoolean(false)
+    private var downloadJob: Job? = null
 
     private val _checkResultFlow = MutableStateFlow<UpdateCheckResult?>(null)
     val checkResultFlow: StateFlow<UpdateCheckResult?> = _checkResultFlow.asStateFlow()
@@ -52,7 +59,13 @@ class UpdateViewModel : ViewModel() {
     init {
         viewModelScope.launch {
             updateChecker.downloadProgress.collect { p ->
-                _uiState.update { it.copy(updateDownloadProgress = p.progress, updateDownloadedBytes = p.downloadedBytes, updateTotalBytes = p.totalBytes) }
+                _uiState.update {
+                    it.copy(
+                        updateDownloadProgress = p.progress,
+                        updateDownloadedBytes = p.downloadedBytes,
+                        updateTotalBytes = p.totalBytes,
+                    )
+                }
             }
         }
     }
@@ -60,8 +73,7 @@ class UpdateViewModel : ViewModel() {
     fun checkUpdateManual() {
         viewModelScope.launch {
             _checkResultFlow.emit(null)
-    val result = checkUpdateInternal()
-            _checkResultFlow.emit(result)
+            _checkResultFlow.emit(checkUpdateInternal())
         }
     }
 
@@ -73,28 +85,63 @@ class UpdateViewModel : ViewModel() {
 
     fun downloadAndInstallUpdate(useMirror: Boolean) {
         val info = _uiState.value.updateInfo ?: return
-        if (isPortableApp()) return openGitHubRelease()
-    val targetUrl = if (useMirror) info.mirrorUrl else info.githubRelease?.let { updateChecker.findAssetForPlatform(it)?.browserDownloadUrl }
+        val githubAsset = info.githubRelease?.let { updateChecker.findAssetForPlatform(it) }
+        val targetUrl = if (useMirror && info.mirrorUrl != null) {
+            info.mirrorUrl
+        } else {
+            githubAsset?.browserDownloadUrl
+        }
         if (targetUrl == null) {
             info.githubRelease?.htmlUrl?.let { openUrl(it) }
             return dismissUpdateDialog()
         }
-    val qName = Regex("(?i)[?&](?:filename|file|name)=([^&]+)").find(targetUrl)?.groupValues?.get(1)?.substringAfterLast("/")
-    val pName = targetUrl.substringBefore("?").substringAfterLast("/").takeIf { it.contains(".") }
-    val ext = pName?.substringAfterLast(".", "") ?: qName?.substringAfterLast(".", "") ?: info.githubRelease?.let { updateChecker.findAssetForPlatform(it)?.name }?.substringAfterLast(".", "") ?: when(getMirrorOs()) { "windows" -> "exe"; "darwin" -> "dmg"; else -> "deb" }
-    val name = pName ?: qName?.takeIf { it.contains(".") } ?: "MicYou-${info.versionName}-${getMirrorOs()}-${getMirrorArch()}.${ext.takeIf { it.isNotBlank() } ?: "exe"}"
+        val fileName = resolveAndroidUpdateFileName(targetUrl, githubAsset?.name, info.versionName)
 
-        _uiState.update { it.copy(updateDownloadState = UpdateDownloadState.Downloading, updateErrorMessage = null) }
-        viewModelScope.launch {
-            updateChecker.downloadUpdate(targetUrl, getUpdateDownloadPath(name)).onSuccess {
-                _uiState.update { s -> s.copy(updateDownloadState = UpdateDownloadState.Installing) }
-                runCatching { installUpdate(it) }.onFailure { e -> failDownload(e.message) }
-            }.onFailure { failDownload(it.message) }
+        downloadJob?.cancel()
+        _uiState.update {
+            it.copy(
+                updateDownloadState = UpdateDownloadState.Downloading,
+                updateErrorMessage = null,
+                updateDownloadProgress = 0f,
+                updateDownloadedBytes = 0,
+                updateTotalBytes = 0,
+            )
+        }
+        downloadJob = viewModelScope.launch {
+            updateChecker.downloadUpdate(targetUrl, getUpdateDownloadPath(fileName))
+                .onSuccess { path ->
+                    _uiState.update { s -> s.copy(updateDownloadState = UpdateDownloadState.Installing) }
+                    runCatching { installUpdate(path) }
+                        .onSuccess {
+                            // Returning from Android's package installer must not trap the user
+                            // in a non-dismissible "Installing" state.
+                            _uiState.update { s -> s.copy(updateDownloadState = UpdateDownloadState.Idle) }
+                        }
+                        .onFailure { e -> failDownload(e.message) }
+                }
+                .onFailure { e ->
+                    if (e !is CancellationException) failDownload(e.message)
+                }
+        }
+    }
+
+    fun cancelDownload() {
+        downloadJob?.cancel()
+        downloadJob = null
+        _uiState.update {
+            it.copy(
+                updateDownloadState = UpdateDownloadState.Idle,
+                updateDownloadProgress = 0f,
+                updateDownloadedBytes = 0,
+                updateTotalBytes = 0,
+            )
         }
     }
 
     private suspend fun checkUpdateInternal(): UpdateCheckResult {
-        return updateChecker.checkUpdate(settings.getString("mirror_cdk", "")).fold(
+        val useMirror = settings.getBoolean("use_mirror_download", false)
+        val cdk = if (useMirror) settings.getString("mirror_cdk", "") else null
+        return updateChecker.checkUpdate(cdk).fold(
             onSuccess = { info ->
                 if (info?.isLatest == false) {
                     _uiState.update { it.copy(updateInfo = info) }
@@ -103,22 +150,33 @@ class UpdateViewModel : ViewModel() {
                     UpdateCheckResult.NoUpdate
                 }
             },
-            onFailure = { e ->
-                UpdateCheckResult.Error(e.message ?: "Unknown error")
-            }
+            onFailure = { e -> UpdateCheckResult.Error(e.message ?: "Unknown error") },
         )
     }
 
-    private fun failDownload(error: String?) = _uiState.update { it.copy(updateDownloadState = UpdateDownloadState.Failed, updateErrorMessage = error) }
+    private fun failDownload(error: String?) = _uiState.update {
+        it.copy(updateDownloadState = UpdateDownloadState.Failed, updateErrorMessage = error)
+    }
 
-    fun dismissUpdateDialog() = _uiState.update { UpdateUiState() }
+    fun dismissUpdateDialog() {
+        downloadJob?.cancel()
+        downloadJob = null
+        _uiState.update { UpdateUiState() }
+    }
 
     fun openGitHubRelease() {
-        openUrl(_uiState.value.updateInfo?.githubRelease?.htmlUrl ?: "https://github.com/MicYou-Dev/MicYou/releases/latest")
+        openUrl(
+            _uiState.value.updateInfo?.githubRelease?.htmlUrl
+                ?: "https://github.com/MicYou-Dev/MicYou/releases/latest",
+        )
         dismissUpdateDialog()
     }
 
     fun close() {
-        if (closed.compareAndSet(false, true)) viewModelScope.cancel()
+        if (closed.compareAndSet(false, true)) {
+            downloadJob?.cancel()
+            updateChecker.close()
+            viewModelScope.cancel()
+        }
     }
 }

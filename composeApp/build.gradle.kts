@@ -1,5 +1,5 @@
+import java.io.StringReader
 import java.util.Properties
-import java.io.File
 
 plugins {
     alias(libs.plugins.androidApplication)
@@ -7,37 +7,25 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
-// 兼容级别检测：-Pmicyou.androidCompat=<level>
-// 不传参数 → 正常模式（与上游完全一致）
-// api21 → Android 5.0+ 兼容模式
-// 预留：api19 → Android 4.4+ 兼容模式（未来扩展）
+// 兼容模式检测：-Pmicyou.androidCompat=api21
 val compatLevel = providers.gradleProperty("micyou.androidCompat").orNull?.takeIf { it.isNotBlank() }
-val androidCompat = compatLevel != null
-val isApi21Compat = compatLevel == "api21"
-// 预留更低级别，当前未实现
-// val isApi19Compat = compatLevel == "api19"
+val androidCompat = compatLevel == "api21"
 
 if (androidCompat) {
     apply(plugin = "org.jetbrains.kotlin.android")
 }
 
-val aifadianApiToken: String = run {
-    val localProps = Properties()
-    val localFile = File(rootDir, "local.properties")
-    if (localFile.exists()) {
-        localFile.inputStream().use { localProps.load(it) }
+val localPropsText = providers.fileContents(layout.projectDirectory.file("../local.properties")).asText.orNull
+val localProps = Properties().apply {
+    if (!localPropsText.isNullOrEmpty()) {
+        load(StringReader(localPropsText))
     }
-    localProps.getProperty("AIFADIAN_API_TOKEN", "")
 }
+fun escapeBuildConfigString(value: String): String =
+    value.replace("\\", "\\\\").replace("\"", "\\\"")
 
-val aifadianUserId: String = run {
-    val localProps = Properties()
-    val localFile = File(rootDir, "local.properties")
-    if (localFile.exists()) {
-        localFile.inputStream().use { localProps.load(it) }
-    }
-    localProps.getProperty("AIFADIAN_USER_ID", "")
-}
+val aifadianApiToken = escapeBuildConfigString(localProps.getProperty("AIFADIAN_API_TOKEN", ""))
+val aifadianUserId = escapeBuildConfigString(localProps.getProperty("AIFADIAN_USER_ID", ""))
 
 android {
     namespace = "com.lanrhyme.micyou"
@@ -158,9 +146,10 @@ extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtensi
 if (androidCompat) {
     configurations.all {
         resolutionStrategy {
-            force("androidx.activity:activity:1.8.2")
-            force("androidx.activity:activity-compose:1.8.2")
-            force("androidx.activity:activity-ktx:1.8.2")
+            val activityCompatVersion = libs.versions.compat.androidx.activity.get()
+            force("androidx.activity:activity:$activityCompatVersion")
+            force("androidx.activity:activity-compose:$activityCompatVersion")
+            force("androidx.activity:activity-ktx:$activityCompatVersion")
             force("androidx.core:core-ktx:${libs.versions.compat.androidx.core.get()}")
             force("androidx.lifecycle:lifecycle-viewmodel-compose:${libs.versions.compat.androidx.lifecycle.get()}")
             force("androidx.lifecycle:lifecycle-runtime-compose:${libs.versions.compat.androidx.lifecycle.get()}")
@@ -174,19 +163,17 @@ if (androidCompat) {
             force("org.jetbrains.kotlinx:kotlinx-serialization-core:${libs.versions.compat.kotlinx.serialization.get()}")
             force("org.jetbrains.kotlinx:kotlinx-serialization-protobuf:${libs.versions.compat.kotlinx.serialization.get()}")
             force("org.jetbrains.kotlinx:kotlinx-serialization-json:${libs.versions.compat.kotlinx.serialization.get()}")
-            force("org.jetbrains.kotlinx:kotlinx-datetime:${libs.versions.compat.kotlinx.datetime.get()}")
             force("com.materialkolor:material-kolor:${libs.versions.compat.materialKolor.get()}")
-            // Compose BOM 降级
             force("androidx.compose:compose-bom:${libs.versions.compat.compose.bom.get()}")
-            // Compose 库降级：force() 对传递依赖不生效，用 eachDependency 统一覆盖所有 Compose 依赖
+            val compatM3 = libs.versions.compat.compose.material3.get()
+            val compatUi = libs.versions.compat.compose.ui.get()
             eachDependency {
                 if (requested.group?.startsWith("androidx.compose") == true) {
-                    // 跳过 BOM（版本格式不同）和不存在的库
                     if (requested.name == "compose-bom") return@eachDependency
                     if (requested.name in setOf("runtime-retain", "runtime-annotation", "runtime-tracing")) return@eachDependency
                     when {
-                        requested.group == "androidx.compose.material3" -> useVersion("1.3.0")
-                        else -> useVersion("1.7.1")
+                        requested.group == "androidx.compose.material3" -> useVersion(compatM3)
+                        else -> useVersion(compatUi)
                     }
                 }
             }
@@ -219,18 +206,9 @@ dependencies {
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.kotlinx.serialization.protobuf)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.kotlinx.datetime)
-    implementation(libs.haze) {
-        if (androidCompat) {
-            exclude(group = "org.jetbrains.compose.ui")
-            exclude(group = "org.jetbrains.compose.runtime")
-            exclude(group = "org.jetbrains.compose.foundation")
-            exclude(group = "org.jetbrains.compose.material")
-            exclude(group = "org.jetbrains.compose.animation")
-        }
-    }
     if (!androidCompat) {
-        // RevoUI requires API 23. The API 21 flavor uses the Material controls in src/compat.
+        // RevoUI and Haze require API 23+. The API 21 flavor uses plain Material controls in src/compat.
+        implementation(libs.haze)
         implementation(libs.revo.ui)
     }
     implementation(libs.materialKolor) {
@@ -244,6 +222,6 @@ dependencies {
     }
     implementation(libs.concentus)
 
-    testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.junit)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

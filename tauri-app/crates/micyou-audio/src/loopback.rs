@@ -154,23 +154,26 @@ impl LoopbackCapture {
         lock(&self.buffer).clear();
     }
 
-    /// Read exactly `n_samples` from the loopback timeline, consuming available
-    /// samples and padding an underrun with silence. Advancing the timeline even
-    /// while capture is starting prevents old reference samples from being paired
-    /// with later near-end frames.
-    pub fn read(&self, n_samples: usize) -> Vec<f32> {
+    /// Read exactly `n_samples` into `out` (reusing its capacity), padding
+    /// underruns with silence.
+    pub fn read_into(&self, n_samples: usize, out: &mut Vec<f32>) {
+        out.clear();
+        out.resize(n_samples, 0.0);
         let mut buf = lock(&self.buffer);
 
-        // If the near-end stream paused while playback continued, discard old
-        // reference audio instead of preserving a permanent multi-second lag.
         let stale_samples = buf
             .occupied_len()
             .saturating_sub(MAX_REFERENCE_LAG_SAMPLES + n_samples);
         buf.skip(stale_samples);
 
-        // Missing reference audio reads as silence.
-        let mut out = vec![0.0; n_samples];
-        buf.pop_slice(&mut out);
+        buf.pop_slice(out);
+    }
+
+    /// Read exactly `n_samples` from the loopback timeline, consuming available
+    /// samples and padding an underrun with silence.
+    pub fn read(&self, n_samples: usize) -> Vec<f32> {
+        let mut out = Vec::with_capacity(n_samples);
+        self.read_into(n_samples, &mut out);
         out
     }
 
@@ -307,6 +310,8 @@ fn wasapi_loopback_thread(
         let bytes_per_frame = mix_format.get_blockalign() as usize;
         let mut total_frames: u64 = 0;
         let mut endpoint_idle = false;
+        let mut deque: VecDeque<u8> = VecDeque::with_capacity(4096 * bytes_per_frame);
+        let mut f32_samples: Vec<f32> = Vec::with_capacity(4096 * channels);
 
         while active.load(Ordering::Relaxed) {
             let available = audio_client.get_available_space_in_frames()?;
@@ -315,18 +320,20 @@ fn wasapi_loopback_thread(
                 continue;
             }
 
-            let mut deque: VecDeque<u8> =
-                VecDeque::with_capacity(available as usize * bytes_per_frame);
+            deque.clear();
+            deque.reserve(available as usize * bytes_per_frame);
             let _flags = capture_client.read_from_device_to_deque(&mut deque)?;
 
             if !deque.is_empty() {
                 let slice = deque.make_contiguous();
-                let f32_samples: Vec<f32> = slice
-                    .as_chunks::<4>()
-                    .0
-                    .iter()
-                    .map(|b| f32::from_le_bytes(*b))
-                    .collect();
+                f32_samples.clear();
+                f32_samples.extend(
+                    slice
+                        .as_chunks::<4>()
+                        .0
+                        .iter()
+                        .map(|b| f32::from_le_bytes(*b)),
+                );
 
                 if !f32_samples.is_empty() {
                     push_to_buffer(&f32_samples, channels, device_rate, &resampler, &buffer);
@@ -538,7 +545,7 @@ fn macos_reference_thread(
     buffer: Arc<Mutex<HeapRb<f32>>>,
     failure: Arc<Mutex<Option<AecFailure>>>,
 ) {
-    if crate::aec::aec_reference_availability().available {
+    if crate::aec::should_use_macos_process_tap() {
         crate::macos_tap::capture_thread(active, buffer, failure);
     } else {
         log::info!("[Loopback] Process taps unavailable; capturing from BlackHole instead");

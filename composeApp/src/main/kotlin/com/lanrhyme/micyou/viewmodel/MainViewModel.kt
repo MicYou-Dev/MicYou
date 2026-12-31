@@ -48,8 +48,7 @@ import com.lanrhyme.micyou.util.Constants
 import com.lanrhyme.micyou.util.getString
 
 import com.lanrhyme.micyou.R
-import com.lanrhyme.micyou.viewmodel.ConnectionMode
-import com.lanrhyme.micyou.viewmodel.UpdateDownloadState
+
 enum class ConnectionMode(val label: String) {
     Wifi("Wi-Fi"),
     Usb("USB (ADB)")
@@ -74,7 +73,7 @@ enum class VisualizerStyle(val label: String) {
 }
 
 enum class UpdateDownloadState {
-    Idle, Downloading, Downloaded, Installing, Failed
+    Idle, Downloading, Installing, Failed
 }
 
 data class AppUiState(
@@ -138,7 +137,6 @@ data class AppUiState(
     val isDiscovering: Boolean = false,
 
     // UI State
-    val installMessage: String? = null,
     val snackbarMessage: String? = null
 )
 
@@ -175,17 +173,8 @@ class MainViewModel : ViewModel() {
     private val settings = SettingsFactory.getSettings()
 
     init {
-        // Initialize from settings
-        val initialLanguage = try {
-            AppLanguage.valueOf(settings.getString("language", AppLanguage.System.name))
-        } catch(e: Exception) {
-            AppLanguage.System
-        }
-
-        // Observe and merge states from all ViewModels
         setupStateObservers()
 
-        // Observe discovered devices
         viewModelScope.launch {
             audioStreamViewModel.discoveredDevices.collect { devices ->
                 _uiState.update { it.copy(discoveredDevices = devices) }
@@ -205,21 +194,20 @@ class MainViewModel : ViewModel() {
                 }
             }
         }
-
-        // Auto-check for updates
         if (settings.getBoolean("auto_check_update", true)) {
             updateViewModel.checkUpdateAuto()
         }
 
-        // Observe update check results for user feedback
+        // Route update notifications through SettingsViewModel so combine() never overwrites them.
         viewModelScope.launch {
             updateViewModel.checkResultFlow.collect { result ->
-                result?.let {                    val message = when (it) {
+                result?.let {
+                    val message = when (it) {
                         is UpdateCheckResult.UpdateAvailable -> String.format(getString(R.string.updateAvailableMsg), it.info.versionName)
                         is UpdateCheckResult.NoUpdate -> getString(R.string.isLatestVersion)
                         is UpdateCheckResult.Error -> String.format(getString(R.string.updateCheckFailed), it.message)
                     }
-                    _uiState.update { state -> state.copy(snackbarMessage = message) }
+                    settingsViewModel.showSnackbar(message)
                 }
             }
         }
@@ -357,17 +345,14 @@ class MainViewModel : ViewModel() {
 
     // Update methods
     fun checkUpdateManual() {
-        viewModelScope.launch {            _uiState.update { it.copy(snackbarMessage = getString(R.string.checkingUpdate)) }
-            updateViewModel.checkUpdateManual()
-        }
+        settingsViewModel.showSnackbar(getString(R.string.checkingUpdate))
+        updateViewModel.checkUpdateManual()
     }
-    fun downloadAndInstallUpdate(useMirror: Boolean = _uiState.value.useMirrorDownload) = updateViewModel.downloadAndInstallUpdate(useMirror)
+    fun downloadAndInstallUpdate(useMirror: Boolean = _uiState.value.useMirrorDownload) =
+        updateViewModel.downloadAndInstallUpdate(useMirror)
+    fun cancelUpdateDownload() = updateViewModel.cancelDownload()
     fun dismissUpdateDialog() = updateViewModel.dismissUpdateDialog()
     fun openGitHubRelease() = updateViewModel.openGitHubRelease()
-
-    fun clearInstallMessage() {
-        _uiState.update { it.copy(installMessage = null) }
-    }
 
     // Soundpad methods (delegate to SoundPadController)
     fun toggleSoundPadPanel() = soundPadController.togglePanel()

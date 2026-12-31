@@ -5,30 +5,21 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- FOREGROUND_SERVICE_MICROPHONE 需要 API 34+，使用 tools:ignore 忽略低版本警告 -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" tools:ignore="HighApiLevel" />
     <!-- FOREGROUND_SERVICE_MEDIA_PLAYBACK 需要 API 34+ -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" tools:ignore="HighApiLevel" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <!-- 静音悬浮按钮：在其他应用上层显示可拖动的静音按钮，运行时由用户手动授权 -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-
-    <!-- Bluetooth Permissions -->
-    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-    <!-- BLUETOOTH_CONNECT/SCAN 需要 API 31+，使用 tools:ignore 忽略低版本警告 -->
-    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" tools:ignore="HighApiLevel" />
-    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" tools:ignore="HighApiLevel" />
 
     <!-- Update install permission -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- tools:overrideLibrary 必须放在 <uses-sdk> 元素上才能被 manifest merger 识别
          (AGP 8.x 严格要求此位置, 放在 <application> 上不生效) -->
-    <uses-sdk tools:overrideLibrary="dev.chrisbanes.haze,com.materialkolor,androidx.compose.runtime.annotation,androidx.compose.runtime.retain,androidx.compose.runtime.saveable,androidx.compose.runtime.tracing,androidx.compose.ui.tooling.data,androidx.compose.ui.tooling.preview,androidx.compose.foundation.layout,androidx.compose.foundation,androidx.compose.ui,androidx.compose.material3,androidx.compose.material,androidx.compose.runtime,androidx.compose.animation,androidx.compose.ui.graphics,androidx.compose.ui.text,androidx.compose.ui.unit,androidx.compose.ui.util,androidx.compose.animation.core" />
+    <uses-sdk tools:overrideLibrary="com.materialkolor,androidx.compose.runtime.annotation,androidx.compose.runtime.retain,androidx.compose.runtime.saveable,androidx.compose.runtime.tracing,androidx.compose.ui.tooling.data,androidx.compose.ui.tooling.preview,androidx.compose.foundation.layout,androidx.compose.foundation,androidx.compose.ui,androidx.compose.material3,androidx.compose.material,androidx.compose.runtime,androidx.compose.animation,androidx.compose.ui.graphics,androidx.compose.ui.text,androidx.compose.ui.unit,androidx.compose.ui.util,androidx.compose.animation.core" />
 
     <application
         android:name=".MicYouApplication"

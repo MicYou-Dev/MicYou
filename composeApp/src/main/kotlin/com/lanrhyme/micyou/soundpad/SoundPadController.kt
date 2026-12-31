@@ -147,6 +147,10 @@ class SoundPadController(
     private fun onDisconnected() {
         discoveryJob?.cancel()
         discoveryJob = null
+        tickerJob?.cancel()
+        tickerJob = null
+        refreshTimeoutJob?.cancel()
+        refreshTimeoutJob = null
         missedHellos = 0
         _state.update {
             it.copy(
@@ -156,16 +160,14 @@ class SoundPadController(
         }
     }
 
-    /** Local progress interpolation while any voice plays. */
+    /** Local progress interpolation while the panel is visible and any voice plays. */
     private fun ensureTicker() {
         if (tickerJob?.isActive == true) return
         tickerJob = scope.launch {
             while (isActive) {
                 delay(TICK_MS)
                 val s = _state.value
-                if (s.sessions.any { it.isPlaying }) {
-                    // Recompute interpolated positions; copying the list keeps
-                    // Compose observers informed without a server round-trip.
+                if (s.showPanel && s.sessions.any { it.isPlaying }) {
                     val now = SystemClock.elapsedRealtime()
                     _state.update {
                         it.copy(sessions = it.sessions.map { sess ->

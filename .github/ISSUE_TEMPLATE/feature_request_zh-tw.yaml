@@ -60,7 +60,7 @@ body:
       multiple: true
       options:
         - Android 客戶端
-        - Web 客户端
+        - Web 客戶端
         - PC 伺服器端
         - 三端都需要
       default: 0

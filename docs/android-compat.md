@@ -6,8 +6,8 @@ MicYou Android 客户端默认目标为 Android 7.0+ (API 24+)。针对 Android 
 
 ## 环境准备
 
-- **JDK**: JDK 17 或更高版本，并配置 `JAVA_HOME` 环境变量
-- **Android SDK**: 需安装 Android SDK Platform 36 及 Build-Tools 36.0.0+，并配置 `ANDROID_HOME` 环境变量
+- **JDK**：JDK 21，配置 `JAVA_HOME` 环境变量
+- **Android SDK**：标准构建需 Platform 37（使用 AGP 默认 Build-Tools）；`api21` 兼容构建需 Platform 36，配置 `ANDROID_HOME` 环境变量
 
 ---
 
@@ -50,9 +50,9 @@ composeApp/build/outputs/apk/debug/composeApp-debug.apk
 
 ```text
 composeApp/src/
-├── main/          # 通用业务代码，统一从桥接包导入（com.lanrhyme.micyou.ui.compose.haze）
-├── normal/        # 默认模式：桥接层委托给现代库实现（Haze 1.7+ / MaterialKolor 5.x）
-└── compat/        # 兼容模式：桥接层采用低版本降级方案（半透明背景回退 / MaterialKolor 1.7.x）
+├── main/          # 通用业务代码，统一从桥接包导入（com.lanrhyme.micyou.ui.compose.haze / ui.kit）
+├── normal/        # 默认模式：委托给现代库实现（RevoUI / Haze 1.7 / MaterialKolor 5.x）
+└── compat/        # 兼容模式：低版本降级方案（原生 Material 3 组件 / 纯色背景 / MaterialKolor 1.7.x）
 ```
 
 Gradle 构建时根据 `-Pmicyou.androidCompat` 参数动态决定将 `normal` 还是 `compat` 目录挂载为源码集，保证 `main/` 业务逻辑无需条件编译分支。
@@ -65,7 +65,7 @@ Gradle 构建时根据 `-Pmicyou.androidCompat` 参数动态决定将 `normal` �
 | --- | --- | --- | --- |
 | `AudioEngine.kt` | 采样格式与读取 | `PCM_FLOAT`，`read(float[], ..., READ_NON_BLOCKING)` | 回退至 `PCM_16BIT`，采用 3 参数阻塞读取 |
 | `AudioService.kt` | 前台服务 | `startForegroundService()`，带类型参数 | 回退至 `startService()` + 传统 `startForeground()` |
-| `AudioService.kt` | 通知与唤醒 | 通知渠道、`FLAG_IMMUTABLE`、精确唤醒 | 跳过通知渠道，采用 `FLAG_UPDATE_CURRENT` |
+| `AudioService.kt` | 通知 | 通知渠道、`FLAG_IMMUTABLE` | 跳过通知渠道，采用 `FLAG_UPDATE_CURRENT` |
 | `MicYouTileService` | 快捷磁贴 | 2 参数版 `startActivityAndCollapse` | 1 参数兼容版本 |
 | `Application` | 64K 方法数 | 高版本 ART 原生 MultiDex | 反射调用 `MultiDex.install()` |
 | `ColorScheme` | 动态取色 | Material 3 动态色彩角色 (API 31+) | 回退至静态近似色盘 |
@@ -74,9 +74,10 @@ Gradle 构建时根据 `-Pmicyou.androidCompat` 参数动态决定将 `normal` �
 
 ## 已知限制
 
-- **Target API**: 兼容模式 `targetSdk` 为 29，主要用于侧载或老旧设备测试，无法直接上架 Google Play。
-- **性能**: Android 5.x/6.x 设备的硬件性能与内存较有限，Compose 渲染在极低配设备上可能存在帧率波动。
-- **发布混淆**: 兼容模式下的 Release 构建默认关闭混淆以保障老旧 ART/Dalvik 运行稳定性，包体积相对较大。
+- **仅支持 32 位 ABI**：兼容 APK 仅打包 `armeabi-v7a` 和 `x86`，无法安装于纯 64 位（arm64-only）设备。
+- **Target API**：兼容模式 `targetSdk` 为 29，仅用于侧载或老旧设备测试，无法上架 Google Play。
+- **性能**：Android 5.x/6.x 设备硬件资源有限，Compose 渲染在低配设备上可能存在帧率波动。
+- **发布混淆**：兼容模式 Release 构建关闭混淆与资源压缩以保障旧版 ART 兼容性，包体积相对较大。
 
 ---
 

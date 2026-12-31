@@ -61,10 +61,12 @@ export function useWindowEffects({ blur, shadowRadius }: WindowEffectsOptions) {
           return;
         }
         blurUnsupported = true;
+        syncObservers();
       }
       root.classList.toggle('native-blur', active);
     } catch (e) {
       blurUnsupported = true;
+      syncObservers();
       root.classList.remove('native-blur');
       console.warn('Window blur is unavailable:', e);
     }
@@ -132,17 +134,26 @@ export function useWindowEffects({ blur, shadowRadius }: WindowEffectsOptions) {
     return !(await appWindow.isVisible());
   }
 
-  // Window focus, not document focus: plugin panels are iframes and taking
-  // focus into one must not count as the window going inactive.
   const track = useListeners();
   const setInactive = (inactive: boolean) => root.classList.toggle('window-inactive', inactive);
 
-  watch(blur, scheduleBlur);
+  function syncObservers() {
+    if (blur.value && !blurUnsupported) {
+      mutationObserver.observe(document.body, { childList: true, subtree: true });
+    } else {
+      mutationObserver.disconnect();
+      resizeObserver.disconnect();
+    }
+  }
+
+  watch(blur, () => {
+    syncObservers();
+    scheduleBlur();
+  });
   watch(shadowRadius, () => void syncShadow());
 
   onMounted(async () => {
-    // Panels are added and removed with v-if; sizes are tracked per element.
-    mutationObserver.observe(document.body, { childList: true, subtree: true });
+    syncObservers();
     window.addEventListener('resize', scheduleBlur);
     scheduleBlur();
     void syncShadow();
@@ -150,7 +161,6 @@ export function useWindowEffects({ blur, shadowRadius }: WindowEffectsOptions) {
     await track(appWindow.onFocusChanged((focused) => {
       setInactive(!focused);
       if (!focused) return;
-      // Shown again (e.g. from the tray): retry what was deferred while hidden.
       scheduleBlur();
       if (shadowPending) void syncShadow();
     }));

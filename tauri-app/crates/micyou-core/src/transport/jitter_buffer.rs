@@ -17,9 +17,8 @@ use crate::transport::session::{
     audio_payload_len, can_bind_legacy_packet, pcm_frame_size, ExpectedAudioSession,
 };
 use micyou_protocol::micyou::{AudioPacketMessage, AudioPacketMessageOrdered};
-use std::collections::{BTreeMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, HashSet};
 
-const MAX_RETIRED_SESSION_IDS: usize = 32;
 // Leaves ample reordering/FEC headroom (2.5 s of 20 ms Opus frames) without
 // retaining unbounded audio.
 const MAX_BUFFERED_PACKETS: usize = 128;
@@ -69,7 +68,6 @@ pub struct JitterBuffer {
     fec_group_size: i32,
     prebuffered: bool,
     current_session_id: i64,
-    retired_session_ids: VecDeque<i64>,
     expected_session: ExpectedAudioSession,
     fec_layout: FecLayout,
     current_epoch: u64,
@@ -88,7 +86,6 @@ impl JitterBuffer {
             fec_group_size,
             prebuffered: false,
             current_session_id: 0,
-            retired_session_ids: VecDeque::with_capacity(MAX_RETIRED_SESSION_IDS),
             expected_session: ExpectedAudioSession::Inactive,
             fec_layout: FecLayout::ExplicitMarker,
             current_epoch: 0,
@@ -106,23 +103,12 @@ impl JitterBuffer {
         self.prebuffered = false;
     }
 
-    fn retire_session(&mut self, session_id: i64) {
-        if session_id == 0 || self.retired_session_ids.contains(&session_id) {
-            return;
-        }
-        self.retired_session_ids.push_back(session_id);
-        if self.retired_session_ids.len() > MAX_RETIRED_SESSION_IDS {
-            self.retired_session_ids.pop_front();
-        }
-    }
-
     pub fn prepare_transport_session(&mut self, expected: ExpectedAudioSession) {
         let epoch = self.current_epoch.wrapping_add(1);
         self.prepare_transport_session_epoch(expected, epoch);
     }
 
     pub fn prepare_transport_session_epoch(&mut self, expected: ExpectedAudioSession, epoch: u64) {
-        self.retire_session(self.current_session_id);
         self.reset();
         self.current_session_id = 0;
         self.expected_session = expected;
@@ -617,7 +603,6 @@ mod tests {
 
         assert_eq!(jitter.current_session_id, 101);
         assert_eq!(jitter.buffer.len(), 1);
-        assert!(jitter.retired_session_ids.contains(&202));
     }
 
     #[test]
@@ -633,22 +618,6 @@ mod tests {
         assert_eq!(jitter.buffer.len(), 1);
         assert!(jitter.buffer.contains_key(&0));
         assert!(!jitter.buffer.contains_key(&99));
-    }
-
-    #[test]
-    fn retired_session_cache_is_bounded() {
-        let mut jitter = JitterBuffer::new(12);
-        jitter.prepare_transport_session(ExpectedAudioSession::UnboundLegacy);
-        for session_id in 1..=34 {
-            jitter.prepare_transport_session(ExpectedAudioSession::Bound(session_id));
-            jitter.push(packet(0, session_id));
-        }
-
-        assert_eq!(jitter.current_session_id, 34);
-        assert_eq!(jitter.retired_session_ids.len(), MAX_RETIRED_SESSION_IDS);
-        assert!(!jitter.retired_session_ids.contains(&1));
-        assert!(jitter.retired_session_ids.contains(&2));
-        assert!(jitter.retired_session_ids.contains(&33));
     }
 
     #[test]
@@ -674,7 +643,6 @@ mod tests {
 
         assert_eq!(jitter.current_session_id, 0);
         assert!(jitter.expected_session == ExpectedAudioSession::UnboundLegacy);
-        assert!(jitter.retired_session_ids.contains(&101));
         assert!(jitter.buffer.is_empty());
     }
 
@@ -690,7 +658,6 @@ mod tests {
 
         assert_eq!(jitter.current_session_id, 0);
         assert!(jitter.expected_session != ExpectedAudioSession::UnboundLegacy);
-        assert!(jitter.retired_session_ids.contains(&101));
         assert_eq!(jitter.buffer.len(), 1);
         assert!(jitter.buffer.contains_key(&0));
     }
@@ -754,7 +721,6 @@ mod tests {
 
         assert_eq!(jitter.current_session_id, 0);
         assert!(jitter.expected_session != ExpectedAudioSession::UnboundLegacy);
-        assert!(jitter.retired_session_ids.contains(&101));
         assert_eq!(jitter.pop().unwrap().sequence_number, 0);
     }
 
@@ -1078,7 +1044,6 @@ mod tests {
         }
 
         assert_eq!(jitter.current_session_id, 0);
-        assert!(jitter.retired_session_ids.is_empty());
         assert_eq!(jitter.pop().unwrap().sequence_number, 0);
     }
 

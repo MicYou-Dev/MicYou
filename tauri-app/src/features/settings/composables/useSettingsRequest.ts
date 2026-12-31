@@ -7,7 +7,7 @@ import { onMounted, onUnmounted, ref } from 'vue';
  * each other directly. A window that is already open picks the request up from
  * the `storage` event; one created for it reads the key on mount.
  */
-const SETTINGS_REQUEST_KEY = 'micyou_settings_request';
+export const SETTINGS_REQUEST_KEY = 'micyou_settings_request';
 
 /** Set when the app menu asked for the sponsors dialog; AboutSection consumes it. */
 export const sponsorsRequested = ref(false);

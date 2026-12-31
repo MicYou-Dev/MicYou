@@ -1,37 +1,40 @@
 <template>
-  <Transition name="dialog">
-  <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs" @click.self="close">
-    <div class="bg-surface rounded-3xl w-full max-w-lg shadow-xl overflow-hidden flex flex-col max-h-[80vh]">
-      <!-- Header -->
-      <div class="flex justify-between items-center p-6 bg-surface border-b border-surface-variant/20">
-        <div>
-          <h2 class="text-xl font-bold text-primary">{{ $t('dialogs.licenses.title') }}</h2>
-          <p class="text-xs text-on-surface-variant">{{ $t('settings.about.licensesDesc') }}</p>
-        </div>
-        <button @click="close" class="p-2 rounded-full hover:bg-surface-variant/50 transition-colors">
-          <X class="w-5 h-5 text-on-surface" />
-        </button>
+  <AppDialog
+    :open="isOpen"
+    labelled-by="licenses-dialog-title"
+    panel-class="surface-dialog w-full max-w-xl flex flex-col max-h-[82vh]"
+    @close="emit('close')"
+  >
+    <div class="flex justify-between items-center p-5 border-b border-outline-variant/40">
+      <div>
+        <h2 id="licenses-dialog-title" class="text-lg font-bold text-on-surface">
+          {{ $t('dialogs.licenses.title') }}
+        </h2>
+        <p class="text-xs text-on-surface-variant mt-0.5">{{ $t('settings.about.licensesDesc') }}</p>
       </div>
-      
-      <!-- Content -->
-      <div class="flex-1 overflow-y-auto p-6">
-        <div class="license-report" v-html="cargoLicensesHtml"></div>
-      </div>
+      <button
+        type="button"
+        class="p-2 rounded-full hover:bg-surface-variant/60 transition-colors"
+        :aria-label="$t('dialogs.close')"
+        @click="emit('close')"
+      >
+        <X class="w-4 h-4 text-on-surface" />
+      </button>
     </div>
-  </div>
-  </Transition>
+
+    <div class="flex-1 overflow-y-auto p-6 settings-scrollbar select-text">
+      <div class="license-report" v-html="cargoLicensesHtml" />
+    </div>
+  </AppDialog>
 </template>
 
 <script setup lang="ts">
 import { X } from '@lucide/vue';
+import AppDialog from '@/shared/components/ui/dialog/AppDialog.vue';
 import cargoLicensesHtml from '@/generated/third-party-licenses.html?raw';
 
 defineProps<{ isOpen: boolean }>();
-const emit = defineEmits(['close']);
-
-const close = () => {
-  emit('close');
-};
+const emit = defineEmits<{ close: [] }>();
 </script>
 
 <style scoped>
@@ -55,7 +58,7 @@ const close = () => {
 
 .license-report :deep(.license-table th),
 .license-report :deep(.license-table td) {
-  border-bottom: 1px solid hsl(var(--surface-variant) / 0.2);
+  border-bottom: 1px solid hsl(var(--outline-variant) / 0.45);
   padding: 0.5rem 0.375rem;
   text-align: left;
   vertical-align: top;
@@ -74,7 +77,7 @@ const close = () => {
 }
 
 .license-report :deep(details) {
-  border: 1px solid hsl(var(--surface-variant) / 0.2);
+  border: 1px solid hsl(var(--outline-variant) / 0.45);
   border-radius: 0.75rem;
   padding: 0.75rem;
 }

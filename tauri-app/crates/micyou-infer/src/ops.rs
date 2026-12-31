@@ -1,3 +1,13 @@
+#![allow(
+    clippy::too_many_arguments,
+    clippy::needless_range_loop,
+    clippy::manual_memcpy,
+    clippy::type_complexity,
+    clippy::excessive_precision,
+    clippy::manual_checked_ops,
+    clippy::manual_range_contains,
+    clippy::unnecessary_fold
+)]
 /*
  * MicYou — Turns your Android device into a high-quality PC microphone.
  * Copyright (C) 2026 LanRhyme <https://github.com/MicYou-Dev/MicYou>

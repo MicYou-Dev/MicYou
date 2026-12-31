@@ -30,12 +30,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lanrhyme.micyou.ui.background.BackgroundImagePicker
 import com.lanrhyme.micyou.audio.AudioEngine
@@ -44,14 +44,14 @@ import com.lanrhyme.micyou.theme.isDarkThemeActive
 import com.lanrhyme.micyou.ui.dialog.getRequiredPermissions
 import com.lanrhyme.micyou.ui.dialog.hasAllRequiredPermissions
 import com.lanrhyme.micyou.ui.overlay.FloatingMuteOverlay
-import com.lanrhyme.micyou.util.AppLanguage
 import com.lanrhyme.micyou.util.ContextHelper
 import com.lanrhyme.micyou.util.Logger
 import com.lanrhyme.micyou.util.PermissionState
+import com.lanrhyme.micyou.util.resolveSavedLanguageCode
 import com.lanrhyme.micyou.util.setAppLocale
+import com.lanrhyme.micyou.util.wrapContextWithSavedLocale
 import com.lanrhyme.micyou.viewmodel.MainViewModel
 import com.lanrhyme.micyou.viewmodel.StreamState
-import java.util.Locale
 
 class MainActivity : ComponentActivity() {
 
@@ -80,11 +80,6 @@ class MainActivity : ComponentActivity() {
         permissionLauncher.launch(permissions.toTypedArray())
     }
 
-    fun showPermissionDialog() {
-        currentPermissionsState.value = getRequiredPermissions(this)
-        permissionDialogState.value = true
-    }
-
     fun hidePermissionDialog() {
         permissionDialogState.value = false
         permissionDialogDismissed.value = true
@@ -95,27 +90,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun attachBaseContext(newBase: Context) {
-        val savedLanguage = try {
-            val prefs = newBase.getSharedPreferences("android_mic_prefs", Context.MODE_PRIVATE)
-            val raw = prefs.getString("language", null)
-            if (raw != null) {
-                try {
-                    AppLanguage.valueOf(raw).code
-                } catch (_: Exception) {
-                    raw
-                }
-            } else {
-                "system"
-            }
-        } catch (_: Exception) {
-            "system"
-        }
-        val wrappedContext = if (savedLanguage != "system") {
-            wrapContextWithLocale(newBase, savedLanguage)
-        } else {
-            newBase
-        }
-        super.attachBaseContext(wrappedContext)
+        super.attachBaseContext(wrapContextWithSavedLocale(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -123,24 +98,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         ContextHelper.init(this)
-
-        // Initialize locale from saved settings
-        val savedLanguage = try {
-            val prefs = getSharedPreferences("android_mic_prefs", MODE_PRIVATE)
-            val raw = prefs.getString("language", null)
-            if (raw != null) {
-                try {
-                    AppLanguage.valueOf(raw).code
-                } catch (_: Exception) {
-                    raw
-                }
-            } else {
-                "system"
-            }
-        } catch (_: Exception) {
-            "system"
-        }
-        setAppLocale(savedLanguage)
+        setAppLocale(resolveSavedLanguageCode(this))
 
         Logger.init(this)
         Logger.i("MainActivity", "App started")
@@ -181,7 +139,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val appViewModel: MainViewModel = viewModel()
-            val uiState by appViewModel.uiState.collectAsState()
+            val uiState by appViewModel.uiState.collectAsStateWithLifecycle()
 
             val keepScreenOn by remember { derivedStateOf { uiState.keepScreenOn } }
             val streamState by remember { derivedStateOf { uiState.streamState } }
@@ -293,24 +251,6 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val ACTION_QUICK_START = "com.lanrhyme.micyou.ACTION_QUICK_START"
-
-        fun wrapContextWithLocale(context: Context, languageCode: String): Context {
-            val locale = try {
-                val parts = when {
-                    languageCode.contains("-r") -> languageCode.split("-r", limit = 2)
-                    languageCode.contains("-") -> languageCode.split("-", limit = 2)
-                    else -> listOf(languageCode)
-                }
-                Locale.Builder().setLanguage(parts[0]).apply {
-                    parts.getOrNull(1)?.let(::setRegion)
-                }.build()
-            } catch (_: Exception) {
-                Locale.getDefault()
-            }
-            val config = Configuration(context.resources.configuration)
-            config.setLocale(locale)
-            return context.createConfigurationContext(config)
-        }
     }
 }
 

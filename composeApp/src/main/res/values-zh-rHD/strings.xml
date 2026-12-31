@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="aboutSection">关于性部分</string>
-    
-    
-    
     <string name="appName">麦克风你</string>
     <string name="appearanceSection">外观性部分</string>
-    
     <string name="audioFormatLabel">音频格式化项</string>
     <string name="audioSection">音频性部分</string>
     <string name="audioSourceLabel">音频来源项</string>
+    <string name="audioSourceCamcorder">CAMCORDER (摄像机)</string>
+    <string name="audioSourceMic">MIC (默认)</string>
+    <string name="audioSourceUnprocessed">UNPROCESSED (原始音频)</string>
+    <string name="audioSourceVoiceCommunication">VOICE_COMMUNICATION (VoIP优化)</string>
+    <string name="audioSourceVoicePerformance">VOICE_PERFORMANCE (低延迟)</string>
+    <string name="audioSourceVoiceRecognition">VOICE_RECOGNITION (语音识别)</string>
+    <string name="audioStreamingService">音频流服务</string>
     <string name="autoCheckUpdateDesc">启动应用之时自动检查新版本</string>
     <string name="autoCheckUpdateLabel">自动检查更新</string>
     <string name="autoConfigDesc">基于连接模式自动选择最优音频设置项目项</string>
@@ -54,83 +57,58 @@
     <string name="clearBackgroundImage">清除</string>
     <string name="clickToStart">点击来开始呀</string>
     <string name="close">合起来</string>
-    
-    
-    
-    
     <string name="confirm">确定</string>
+    <string name="connectionDisconnected">连接意外关闭了：远程设备断开了连接</string>
     <string name="connectionModeLabel">连接样式模式</string>
     <string name="transportProtocolLabel">传输协议样式</string>
+    <string name="connectionRejected">连接被拒绝掉了：请确保电脑端已开启并等待连接</string>
+    <string name="connectionTimeout">连接超时了: 请检查网络连接或 IP 地址是否正确</string>
+    <string name="errorUdpPortRange">无线网络使用 TCP + UDP 时，请选择 1 到 65534 号港口</string>
+    <string name="errorIpAddressEmpty">互联网协议地址不能为空</string>
+    <string name="connectionUnreachable">无法到达主机: 请确保手机和电脑在同一个 Wi-Fi 网络下</string>
     <string name="contributorsDesc">感谢每一个为这个项目贡献的人们们</string>
     <string name="contributorsLabel">贡献者们们</string>
     <string name="contributorsLoading">正在加载贡献者...</string>
-    
     <string name="developerLabel">开发者人员者</string>
     <string name="scanningForDevices">扫描中...</string>
-    
-    
     <string name="enableHazeEffectDesc">为卡片添加毛玻璃模糊效果</string>
     <string name="enableHazeEffectLabel">毛玻璃效果</string>
-    
-    
-    
-    
-    
+    <string name="errorAudioFormatNotSupported">音频格式不支持: 设备不支持 %1$s (%2$s) 格式或当前采样率 %3$dHz</string>
+    <string name="errorAudioRecordInitFailed">AudioRecord 初始化失败</string>
     <string name="errorAudioDeviceMessage">音讯装置错误，请检查音讯装置设定并重新启动应用程式</string>
     <string name="errorAudioDeviceTitle">音讯装置错误项目</string>
-    
-    
     <string name="errorConnectionRefusedMessage">连线被拒绝掉了，目标装置可能未执行麦克风你或未在指定港口监听</string>
     <string name="errorConnectionRefusedTitle">连线被拒绝项目</string>
     <string name="errorConnectionRefusedWifiMessage">连线到 %s 被拒绝掉了，请确保桌面伺服器正在执行并设定了相同港口</string>
-    
-    
     <string name="errorDialogDismiss">关闭掉</string>
-    
     <string name="errorDialogRetry">再去试一次</string>
-    
+    <string name="errorUdpPortBlockedMessage">用户数据报协议音讯港口 %d 被阻挡掉了</string>
     <string name="errorUdpPortBlockedTitle">UDP 港口被阻挡</string>
     <string name="errorHandshakeFailedMessage">与目标装置握手失败，这可能表示版本不匹配或通讯协定错误</string>
+    <string name="errorHandshakeFailedDetailed">握手失败了：与目标设备的握手验证失败，这可能是由于版本不匹配或协议错误，请确保两端使用相同版本的 MicYou</string>
     <string name="errorHandshakeFailedTitle">握手失败项目</string>
     <string name="errorNetworkTimeoutMessage">连线超时了啊，请检查网络连线和目标装置状态</string>
     <string name="errorNetworkTimeoutTitle">网络连线超时项目</string>
     <string name="errorNetworkUnreachableMessage">无法到达互联网协议位址：%s，请验证互联网协议位址并确保两台装置在同一网络中</string>
     <string name="errorNetworkUnreachableTitle">网络无法到达项目</string>
     <string name="errorPermissionDeniedMessage">权限不足，无法执行此操作，请检查系统设定中的应用程式权限项</string>
+    <string name="errorRecordingPermissionDenied">录音权限不足</string>
     <string name="errorPermissionDeniedTitle">权限被拒绝项目</string>
-    <string name="errorPortInUseMessage">港口 %s 已被其他应用程式占用，请选择其他港口或关闭占用该港口的应用程式</string>
-    <string name="errorPortInUseTitle">港口被占用项目</string>
-    
-    
-    <string name="errorSuggestionChangePort">• 在设定中变更港口</string>
-    
     <string name="errorSuggestionCheckAudioDevice">• 检查音讯装置权限和可用性</string>
     <string name="errorSuggestionCheckLogs">• 检视应用程式日志以取得详细错误资讯</string>
     <string name="errorSuggestionCheckNetwork">• 检查无线保真度或网络连线</string>
     <string name="errorSuggestionCheckNetworkConnection">• 验证装置间的网络连线</string>
-    <string name="errorSuggestionCheckOtherApps">• 检查是否有其他应用程式占用此港口</string>
     <string name="errorSuggestionCheckServerConfig">• 检查伺服器设定（港口）</string>
     <string name="errorSuggestionCheckServerRunning">• 验证桌面伺服器正在执行且就绪</string>
     <string name="errorSuggestionCheckTargetRunning">• 确保目标装置正在执行麦克风你伺服器</string>
-    
-    
     <string name="errorSuggestionCheckWifiConnected">• 确保两台装置连线到同一无线保真度网络</string>
-    
     <string name="errorSuggestionRestartApp">• 重新启动应用程式</string>
-    
-    
     <string name="errorSuggestionTryDifferentPort">• 尝试使用不同的港口</string>
-    
-    
     <string name="errorSuggestionVerifyIpAddress">• 再次确认互联网协议位址</string>
     <string name="errorSuggestionVersionMatch">• 确保两台装置使用相同版本的麦克风你</string>
     <string name="errorSuggestionsTitle">建议项目：</string>
     <string name="errorUnknownMessage">发生未知错误：%s</string>
     <string name="errorUnknownTitle">未知错误项目</string>
-    
-    
-    
-    
     <string name="exportLog">出口日志记录项目</string>
     <string name="exportLogDesc">出口应用日志记录为了调试用</string>
     <string name="firstLaunchGotItButton">我知道怎么用项</string>
@@ -143,9 +121,6 @@
     <string name="firstLaunchStep3Desc">点击开始按钮项，将手机音频发送到电脑终端</string>
     <string name="firstLaunchStep3Title">3. 开始传输数据</string>
     <string name="firstLaunchTitle">欢迎使用麦克风你</string>
-    
-    
-    
     <string name="generalSection">一般性部分</string>
     <string name="githubRepoLabel">吉特哈布 代码仓库库</string>
     <string name="hexFormatError">格式: #RRGGBB</string>
@@ -160,7 +135,6 @@
     <string name="floatingMuteContentDescription">静音</string>
     <string name="keepScreenOnLabel">保持屏幕常亮</string>
     <string name="languageLabel">语言标签项</string>
-    
     <string name="licensesTitle">开源库和许可证书们</string>
     <string name="logExportFailed">出口日志记录失败了啊</string>
     <string name="logExported">日志记录出口到达处: %s</string>
@@ -173,18 +147,7 @@
     <string name="mirrorDownloadLabel">镜像下载项目</string>
     <string name="modeUsb">通用串行总线式</string>
     <string name="modeWifi">无线保真度</string>
-    
     <string name="muteLabel">静默化</string>
-    
-    
-    
-
-    
-    
-    
-    
-    
-    
     <string name="ok">确定</string>
     <string name="oledPureBlackDesc">在深色模式下使用纯黑背景</string>
     <string name="oledPureBlackLabel">OLED 优化项</string>
@@ -196,17 +159,8 @@
     <string name="paletteStyleRainbow">彩虹项目项</string>
     <string name="paletteStyleTonal">色调（经典）项目项</string>
     <string name="paletteStyleVibrant">鲜艳项目项</string>
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
     <string name="permissionAllGranted">完成项目项</string>
+    <string name="permissionGranted">已授予项</string>
     <string name="permissionDialogMessage">麦克风你需要一些权限项目才能正常运作，请查看并授予以下权限项目：</string>
     <string name="permissionDialogTitle">应用程式权限项目标题项</string>
     <string name="permissionOptional">可选项项</string>
@@ -216,10 +170,7 @@
     <string name="permissionRecordAudioLabel">微型电话器件项</string>
     <string name="permissionRequestButton">授予权限项目按钮项</string>
     <string name="permissionRequired">必选项目项</string>
-    
-    
     <string name="portLabel">港口</string>
-    
     <string name="sampleRateLabel">样本率数</string>
     <string name="selectBackgroundImage">选择图片</string>
     <string name="settingsTitle">设置标题项</string>
@@ -231,13 +182,13 @@
     <string name="statusStreaming">流的媒体</string>
     <string name="stop">停止动作</string>
     <string name="targetIpLabel">目标 互联网协议</string>
-    
     <string name="themeColorLabel">主题颜色数字值</string>
     <string name="colorPickerTitle">选择颜色</string>
     <string name="themeDark">暗式</string>
     <string name="themeLabel">主题标签项</string>
     <string name="themeLight">光亮式</string>
-    <string name="themeSystem">系统式</string><string name="unmuteLabel">不静音</string>
+    <string name="themeSystem">系统式</string>
+    <string name="unmuteLabel">不静音</string>
     <string name="updateCheckFailed">检查更新失败: %s</string>
     <string name="updateDownloadFailed">下载失败了: %s</string>
     <string name="updateDownloading">下载更新之中...</string>
@@ -247,26 +198,10 @@
     <string name="updateMessage">一个新版本 (%s) 在 吉特哈布 可以使用，你想现在去更新吗？</string>
     <string name="updateNow">现在去更新</string>
     <string name="updateTitle">新版本可以使用</string>
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
     <string name="useDynamicColorDesc">使用系统主题色作为应用程序主题颜色值</string>
     <string name="useDynamicColorLabel">开启动态取色功能项</string>
     <string name="useExpressiveShapesDesc">使用更大的圆角项目项</string>
     <string name="useExpressiveShapesLabel">表达性形状项目项</string>
-    
-    
     <string name="versionLabel">版本号码值</string>
     <string name="viewLibraries">观看打开来源库们</string>
     <string name="visualizerStyleBars">频谱柱</string>
@@ -276,80 +211,8 @@
     <string name="visualizerStyleRipple">波纹</string>
     <string name="visualizerStyleVolumeRing">音量环</string>
     <string name="visualizerStyleWave">波浪</string>
-    <string name="contributorsCount">%s contributors</string>
-    <string name="updateAvailableMsg">New version available: %s</string>
-    
-    <string name="audioSourceCamcorder">CAMCORDER (摄像机)</string>
-    <string name="audioSourceMic">MIC (默认)</string>
-    <string name="audioSourceUnprocessed">UNPROCESSED (原始音频)</string>
-    <string name="audioSourceVoiceCommunication">VOICE_COMMUNICATION (VoIP优化)</string>
-    <string name="audioSourceVoicePerformance">VOICE_PERFORMANCE (低延迟)</string>
-    <string name="audioSourceVoiceRecognition">VOICE_RECOGNITION (语音识别)</string>
-    <string name="audioStreamingService">音频流服务</string>
-    <string name="connectionDisconnected">连接意外关闭了：远程设备断开了连接</string>
-    
-    <string name="connectionRejected">连接被拒绝了: 请确保电脑端已开启并处于连接中状态，且电脑端已开启并等待连接</string>
-    <string name="connectionTimeout">连接超时了: 请检查网络连接或 IP 地址是否正确</string>
-    <string name="errorUdpPortRange">无线网络使用 TCP + UDP 时，请选择 1 到 65534 号港口</string>
-    <string name="errorIpAddressEmpty">互联网协议地址不能为空</string>
-    <string name="connectionUnreachable">无法到达主机: 请确保手机和电脑在同一个 Wi-Fi 网络下</string>
-    
-    <string name="errorAudioFormatNotSupported">音频格式不支持: 设备不支持 %1$s (%2$s) 格式或当前采样率 %3$dHz</string>
-    <string name="errorAudioRecordInitFailed">AudioRecord 初始化失败</string>
-    <string name="errorHandshakeFailedDetailed">握手失败了：与目标设备的握手验证失败，这可能是由于版本不匹配或协议错误，请确保两端使用相同版本的 MicYou</string>
-    <string name="errorRecordingPermissionDenied">录音权限不足</string>
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+    <string name="contributorsCount">%s 位贡献者项</string>
+    <string name="updateAvailableMsg">发现新版本项：%s</string>
     <string name="sponsorsLabel">赞助者项</string>
     <string name="sponsorsDesc">查看爱发电赞助者项</string>
     <string name="sponsorsLoading">正在加载赞助者数据项...</string>
@@ -357,13 +220,33 @@
     <string name="sponsorsDisclaimer">此处仅显示爱发电上对项目发起者个人 LanRhyme 的赞助项</string>
     <string name="sponsorsEmpty">暂无赞助者项</string>
     <string name="sponsorsGoToAifadian">赞助项</string>
-    
-    
-    
-    
-    
+    <string name="app_name">麦克风你</string>
+    <string name="streaming_notification_title">麦克风你正在水流传输</string>
+    <string name="streaming_notification_text">点击以切断连接</string>
+    <string name="notification_idle_title">麦克风你已开启项</string>
+    <string name="notification_idle_text">点击以管理项</string>
+    <string name="qs_tile_label">麦克风你</string>
+    <string name="qs_toast_connecting">正在连线中项...</string>
+    <string name="qs_toast_connected">已连线项目</string>
+    <string name="qs_toast_failed">连线失败了项</string>
+    <string name="qs_toast_stopped">水流传输已结束项</string>
     <string name="firstLaunchDownloadPc">下载电脑终端项</string>
     <string name="errorSuggestionCheckSettings">检查系统设定中的应用程式权限项</string>
+    <string name="soundpadLabel">声音垫板</string>
+    <string name="soundpadNowPlaying">正在玩耍：%1$s</string>
+    <string name="soundpadIdleHint">轻触卡片将声音拌入微型电话水流</string>
+    <string name="soundpadEmptyLibrary">桌面端声音图书馆为空项</string>
+    <string name="soundpadEmptyLibraryHint">把 WAV/MP3/FLAC/OGG/M4A 放进桌面端插件的 sounds/ 目录后再点刷新项</string>
+    <string name="soundpadStopAll">全部停下项</string>
+    <string name="soundpadRefresh">重新新鲜</string>
+    <string name="soundpadLoading">解开密码中…</string>
+    <string name="soundpadVadOn">防碰撞已启动</string>
+    <string name="soundpadVadOff">防碰撞已关闭</string>
+    <string name="soundpadStop">停下</string>
+    <string name="soundpadLoop">绕圈圈</string>
+    <string name="soundpadVolume">大声度</string>
+    <string name="soundpadBack">回到上层</string>
+    <string name="soundpadFolderCount">%1$d 个项目</string>
     <string name="linkQualityLabel">链路质量</string>
     <string name="linkQualityRtt">往返时延</string>
     <string name="linkQualityJitter">抖动</string>

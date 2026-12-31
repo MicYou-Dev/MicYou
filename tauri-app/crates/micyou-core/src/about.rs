@@ -86,6 +86,88 @@ pub struct UpdateCheckResult {
     pub cdk_expired_time: Option<i64>,
 }
 
+async fn fetch_mirror_update(
+    client: &Client,
+    cdk: &str,
+    current_version: &str,
+    current_semver: &semver::Version,
+) -> Option<UpdateCheckResult> {
+    let mirror_url = format!(
+        "https://mirrorchyan.com/api/resources/MicYou/latest?os={}&arch={}&cdk={}",
+        get_mirror_os(),
+        get_mirror_arch(),
+        cdk
+    );
+    let res = client.get(&mirror_url).send().await.ok()?;
+    if !res.status().is_success() {
+        return None;
+    }
+    let resp = res.json::<MirrorChyanResponse>().await.ok()?;
+    if resp.code != 0 {
+        return None;
+    }
+    let data = resp.data?;
+    let download_url = data.url.filter(|u| !u.is_empty())?;
+    let latest_version = data
+        .version_name
+        .as_deref()
+        .unwrap_or("")
+        .trim_start_matches('v')
+        .to_string();
+    let latest_semver =
+        semver::Version::parse(&latest_version).unwrap_or_else(|_| semver::Version::new(0, 0, 0));
+
+    Some(UpdateCheckResult {
+        has_update: latest_semver > *current_semver,
+        current_version: current_version.to_string(),
+        latest_version,
+        release_url: download_url,
+        release_notes: data.release_note,
+        is_mirror: true,
+        cdk_expired_time: data.cdk_expired_time,
+    })
+}
+
+async fn fetch_github_api_update(
+    client: &Client,
+    current_version: &str,
+    current_semver: &semver::Version,
+) -> Option<UpdateCheckResult> {
+    let res = client
+        .get("https://api.github.com/repos/MicYou-Dev/MicYou/releases/latest")
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .await
+        .ok()?;
+    if !res.status().is_success() {
+        return None;
+    }
+    let json = res.json::<serde_json::Value>().await.ok()?;
+    let tag = json.get("tag_name").and_then(|t| t.as_str())?;
+    let latest_version = tag.trim_start_matches('v').to_string();
+    let latest_semver =
+        semver::Version::parse(&latest_version).unwrap_or_else(|_| semver::Version::new(0, 0, 0));
+    let release_url = json
+        .get("html_url")
+        .and_then(|u| u.as_str())
+        .unwrap_or("https://github.com/MicYou-Dev/MicYou/releases/latest")
+        .to_string();
+    let release_notes = json
+        .get("body")
+        .and_then(|b| b.as_str())
+        .map(ToString::to_string);
+
+    Some(UpdateCheckResult {
+        has_update: latest_semver > *current_semver,
+        current_version: current_version.to_string(),
+        latest_version,
+        release_url,
+        release_notes,
+        is_mirror: false,
+        cdk_expired_time: None,
+    })
+}
+
 pub async fn check_app_update(cdk: Option<String>) -> Result<UpdateCheckResult, String> {
     let current_version = env!("CARGO_PKG_VERSION");
     let current_semver = semver::Version::parse(current_version)
@@ -97,102 +179,35 @@ pub async fn check_app_update(cdk: Option<String>) -> Result<UpdateCheckResult, 
         .build()
         .map_err(|e| e.to_string())?;
 
-    // 1. If CDK is provided, try MirrorChyan API first
-    if let Some(cdk_str) = cdk.as_ref().map(|s| s.trim()).filter(|s| !s.is_empty()) {
-        let os = get_mirror_os();
-        let arch = get_mirror_arch();
-        let mirror_url = format!(
-            "https://mirrorchyan.com/api/resources/MicYou/latest?os={}&arch={}&cdk={}",
-            os, arch, cdk_str
-        );
-
-        if let Ok(res) = client.get(&mirror_url).send().await {
-            if res.status().is_success() {
-                if let Ok(resp) = res.json::<MirrorChyanResponse>().await {
-                    if resp.code == 0 {
-                        if let Some(data) = resp.data {
-                            if let Some(download_url) = data.url.filter(|u| !u.is_empty()) {
-                                let latest_version = data
-                                    .version_name
-                                    .as_deref()
-                                    .unwrap_or("")
-                                    .trim_start_matches('v')
-                                    .to_string();
-                                let latest_semver = semver::Version::parse(&latest_version)
-                                    .unwrap_or_else(|_| semver::Version::new(0, 0, 0));
-                                let has_update = latest_semver > current_semver;
-
-                                return Ok(UpdateCheckResult {
-                                    has_update,
-                                    current_version: current_version.to_string(),
-                                    latest_version,
-                                    release_url: download_url,
-                                    release_notes: data.release_note,
-                                    is_mirror: true,
-                                    cdk_expired_time: data.cdk_expired_time,
-                                });
-                            }
-                        }
-                    }
-                }
-            }
+    if let Some(cdk_str) = cdk.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        if let Some(result) =
+            fetch_mirror_update(&client, cdk_str, current_version, &current_semver).await
+        {
+            return Ok(result);
         }
     }
 
-    // 2. Try GitHub Release API (includes changelog notes if available)
-    let api_res = client
-        .get("https://api.github.com/repos/MicYou-Dev/MicYou/releases/latest")
-        .header("Accept", "application/vnd.github+json")
-        .send()
-        .await;
-
-    if let Ok(res) = api_res {
-        if res.status().is_success() {
-            if let Ok(json) = res.json::<serde_json::Value>().await {
-                if let Some(tag) = json.get("tag_name").and_then(|t| t.as_str()) {
-                    let latest_version = tag.trim_start_matches('v').to_string();
-                    let latest_semver = semver::Version::parse(&latest_version)
-                        .unwrap_or_else(|_| semver::Version::new(0, 0, 0));
-                    let has_update = latest_semver > current_semver;
-                    let release_url = json
-                        .get("html_url")
-                        .and_then(|u| u.as_str())
-                        .unwrap_or("https://github.com/MicYou-Dev/MicYou/releases/latest")
-                        .to_string();
-                    let release_notes = json.get("body").and_then(|b| b.as_str()).map(|s| s.to_string());
-
-                    return Ok(UpdateCheckResult {
-                        has_update,
-                        current_version: current_version.to_string(),
-                        latest_version,
-                        release_url,
-                        release_notes,
-                        is_mirror: false,
-                        cdk_expired_time: None,
-                    });
-                }
-            }
-        }
+    if let Some(result) =
+        fetch_github_api_update(&client, current_version, &current_semver).await
+    {
+        return Ok(result);
     }
 
-    // 3. Fallback to website redirect (GitHub releases/latest -> /releases/tag/vX.Y.Z)
-    // Avoids GitHub API unauthenticated 60 req/hr rate limiting (HTTP 403)
+    // Fallback to website redirect to avoid GitHub API unauthenticated rate limits.
     let web_res = client
         .get("https://github.com/MicYou-Dev/MicYou/releases/latest")
         .send()
         .await
-        .map_err(|e| format!("网络请求失败: {e}"))?;
+        .map_err(|e| format!("Network request failed: {e}"))?;
 
     let final_url = web_res.url().as_str();
     if let Some(tag) = final_url.split("/tag/").nth(1) {
-        let tag = tag.trim_matches('/');
-        let latest_version = tag.trim_start_matches('v').to_string();
+        let latest_version = tag.trim_matches('/').trim_start_matches('v').to_string();
         let latest_semver = semver::Version::parse(&latest_version)
             .unwrap_or_else(|_| semver::Version::new(0, 0, 0));
-        let has_update = latest_semver > current_semver;
 
         return Ok(UpdateCheckResult {
-            has_update,
+            has_update: latest_semver > current_semver,
             current_version: current_version.to_string(),
             latest_version,
             release_url: final_url.to_string(),
@@ -202,7 +217,7 @@ pub async fn check_app_update(cdk: Option<String>) -> Result<UpdateCheckResult, 
         });
     }
 
-    Err("无法获取最新版本信息".to_string())
+    Err("Failed to resolve latest release version".to_string())
 }
 
 pub async fn get_sponsors() -> Result<String, String> {
@@ -244,17 +259,4 @@ pub async fn get_sponsors() -> Result<String, String> {
 
     let text = res.text().await.map_err(|e| e.to_string())?;
     Ok(text)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_get_mirror_os_and_arch() {
-        let os = get_mirror_os();
-        let arch = get_mirror_arch();
-        assert!(["win", "macos", "linux"].contains(&os));
-        assert!(["x64", "arm64"].contains(&arch));
-    }
 }

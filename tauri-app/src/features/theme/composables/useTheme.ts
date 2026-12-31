@@ -1,30 +1,29 @@
 import { computed, ref, watch, watchEffect } from 'vue';
 import { useColorMode, useStorage } from '@vueuse/core';
 import { command, type SystemAccentColor } from '@/platform';
-import type { HslColor } from '../types';
-import type { ThemeMode } from '../types';
+import { resolveLocale } from '@/i18n';
+import type { HslColor, ThemeMode } from '../types';
 
 export type { HslColor } from '../types';
 
 export const BUILTIN_THEMES: Record<string, HslColor> = {
   'theme-blue': { h: 215, s: 35, l: 55 },
+  'theme-cyan': { h: 190, s: 40, l: 45 },
+  'theme-teal': { h: 175, s: 30, l: 45 },
   'theme-green': { h: 150, s: 30, l: 50 },
+  'theme-amber': { h: 40, s: 40, l: 50 },
+  'theme-orange': { h: 25, s: 40, l: 55 },
   'theme-rose': { h: 350, s: 40, l: 60 },
   'theme-purple': { h: 270, s: 30, l: 60 },
-  'theme-orange': { h: 25, s: 40, l: 55 },
-  'theme-amber': { h: 40, s: 40, l: 50 },
-  'theme-teal': { h: 175, s: 30, l: 45 },
-  'theme-cyan': { h: 190, s: 40, l: 45 },
 };
 
 const DEFAULT_SYSTEM_COLOR = '#5b7cfa';
 const THEME_CLASSES = Object.keys(BUILTIN_THEMES).concat('theme-custom', 'theme-system');
-const THEME_COLOR_CLASSES = Object.keys(BUILTIN_THEMES).map((name) => name.replace('theme-', 'theme-color-')).concat('theme-color-custom', 'theme-color-system');
+const THEME_COLOR_CLASSES = Object.keys(BUILTIN_THEMES)
+  .map((name) => name.replace('theme-', 'theme-color-'))
+  .concat('theme-color-custom', 'theme-color-system');
 const STYLE_CLASSES = ['style-default', 'style-glass'];
 
-// Single source of truth for theme default values. `useStorage` init and
-// resetThemeToDefaults() both reference this — change a default here once.
-// `colorMode` is the light/dark preference applied by useTheme().
 export const DEFAULT_THEME = {
   colorMode: 'auto',
   themeMode: 'system' as ThemeMode,
@@ -38,7 +37,6 @@ export const DEFAULT_THEME = {
   customCssEnabled: true,
 };
 
-// Versioned keys intentionally avoid silently migrating the previous theme data.
 const themeMode = useStorage<ThemeMode>('micyou_theme_v2_mode', DEFAULT_THEME.themeMode);
 const themeColor = useStorage<string>('micyou_theme_v2_color', DEFAULT_THEME.themeColor);
 const uiStyle = useStorage<string>('micyou_theme_v2_ui_style', DEFAULT_THEME.uiStyle);
@@ -89,8 +87,8 @@ export function hexToHsl(hex: string): HslColor {
 
 export function generateThemeCSS(baseH: number, baseS: number, baseL: number, variant: string, isDark: boolean): string {
   let priH = baseH, priS = baseS, priL = baseL;
-  let secH = baseH, secS = 20, secL = isDark ? 16 : 90;
-  let terH = baseH, terS = 20, terL = isDark ? 16 : 90;
+  let secH = baseH, secS = 20, secL = isDark ? 18 : 88;
+  let terH = (baseH + 30) % 360, terS = 24, terL = isDark ? 20 : 86;
   let bgH = baseH, bgS = 15, bgL = isDark ? 8 : 96;
   let surH = baseH, surS = 15, surL = isDark ? 10 : 98;
 
@@ -105,19 +103,23 @@ export function generateThemeCSS(baseH: number, baseS: number, baseL: number, va
     case 'Content': secS = Math.max(0, baseS - 5); terS = Math.max(0, baseS - 10); surS = Math.max(0, baseS - 15); bgS = Math.max(0, baseS - 20); break;
   }
 
-  const fgL = isDark ? 85 : 25;
-  const onPriL = isDark ? 20 : 92;
-  const priContL = isDark ? 25 : 85;
-  const onPriContL = isDark ? 85 : 25;
-  const onSecL = isDark ? 85 : 25;
-  const secContL = isDark ? 16 : 90;
-  const onSecContL = isDark ? 85 : 25;
+  const fgL = isDark ? 90 : 18;
+  const onPriL = isDark ? 16 : 98;
+  const priContL = isDark ? 24 : 88;
+  const onPriContL = isDark ? 90 : 20;
+  const onSecL = isDark ? 88 : 20;
+  const secContL = isDark ? 18 : 90;
+  const onSecContL = isDark ? 88 : 20;
   const surBrightL = isDark ? 14 : 98;
+  const surContLowestL = isDark ? 9 : 100;
+  const surContLowL = isDark ? 12 : 95;
   const surContL = isDark ? 16 : 92;
-  const surContLowL = isDark ? 12 : 94;
-  const surVarL = isDark ? 22 : 88;
-  const onSurVarL = isDark ? 60 : 45;
-  const outlineL = isDark ? 20 : 80;
+  const surContHighL = isDark ? 20 : 89;
+  const surContHighestL = isDark ? 24 : 85;
+  const surVarL = isDark ? 24 : 88;
+  const onSurVarL = isDark ? 68 : 40;
+  const outlineL = isDark ? 42 : 60;
+  const outlineVarL = isDark ? 24 : 82;
 
   return `
     --background: ${bgH} ${bgS}% ${bgL}%;
@@ -125,13 +127,17 @@ export function generateThemeCSS(baseH: number, baseS: number, baseL: number, va
     --surface: ${surH} ${surS}% ${surL}%;
     --on-surface: ${surH} ${surS}% ${fgL}%;
     --surface-bright: ${surH} ${surS}% ${surBrightL}%;
-    --surface-container: ${surH} ${surS}% ${surContL}%;
+    --surface-container-lowest: ${surH} ${surS}% ${surContLowestL}%;
     --surface-container-low: ${surH} ${surS}% ${surContLowL}%;
+    --surface-container: ${surH} ${surS}% ${surContL}%;
+    --surface-container-high: ${surH} ${surS}% ${surContHighL}%;
+    --surface-container-highest: ${surH} ${surS}% ${surContHighestL}%;
     --surface-variant: ${surH} ${surS}% ${surVarL}%;
     --on-surface-variant: ${surH} ${surS}% ${onSurVarL}%;
     --outline: ${surH} ${surS}% ${outlineL}%;
-    --border: ${surH} ${surS}% ${outlineL}%;
-    --primary: ${priH} ${priS}% ${isDark ? Math.min(priL + 10, 80) : priL}%;
+    --outline-variant: ${surH} ${surS}% ${outlineVarL}%;
+    --border: ${surH} ${surS}% ${outlineVarL}%;
+    --primary: ${priH} ${priS}% ${isDark ? Math.min(priL + 12, 78) : Math.min(priL, 48)}%;
     --on-primary: ${priH} ${priS}% ${onPriL}%;
     --primary-container: ${priH} ${priS}% ${priContL}%;
     --on-primary-container: ${priH} ${priS}% ${onPriContL}%;
@@ -141,8 +147,18 @@ export function generateThemeCSS(baseH: number, baseS: number, baseL: number, va
     --on-secondary-container: ${secH} ${secS}% ${onSecContL}%;
     --tertiary: ${terH} ${terS}% ${terL}%;
     --on-tertiary: ${terH} ${terS}% ${onSecL}%;
-    --error: 0 40% ${isDark ? 65 : 55}%;
-    --on-error: 0 40% ${isDark ? 20 : 92}%;
+    --error: 0 60% ${isDark ? 66 : 48}%;
+    --on-error: 0 40% ${isDark ? 15 : 98}%;
+    --error-container: 0 55% ${isDark ? 22 : 92}%;
+    --on-error-container: 0 65% ${isDark ? 88 : 26}%;
+    --success: 145 55% ${isDark ? 56 : 36}%;
+    --on-success: 145 40% ${isDark ? 12 : 98}%;
+    --success-container: 145 45% ${isDark ? 20 : 90}%;
+    --on-success-container: 145 55% ${isDark ? 86 : 20}%;
+    --warning: 38 82% ${isDark ? 60 : 42}%;
+    --on-warning: 38 40% ${isDark ? 14 : 98}%;
+    --warning-container: 38 65% ${isDark ? 22 : 90}%;
+    --on-warning-container: 38 80% ${isDark ? 88 : 22}%;
   `;
 }
 
@@ -158,10 +174,23 @@ function ensureStyle(id: string): HTMLStyleElement {
 
 function applyRootClasses() {
   const html = document.documentElement;
-  html.classList.remove(...THEME_CLASSES, ...THEME_COLOR_CLASSES, ...STYLE_CLASSES, 'theme-mode-system', 'theme-mode-preset', 'theme-mode-custom', 'system-accent-unavailable');
+  html.classList.remove(
+    ...THEME_CLASSES,
+    ...THEME_COLOR_CLASSES,
+    ...STYLE_CLASSES,
+    'theme-mode-system',
+    'theme-mode-preset',
+    'theme-mode-custom',
+    'system-accent-unavailable',
+  );
 
   const activeColor = themeMode.value === 'system' ? 'theme-system' : themeColor.value;
-  html.classList.add(activeColor, `theme-color-${activeColor.replace('theme-', '')}`, `theme-mode-${themeMode.value}`, uiStyle.value);
+  html.classList.add(
+    activeColor,
+    `theme-color-${activeColor.replace('theme-', '')}`,
+    `theme-mode-${themeMode.value}`,
+    uiStyle.value,
+  );
   if (themeMode.value === 'system' && !systemAccentSupported.value) {
     html.classList.add('system-accent-unavailable');
   }
@@ -189,8 +218,6 @@ async function loadSystemAccent() {
   }
 }
 
-// The desktop accent can change while the app runs (KDE derives it from the
-// wallpaper), so it is re-read whenever the window regains focus.
 function refreshSystemAccentOnFocus() {
   if (themeMode.value !== 'system' || systemAccentLoading.value) return;
   void loadSystemAccent();
@@ -200,35 +227,38 @@ async function initializeSystemAccent() {
   if (systemAccentInitialized.value || systemAccentLoading.value || typeof window === 'undefined') return;
   systemAccentInitialized.value = true;
   window.addEventListener('focus', refreshSystemAccentOnFocus);
-  // Picking "system" is the moment the user expects the OS accent, so it is
-  // re-read then instead of answering from the value loaded earlier.
   watch(themeMode, (mode) => {
     if (mode === 'system' && !systemAccentLoading.value) void loadSystemAccent();
   });
   await loadSystemAccent();
 }
 
-function exportThemeToCli() {
+let exportTimer: ReturnType<typeof setTimeout> | null = null;
+function scheduleExportThemeToCli() {
   if (typeof document === 'undefined') return;
-  try {
-    const read = (name: string): string => {
-      const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-      const parts = raw.split(/\s+/).map((part) => Number.parseFloat(part));
-      if (parts.length < 3 || parts.some(Number.isNaN)) return '';
-      return hslToHex(parts[0], parts[1], parts[2]);
-    };
-    void command('save_theme_colors', {
-      primary: read('--primary') || '#8d8768',
-      secondary: read('--secondary') || '#8d8768',
-      tertiary: read('--tertiary') || '#8d8768',
-      surface: read('--surface') || '#1e1d1a',
-      surfaceVariant: read('--surface-variant') || '#2a2824',
-      onSurface: read('--on-surface') || '#e7e6e4',
-      error: read('--error') || '#d17a7a',
-    });
-  } catch (error) {
-    console.error('export theme colors failed:', error);
-  }
+  if (exportTimer) clearTimeout(exportTimer);
+  exportTimer = setTimeout(() => {
+    exportTimer = null;
+    try {
+      const read = (name: string): string => {
+        const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        const parts = raw.split(/\s+/).map((part) => Number.parseFloat(part));
+        if (parts.length < 3 || parts.some(Number.isNaN)) return '';
+        return hslToHex(parts[0], parts[1], parts[2]);
+      };
+      void command('save_theme_colors', {
+        primary: read('--primary') || '#8d8768',
+        secondary: read('--secondary') || '#8d8768',
+        tertiary: read('--tertiary') || '#8d8768',
+        surface: read('--surface') || '#1e1d1a',
+        surfaceVariant: read('--surface-variant') || '#2a2824',
+        onSurface: read('--on-surface') || '#e7e6e4',
+        error: read('--error') || '#d17a7a',
+      });
+    } catch (error) {
+      console.error('export theme colors failed:', error);
+    }
+  }, 150);
 }
 
 function hslToHex(h: number, s: number, l: number): string {
@@ -253,12 +283,6 @@ export function clearInstalledTheme() {
   installedThemeControlsColor.value = true;
 }
 
-// Reset every theme field to DEFAULT_THEME (single source of truth) and tear
-// down any installed theme package. The applyTheme watchEffect recomputes CSS
-// + writes theme.json; SettingsWindow calls saveUiPrefs() afterwards to sync
-// ui.json. No second copy of defaults lives here.
-// Returns true if an installed theme package existed but its backend removal
-// failed (frontend is already cleared) — caller surfaces a partial-success.
 export async function resetThemeToDefaults(): Promise<boolean> {
   themeMode.value = DEFAULT_THEME.themeMode;
   themeColor.value = DEFAULT_THEME.themeColor;
@@ -276,45 +300,36 @@ export async function resetThemeToDefaults(): Promise<boolean> {
       await command('remove_installed_theme', { themeId: id });
     } catch (e) {
       console.warn('Failed to remove installed theme:', e);
-      return true; // installed-theme package removal failed (frontend already cleared)
+      return true;
     }
   }
   return false;
 }
 
-/**
- * Shares the effective language and theme color with the CLI/TUI (ui.json).
- * The main window calls it at startup, the settings window on every change.
- */
 export function saveUiPrefs(languageSetting = localStorage.getItem('micyou_language') || 'system') {
-  const language = languageSetting === 'system'
-    ? navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en'
-    : languageSetting;
+  const language = resolveLocale(languageSetting);
   void command('save_ui_prefs', {
     language,
     themeColor: themeMode.value === 'system' ? 'theme-system' : themeColor.value,
   }).catch((e) => console.error('save_ui_prefs failed:', e));
 }
 
-// Every window applies the light/dark class itself; the preference is shared
-// through localStorage, so a change in the settings window reaches the rest.
-// Created once per window, however many components call useTheme().
 let colorModeRef: ReturnType<typeof useColorMode> | null = null;
 export function sharedColorMode() {
   colorModeRef ??= useColorMode({
     emitAuto: true,
-    modes: {
-      dark: 'dark',
-      light: 'light',
-    },
+    modes: { dark: 'dark', light: 'light' },
     attribute: 'class',
   });
   return colorModeRef;
 }
 
+// Register the DOM/CSS theme watcher only once per webview, regardless of how
+// many components call useTheme().
+let themeWatcherInitialized = false;
+
 export function useTheme() {
   void initializeSystemAccent();
-
   const colorMode = sharedColorMode();
 
   const systemAccent = computed<SystemAccentColor>(() => ({
@@ -323,18 +338,21 @@ export function useTheme() {
     supported: systemAccentSupported.value,
   }));
 
-  watchEffect(() => {
-    if (typeof document === 'undefined') return;
-    applyRootClasses();
-    const baseColor = activeBaseColor();
-    ensureStyle('micyou-theme-tokens').textContent = `
-      :root, :root[class] { ${generateThemeCSS(baseColor.h, baseColor.s, baseColor.l, customVariant.value, false)} }
-      :root.dark, html.dark[class] { ${generateThemeCSS(baseColor.h, baseColor.s, baseColor.l, customVariant.value, true)} }
-    `;
-    ensureStyle('micyou-theme-package-css').textContent = installedThemeCss.value;
-    ensureStyle('micyou-user-custom-css').textContent = customCssEnabled.value ? customCss.value : '';
-    exportThemeToCli();
-  });
+  if (!themeWatcherInitialized) {
+    themeWatcherInitialized = true;
+    watchEffect(() => {
+      if (typeof document === 'undefined') return;
+      applyRootClasses();
+      const baseColor = activeBaseColor();
+      ensureStyle('micyou-theme-tokens').textContent = `
+        :root, :root[class] { ${generateThemeCSS(baseColor.h, baseColor.s, baseColor.l, customVariant.value, false)} }
+        :root.dark, html.dark[class] { ${generateThemeCSS(baseColor.h, baseColor.s, baseColor.l, customVariant.value, true)} }
+      `;
+      ensureStyle('micyou-theme-package-css').textContent = installedThemeCss.value;
+      ensureStyle('micyou-user-custom-css').textContent = customCssEnabled.value ? customCss.value : '';
+      scheduleExportThemeToCli();
+    });
+  }
 
   return {
     colorMode,

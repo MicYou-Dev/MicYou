@@ -546,9 +546,4 @@ mod tests {
             dir.display()
         );
     }
-
-    #[test]
-    fn is_installed_runs_without_panic() {
-        let _ = is_installed();
-    }
 }

@@ -61,20 +61,20 @@ RePlugin / Shadow / VirtualAPK 等动态插件框架面向「应用级插件化�
 
 | 能力 | 桌面 | 安卓 | 说明 |
 | --- | --- | --- | --- |
-| Manifest / 能力声明 | ✅ | ✅ | 同一 schema |
-| Host API 逻辑接口 | ✅ | ✅ | 同一语义，不同绑定 |
-| WASM 运行时 | ✅ | ✅（规划） | 同一模块产物 |
+| Manifest / 能力声明 | 支持 | 支持（规划） | 同一 schema |
+| Host API 逻辑接口 | 支持 | 支持（规划） | 同一语义，不同绑定 |
+| WASM 运行时 | 支持 | 规划 | 同一模块产物 |
 | Native 运行时 | cdylib + libloading | 受信 .so + JNI（规划） | 加载方式不同 |
-| 跨端消息协议 | ✅ | ✅（阶段 1） | 同一 protobuf |
-| 插件总线（本地） | ✅ | ✅（阶段 1） | 同一语义 |
-| 插件总线（跨端） | ✅ | ✅（阶段 3） | 同一传输协议 |
-| DSP 链节点 | ✅（逐插件 `Plugin:<id>` 节点，可选 `allowMultipleNodes`） | 规划 | 安卓侧处理链在 AudioRecord 管线内 |
-| UI 按钮面板（`ui.route=buttons`） | ✅ | 规划 | 音效板等声明式面板 |
-| 专属设置页（`ui.panels`） | ✅ | 规划 | 沙箱 iframe + postMessage 桥 |
-| 全局快捷键（register_hotkey） | ✅ | 规划 | 系统级快捷键消息 |
-| `audio.play`（播放音效） | ✅ | 规划 | 安卓可映射到 MediaPlayer |
-| 前端管理界面 | ✅（Vue） | 规划 | Compose 面板 |
-| `network.io` / `fs.read` | 预留 | 预留 | — |
+| 跨端消息协议 | 支持 | 已接入控制通道 | 同一 protobuf（`PluginMessage`） |
+| 插件总线（本地） | 支持 | 规划 | 同一语义 |
+| 插件总线（跨端） | 支持 | 规划 | 同一传输协议 |
+| DSP 链节点 | 支持（逐插件 `Plugin:<id>` 节点，可选 `allowMultipleNodes`） | 规划 | 安卓侧处理链在 AudioRecord 管线内 |
+| UI 按钮面板（`ui.route=buttons`） | 支持 | 规划 | 音效板等声明式面板 |
+| 专属设置页（`ui.panels`） | 支持 | 规划 | 沙箱 iframe + postMessage 桥 |
+| 全局快捷键（register_hotkey） | 支持 | 规划 | 系统级快捷键消息 |
+| `audio.play`（播放音效） | 支持 | 规划 | 安卓可映射到 MediaPlayer |
+| 前端管理界面 | 支持（Vue） | 规划 | Compose 面板 |
+| `network.io` / `fs.read` | 支持 | 预留 | 插件目录沙箱内读写与出站 HTTP |
 
 ## 版本兼容与解耦策略
 

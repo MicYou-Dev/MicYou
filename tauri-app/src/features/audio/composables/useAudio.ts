@@ -85,13 +85,6 @@ export function useAudio() {
     showMonitoringWarning.value = false;
   }
 
-  /**
-   * Toggles the visibility of the monitoring panel
-   */
-  function toggleMonitoring() {
-    showMonitoringPanel.value = !showMonitoringPanel.value;
-  }
-
   onMounted(() => {
     const hideUdpWarning = () => {
       showUdpWarning.value = false;
@@ -133,7 +126,6 @@ export function useAudio() {
     toggleMonitoringEnabled,
     handleMonitoringWarningConfirm,
     handleMonitoringWarningCancel,
-    toggleMonitoring,
   };
 }
 

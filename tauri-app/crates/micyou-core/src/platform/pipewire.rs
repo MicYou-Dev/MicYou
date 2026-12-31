@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  */
 
-use std::process::Command;
+use std::process::{Child, Command};
 use std::sync::Mutex;
 
 const SINK_NAME: &str = "MicYouVirtualSink";
@@ -22,7 +22,7 @@ const SOURCE_NAME: &str = "MicYouVirtualMic";
 static STATE: Mutex<PipeWireState> = Mutex::new(PipeWireState {
     sink_node_id: None,
     source_node_id: None,
-    loopback_pid: None,
+    loopback_child: None,
     is_setup: false,
     original_default_source: None,
 });
@@ -30,7 +30,7 @@ static STATE: Mutex<PipeWireState> = Mutex::new(PipeWireState {
 struct PipeWireState {
     sink_node_id: Option<String>,
     source_node_id: Option<String>,
-    loopback_pid: Option<u32>,
+    loopback_child: Option<Child>,
     is_setup: bool,
     original_default_source: Option<String>,
 }
@@ -45,10 +45,6 @@ pub fn is_available() -> bool {
 
 pub fn is_setup() -> bool {
     STATE.lock().map(|s| s.is_setup).unwrap_or(false)
-}
-
-pub fn virtual_sink_name() -> &'static str {
-    SINK_NAME
 }
 
 pub fn setup(resource_dir: Option<&std::path::Path>) -> bool {
@@ -135,20 +131,17 @@ fn find_alsa_config(resource_dir: Option<&std::path::Path>) -> Option<std::path:
 pub fn cleanup() {
     log::info!("[PipeWire] Cleaning up virtual audio device...");
 
-    let (had_original, loopback_pid, sink_id, _source_id) = {
+    let (had_original, loopback_child, sink_id) = {
         let mut state = match STATE.lock() {
             Ok(s) => s,
             Err(_) => return,
         };
         let had = state.original_default_source.is_some();
-        let pid = state.loopback_pid;
-        let sink = state.sink_node_id.clone();
-        let source = state.source_node_id.clone();
+        let child = state.loopback_child.take();
+        let sink = state.sink_node_id.take();
         state.is_setup = false;
-        state.loopback_pid = None;
-        state.sink_node_id = None;
         state.source_node_id = None;
-        (had, pid, sink, source)
+        (had, child, sink)
     };
 
     if had_original {
@@ -156,8 +149,8 @@ pub fn cleanup() {
         std::thread::sleep(std::time::Duration::from_millis(200));
     }
 
-    if let Some(pid) = loopback_pid {
-        stop_loopback(pid);
+    if let Some(child) = loopback_child {
+        stop_loopback(child);
     }
 
     destroy_node_by_name(SOURCE_NAME, "Virtual Source");
@@ -246,7 +239,7 @@ fn create_loopback() -> bool {
 
             if is_alive {
                 if let Ok(mut state) = STATE.lock() {
-                    state.loopback_pid = Some(pid);
+                    state.loopback_child = Some(child);
                 }
                 log::info!("[PipeWire] Loopback created successfully (pid: {})", pid);
                 true
@@ -444,10 +437,24 @@ fn extract_numeric_id(text: &str) -> Option<String> {
     None
 }
 
-fn stop_loopback(pid: u32) {
-    use libc::{kill, SIGTERM};
+fn stop_loopback(mut child: Child) {
+    let pid = child.id();
     unsafe {
-        kill(pid as i32, SIGTERM);
+        libc::kill(pid as i32, libc::SIGTERM);
+    }
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) if std::time::Instant::now() < deadline => {
+                std::thread::sleep(std::time::Duration::from_millis(25));
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                break;
+            }
+        }
     }
     log::debug!("[PipeWire] Loopback process terminated (pid: {})", pid);
 }
@@ -503,59 +510,75 @@ pub fn device_exists() -> bool {
     }
 }
 
+struct DistroRule {
+    key: &'static str,
+    os_ids: &'static [&'static str],
+    pkg_managers: &'static [&'static str],
+    install_cmd: &'static str,
+}
+
+const DISTRO_RULES: &[DistroRule] = &[
+    DistroRule {
+        key: "arch",
+        os_ids: &["arch", "cachyos", "manjaro", "endeavouros", "artix", "garuda", "parabola"],
+        pkg_managers: &["pacman"],
+        install_cmd: "sudo pacman -S pipewire pipewire-pulse",
+    },
+    DistroRule {
+        key: "debian",
+        os_ids: &[
+            "debian", "ubuntu", "linuxmint", "mint", "pop", "elementary", "zorin", "kali",
+            "deepin", "raspbian", "devuan",
+        ],
+        pkg_managers: &["apt", "apt-get"],
+        install_cmd: "sudo apt install pipewire pipewire-pulse",
+    },
+    DistroRule {
+        key: "fedora",
+        os_ids: &["fedora", "rhel", "centos", "rocky", "alma", "nobara", "redhat"],
+        pkg_managers: &["dnf"],
+        install_cmd: "sudo dnf install pipewire pipewire-pulseaudio",
+    },
+    DistroRule {
+        key: "opensuse",
+        os_ids: &["suse", "opensuse", "opensuse-tumbleweed", "opensuse-leap"],
+        pkg_managers: &["zypper"],
+        install_cmd: "sudo zypper install pipewire pipewire-pulseaudio",
+    },
+    DistroRule {
+        key: "alpine",
+        os_ids: &["alpine"],
+        pkg_managers: &["apk"],
+        install_cmd: "sudo apk add pipewire pipewire-pulse",
+    },
+    DistroRule {
+        key: "void",
+        os_ids: &["void"],
+        pkg_managers: &["xbps-install"],
+        install_cmd: "sudo xbps-install -S pipewire",
+    },
+    DistroRule {
+        key: "gentoo",
+        os_ids: &["gentoo"],
+        pkg_managers: &["emerge"],
+        install_cmd: "sudo emerge --ask media-video/pipewire",
+    },
+];
+
 /// Detects Linux distribution and returns `(distro_key, install_command)`.
 pub fn detect_install_info() -> (String, String) {
-    // 1. Check /etc/os-release or /usr/lib/os-release
     if let Some(info) = detect_from_os_release() {
         return info;
     }
-
-    // 2. Fallback: check available package manager binaries on PATH or common dirs
-    if path_exists_or_on_path("pacman") {
-        (
-            "arch".to_string(),
-            "sudo pacman -S pipewire pipewire-pulse".to_string(),
-        )
-    } else if path_exists_or_on_path("apt") || path_exists_or_on_path("apt-get") {
-        (
-            "debian".to_string(),
-            "sudo apt install pipewire pipewire-pulse".to_string(),
-        )
-    } else if path_exists_or_on_path("dnf") {
-        (
-            "fedora".to_string(),
-            "sudo dnf install pipewire pipewire-pulseaudio".to_string(),
-        )
-    } else if path_exists_or_on_path("zypper") {
-        (
-            "opensuse".to_string(),
-            "sudo zypper install pipewire pipewire-pulseaudio".to_string(),
-        )
-    } else if path_exists_or_on_path("apk") {
-        (
-            "alpine".to_string(),
-            "sudo apk add pipewire pipewire-pulse".to_string(),
-        )
-    } else if path_exists_or_on_path("xbps-install") {
-        (
-            "void".to_string(),
-            "sudo xbps-install -S pipewire".to_string(),
-        )
-    } else if path_exists_or_on_path("emerge") {
-        (
-            "gentoo".to_string(),
-            "sudo emerge --ask media-video/pipewire".to_string(),
-        )
-    } else {
-        (
-            "debian".to_string(),
-            "sudo apt install pipewire pipewire-pulse".to_string(),
-        )
+    for rule in DISTRO_RULES {
+        if rule.pkg_managers.iter().any(|bin| path_exists_or_on_path(bin)) {
+            return (rule.key.to_string(), rule.install_cmd.to_string());
+        }
     }
-}
-
-pub fn detect_install_command() -> String {
-    detect_install_info().1
+    (
+        "debian".to_string(),
+        "sudo apt install pipewire pipewire-pulse".to_string(),
+    )
 }
 
 fn path_exists_or_on_path(bin: &str) -> bool {
@@ -594,72 +617,14 @@ pub fn parse_os_release_info(content: &str) -> Option<(String, String)> {
         }
     }
 
-    let is_match = |tokens: &[&str]| -> bool {
-        tokens
-            .iter()
-            .any(|&tok| id == tok || id_like.split_whitespace().any(|l| l == tok))
-    };
-
-    if is_match(&[
-        "arch",
-        "cachyos",
-        "manjaro",
-        "endeavouros",
-        "artix",
-        "garuda",
-        "parabola",
-    ]) {
-        Some((
-            "arch".to_string(),
-            "sudo pacman -S pipewire pipewire-pulse".to_string(),
-        ))
-    } else if is_match(&[
-        "debian",
-        "ubuntu",
-        "linuxmint",
-        "mint",
-        "pop",
-        "elementary",
-        "zorin",
-        "kali",
-        "deepin",
-        "raspbian",
-        "devuan",
-    ]) {
-        Some((
-            "debian".to_string(),
-            "sudo apt install pipewire pipewire-pulse".to_string(),
-        ))
-    } else if is_match(&[
-        "fedora", "rhel", "centos", "rocky", "alma", "nobara", "redhat",
-    ]) {
-        Some((
-            "fedora".to_string(),
-            "sudo dnf install pipewire pipewire-pulseaudio".to_string(),
-        ))
-    } else if is_match(&["suse", "opensuse", "opensuse-tumbleweed", "opensuse-leap"]) {
-        Some((
-            "opensuse".to_string(),
-            "sudo zypper install pipewire pipewire-pulseaudio".to_string(),
-        ))
-    } else if is_match(&["alpine"]) {
-        Some((
-            "alpine".to_string(),
-            "sudo apk add pipewire pipewire-pulse".to_string(),
-        ))
-    } else if is_match(&["void"]) {
-        Some((
-            "void".to_string(),
-            "sudo xbps-install -S pipewire".to_string(),
-        ))
-    } else if is_match(&["gentoo"]) {
-        Some((
-            "gentoo".to_string(),
-            "sudo emerge --ask media-video/pipewire".to_string(),
-        ))
-    } else {
-        None
-    }
+    DISTRO_RULES
+        .iter()
+        .find(|rule| {
+            rule.os_ids
+                .iter()
+                .any(|&tok| id == tok || id_like.split_whitespace().any(|l| l == tok))
+        })
+        .map(|rule| (rule.key.to_string(), rule.install_cmd.to_string()))
 }
 
 #[cfg(test)]
@@ -667,42 +632,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_parse_os_release_arch() {
-        let content = "NAME=\"Arch Linux\"\nID=arch\n";
-        let (distro, cmd) = parse_os_release_info(content).unwrap();
-        assert_eq!(distro, "arch");
-        assert_eq!(cmd, "sudo pacman -S pipewire pipewire-pulse");
-    }
-
-    #[test]
-    fn test_parse_os_release_cachyos() {
-        let content = "NAME=\"CachyOS\"\nID=cachyos\nID_LIKE=arch\n";
-        let (distro, cmd) = parse_os_release_info(content).unwrap();
-        assert_eq!(distro, "arch");
-        assert_eq!(cmd, "sudo pacman -S pipewire pipewire-pulse");
-    }
-
-    #[test]
-    fn test_parse_os_release_ubuntu() {
-        let content = "NAME=\"Ubuntu\"\nID=ubuntu\nID_LIKE=debian\n";
-        let (distro, cmd) = parse_os_release_info(content).unwrap();
-        assert_eq!(distro, "debian");
-        assert_eq!(cmd, "sudo apt install pipewire pipewire-pulse");
-    }
-
-    #[test]
-    fn test_parse_os_release_fedora() {
-        let content = "NAME=\"Fedora Linux\"\nID=fedora\n";
-        let (distro, cmd) = parse_os_release_info(content).unwrap();
-        assert_eq!(distro, "fedora");
-        assert_eq!(cmd, "sudo dnf install pipewire pipewire-pulseaudio");
-    }
-
-    #[test]
-    fn test_parse_os_release_opensuse() {
-        let content = "NAME=\"openSUSE Tumbleweed\"\nID=\"opensuse-tumbleweed\"\nID_LIKE=\"opensuse suse\"\n";
-        let (distro, cmd) = parse_os_release_info(content).unwrap();
-        assert_eq!(distro, "opensuse");
-        assert_eq!(cmd, "sudo zypper install pipewire pipewire-pulseaudio");
+    fn parse_os_release_maps_known_distros() {
+        let cases = [
+            ("ID=arch\n", "arch", "sudo pacman -S pipewire pipewire-pulse"),
+            ("ID=cachyos\nID_LIKE=arch\n", "arch", "sudo pacman -S pipewire pipewire-pulse"),
+            ("ID=ubuntu\nID_LIKE=debian\n", "debian", "sudo apt install pipewire pipewire-pulse"),
+            ("ID=fedora\n", "fedora", "sudo dnf install pipewire pipewire-pulseaudio"),
+            (
+                "ID=\"opensuse-tumbleweed\"\nID_LIKE=\"opensuse suse\"\n",
+                "opensuse",
+                "sudo zypper install pipewire pipewire-pulseaudio",
+            ),
+        ];
+        for (content, expected_distro, expected_cmd) in cases {
+            let (distro, cmd) = parse_os_release_info(content).unwrap();
+            assert_eq!(distro, expected_distro);
+            assert_eq!(cmd, expected_cmd);
+        }
     }
 }

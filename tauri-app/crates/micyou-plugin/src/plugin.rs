@@ -189,5 +189,3 @@ pub fn require_capability(manifest: &PluginManifest, capability: &str) -> Plugin
 pub fn message_topic(plugin_id: &str) -> String {
     format!("plugin:{plugin_id}")
 }
-
-pub use crate::host::MessageTarget as _MessageTargetReexport;

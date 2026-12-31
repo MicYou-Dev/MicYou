@@ -24,7 +24,6 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.Color
-import com.lanrhyme.micyou.ui.compose.material3.*
 import com.materialkolor.dynamicColorScheme
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.PaletteStyle as MaterialKolorPaletteStyle
@@ -152,10 +151,3 @@ fun ColorScheme.animateAsState(): ColorScheme {
         onTertiaryFixedVariant = animateColor(onTertiaryFixedVariant)
     )
 }
-
-// 兼容旧接口
-fun generateExpressiveColorScheme(seedColor: Color, isDark: Boolean, paletteStyle: PaletteStyle = PaletteStyle.Expressive): ColorScheme =
-    dynamicColorScheme(keyColor = seedColor, isDark = isDark, style = paletteStyle)
-
-fun generateColorScheme(seed: Color, isDark: Boolean): ColorScheme =
-    dynamicColorScheme(keyColor = seed, isDark = isDark, style = PaletteStyle.TonalSpot)

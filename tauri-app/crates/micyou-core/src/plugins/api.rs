@@ -25,9 +25,22 @@ use micyou_plugin::{PluginError, PluginResult};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 const HTTP_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
+
+fn shared_http_client() -> Result<&'static reqwest::blocking::Client, String> {
+    static CLIENT: OnceLock<Result<reqwest::blocking::Client, String>> = OnceLock::new();
+    CLIENT
+        .get_or_init(|| {
+            reqwest::blocking::Client::builder()
+                .timeout(HTTP_TIMEOUT)
+                .build()
+                .map_err(|e| e.to_string())
+        })
+        .as_ref()
+        .map_err(Clone::clone)
+}
 
 pub(super) struct PluginHostApi {
     host: Arc<PluginHost>,
@@ -35,7 +48,7 @@ pub(super) struct PluginHostApi {
     dir: PathBuf,
     next_id: AtomicU64,
     /// Cancellation flags of running timeouts and intervals.
-    timers: Mutex<HashMap<u64, Arc<AtomicBool>>>,
+    timers: Arc<Mutex<HashMap<u64, Arc<AtomicBool>>>>,
 }
 
 impl PluginHostApi {
@@ -45,7 +58,7 @@ impl PluginHostApi {
             plugin_id,
             dir,
             next_id: AtomicU64::new(1),
-            timers: Mutex::new(HashMap::new()),
+            timers: Arc::new(Mutex::new(HashMap::new())),
         }
     }
 
@@ -57,6 +70,7 @@ impl PluginHostApi {
             .lock()
             .map_err(lock_err)?
             .insert(id, cancel.clone());
+        let timers = Arc::clone(&self.timers);
         let bus = self.host.bus.clone();
         let plugin_id = self.plugin_id.clone();
         let (topic, key) = if repeat {
@@ -74,6 +88,9 @@ impl PluginHostApi {
             }
             bus.handle_incoming(&PluginMessage::new("host", &plugin_id, topic, body.clone()));
             if !repeat {
+                if let Ok(mut map) = timers.lock() {
+                    map.remove(&id);
+                }
                 return;
             }
         });
@@ -94,10 +111,7 @@ fn http_request_blocking(
     headers_json: &str,
     body: String,
 ) -> Result<(u16, String), String> {
-    let client = reqwest::blocking::Client::builder()
-        .timeout(HTTP_TIMEOUT)
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client = shared_http_client()?;
     let method = reqwest::Method::from_bytes(method.as_bytes()).map_err(|e| e.to_string())?;
     let mut request = client.request(method, url);
     if !headers_json.trim().is_empty() {

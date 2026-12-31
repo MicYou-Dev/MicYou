@@ -1,18 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="aboutSection">关于</string>
-    
-    
-    
     <string name="appName">MicYou</string>
     <string name="appearanceSection">外观</string>
-    
     <string name="audioFormatLabel">音频格式</string>
     <string name="audioSection">音频</string>
     <string name="audioSourceLabel">音频源</string>
+    <string name="audioSourceCamcorder">CAMCORDER (摄像机)</string>
+    <string name="audioSourceMic">MIC (默认)</string>
+    <string name="audioSourceUnprocessed">UNPROCESSED (原始音频)</string>
+    <string name="audioSourceVoiceCommunication">VOICE_COMMUNICATION (VoIP优化)</string>
+    <string name="audioSourceVoicePerformance">VOICE_PERFORMANCE (低延迟)</string>
+    <string name="audioSourceVoiceRecognition">VOICE_RECOGNITION (语音识别)</string>
+    <string name="audioStreamingService">音频流服务</string>
     <string name="autoCheckUpdateDesc">启动应用时自动检查新版本</string>
     <string name="autoCheckUpdateLabel">自动检查更新</string>
-    <string name="autoConfigDesc">根据连接模式自动选择最佳音频设置</string>
+    <string name="autoConfigDesc">使用推荐的 48 kHz 立体声 16-bit 音频参数</string>
     <string name="autoConfigLabel">自动配置音频</string>
     <string name="hardwareAecLabel">设备端回声消除</string>
     <string name="hardwareAecDesc">尝试减少本机扬声器的声音被麦克风再次收录。开启后优先使用通话音源，可能影响音质。效果因设备和播放方式而异。电脑音箱外放请使用桌面端回声消除。</string>
@@ -54,87 +57,62 @@
     <string name="clearBackgroundImage">清除</string>
     <string name="clickToStart">点击开始</string>
     <string name="close">关闭</string>
-    
-    
-    
-    
     <string name="confirm">确定</string>
+    <string name="connectionDisconnected">连接意外关闭：远程设备断开了连接</string>
     <string name="connectionModeLabel">连接模式</string>
     <string name="transportProtocolLabel">传输协议</string>
+    <string name="connectionRejected">连接被拒绝：请确保电脑端已启动并在等待连接</string>
+    <string name="connectionTimeout">连接超时: 请检查网络连接或 IP 地址是否正确</string>
+    <string name="errorUdpPortRange">Wi-Fi 使用 TCP + UDP 时，端口范围为 1 至 65534</string>
+    <string name="errorIpAddressEmpty">IP 地址不能为空</string>
+    <string name="connectionUnreachable">无法到达主机: 请确保手机和电脑在同一个 Wi-Fi 网络下</string>
     <string name="contributorsDesc">感谢每一位为本项目做出贡献的人</string>
     <string name="contributorsLabel">贡献者</string>
     <string name="contributorsLoading">正在加载贡献者...</string>
-    
     <string name="developerLabel">开发者</string>
     <string name="scanningForDevices">扫描中...</string>
-    
-    
     <string name="enableHazeEffectDesc">为卡片添加毛玻璃模糊效果</string>
     <string name="enableHazeEffectLabel">毛玻璃效果</string>
-    
-    
-    
-    
-    
+    <string name="errorAudioFormatNotSupported">音频格式不支持: 设备不支持 %1$s (%2$s) 格式或当前采样率 %3$dHz</string>
+    <string name="errorAudioRecordInitFailed">AudioRecord 初始化失败</string>
     <string name="errorAudioDeviceMessage">音频设备错误，请检查音频设备设置并重启应用</string>
     <string name="errorAudioDeviceTitle">音频设备错误</string>
-    
-    
     <string name="errorConnectionRefusedMessage">连接被拒绝，目标设备可能未运行 MicYou 或未在指定端口监听</string>
     <string name="errorConnectionRefusedTitle">连接被拒绝</string>
     <string name="errorConnectionRefusedWifiMessage">连接到 %s 被拒绝，请确保桌面服务器正在运行并配置了相同端口</string>
-    
-    
     <string name="errorDialogDismiss">关闭</string>
-    
     <string name="errorDialogRetry">重试</string>
     <string name="errorUdpPortBlockedMessage">UDP 音频端口 %d 被阻止</string>
     <string name="errorUdpPortBlockedTitle">UDP 端口被阻止</string>
     <string name="errorHandshakeFailedMessage">与目标设备握手失败，这可能表示版本不匹配或协议错误</string>
+    <string name="errorHandshakeFailedDetailed">握手失败：与目标设备的握手验证失败，这可能是由于版本不匹配或协议错误，请确保两端使用相同版本的 MicYou</string>
     <string name="errorHandshakeFailedTitle">握手失败</string>
     <string name="errorNetworkTimeoutMessage">连接超时，请检查网络连接和目标设备状态</string>
     <string name="errorNetworkTimeoutTitle">连接超时</string>
     <string name="errorNetworkUnreachableMessage">无法到达 IP 地址：%s，请验证 IP 地址并确保两台设备在同一网络中</string>
     <string name="errorNetworkUnreachableTitle">网络不可达</string>
     <string name="errorPermissionDeniedMessage">权限不足，无法执行此操作，请检查系统设置中的应用权限</string>
+    <string name="errorRecordingPermissionDenied">录音权限不足</string>
     <string name="errorPermissionDeniedTitle">权限不足</string>
-    <string name="errorPortInUseMessage">端口 %s 已被其他应用程序占用，请选择其他端口或关闭占用该端口的应用</string>
-    <string name="errorPortInUseTitle">端口已被占用</string>
-    
-    
-    <string name="errorSuggestionChangePort">• 在设置中更改端口</string>
-    
     <string name="errorSuggestionCheckAudioDevice">• 检查音频设备权限和可用性</string>
     <string name="errorSuggestionCheckLogs">• 查看应用日志获取详细错误信息</string>
     <string name="errorSuggestionCheckNetwork">• 检查 Wi-Fi 或网络连接</string>
     <string name="errorSuggestionCheckNetworkConnection">• 验证设备间的网络连接</string>
-    <string name="errorSuggestionCheckOtherApps">• 检查是否有其他应用占用此端口</string>
     <string name="errorSuggestionCheckServerConfig">• 检查服务器配置（端口）</string>
     <string name="errorSuggestionCheckServerRunning">• 验证桌面服务器正在运行且就绪</string>
     <string name="errorSuggestionCheckTargetRunning">• 确保目标设备正在运行 MicYou 服务器</string>
-    
-    
     <string name="errorSuggestionCheckWifiConnected">• 确保两台设备连接到同一 Wi-Fi 网络</string>
-    
     <string name="errorSuggestionRestartApp">• 重启应用</string>
-    
-    
     <string name="errorSuggestionTryDifferentPort">• 尝试使用不同的端口</string>
-    
-    
     <string name="errorSuggestionVerifyIpAddress">• 再次确认 IP 地址</string>
     <string name="errorSuggestionVersionMatch">• 确保两台设备使用相同版本的 MicYou</string>
     <string name="errorSuggestionsTitle">建议：</string>
     <string name="errorUnknownMessage">发生未知错误：%s</string>
     <string name="errorUnknownTitle">未知错误</string>
-    
-    
-    
-    
     <string name="exportLog">导出日志</string>
     <string name="exportLogDesc">导出应用日志以供调试</string>
     <string name="firstLaunchGotItButton">我很清楚怎么使用</string>
-    <string name="firstLaunchMessage">您似乎是第一次使用 MicYou，本应用可以将您的 Android 设备通过 Wi-Fi 或 USB 变成电脑的高质量麦克风</string>
+    <string name="firstLaunchMessage">通过 Wi-Fi 或 USB 将 Android 手机用作电脑麦克风。</string>
     <string name="firstLaunchQuickStartTitle">快速入门指南</string>
     <string name="firstLaunchStep1Desc">在电脑上下载并安装 MicYou 桌面版</string>
     <string name="firstLaunchStep1Title">1. 安装电脑端</string>
@@ -143,17 +121,10 @@
     <string name="firstLaunchStep3Desc">点击开始按钮，将手机音频发送到电脑</string>
     <string name="firstLaunchStep3Title">3. 开始传输</string>
     <string name="firstLaunchTitle">欢迎使用 MicYou</string>
-    
-    
-    
     <string name="generalSection">通用</string>
-    <string name="githubRepoLabel">Github 仓库</string>
+    <string name="githubRepoLabel">GitHub 仓库</string>
     <string name="hexFormatError">格式: #RRGGBB</string>
-    <string name="introText">MicYou 是一款开源的麦克风工具，可以将您的 Android 设备变成电脑的高质量麦克风，支持 Wi-Fi (TCP) 和 USB 连接，提供低延迟的音频传输体验</string>
-    
-    
-    
-    
+    <string name="introText">开源麦克风工具，可通过 Wi-Fi 或 USB 将 Android 手机用作电脑麦克风。</string>
     <string name="isLatestVersion">当前已是最新版本</string>
     <string name="keepScreenOnDesc">使用应用时防止屏幕自动熄灭</string>
     <string name="floatingMuteLabel">静音悬浮按钮</string>
@@ -164,32 +135,19 @@
     <string name="floatingMuteContentDescription">静音</string>
     <string name="keepScreenOnLabel">保持屏幕常亮</string>
     <string name="languageLabel">语言</string>
-    
     <string name="licensesTitle">开源库和许可证</string>
     <string name="logExportFailed">导出日志失败</string>
     <string name="logExported">日志已导出至: %s</string>
-    <string name="mirrorCdkDesc">使用Mirror酱镜像下载更新，速度更快</string>
+    <string name="mirrorCdkDesc">通过 Mirror 酱镜像下载更新</string>
     <string name="mirrorCdkExpiredWarning">CDK 即将过期</string>
-    <string name="mirrorCdkGetLink">没有 CDK？去Mirror酱获取</string>
-    <string name="mirrorCdkLabel">Mirror酱CDK</string>
+    <string name="mirrorCdkGetLink">没有 CDK？前往 Mirror 酱获取</string>
+    <string name="mirrorCdkLabel">Mirror 酱 CDK</string>
     <string name="mirrorCdkPlaceholder">输入 CDK...</string>
-    <string name="mirrorDownloadDesc">使用Mirror酱镜像下载更新，速度更快</string>
+    <string name="mirrorDownloadDesc">通过 Mirror 酱镜像下载更新</string>
     <string name="mirrorDownloadLabel">镜像下载</string>
     <string name="modeUsb">USB</string>
     <string name="modeWifi">Wi-Fi</string>
-    
-    
     <string name="muteLabel">静音</string>
-    
-    
-    
-
-    
-    
-    
-    
-    
-    
     <string name="ok">确定</string>
     <string name="oledPureBlackDesc">在深色模式下使用纯黑背景</string>
     <string name="oledPureBlackLabel">OLED 优化</string>
@@ -201,30 +159,18 @@
     <string name="paletteStyleRainbow">彩虹</string>
     <string name="paletteStyleTonal">色调（经典）</string>
     <string name="paletteStyleVibrant">鲜艳</string>
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
     <string name="permissionAllGranted">完成</string>
+    <string name="permissionGranted">已授予</string>
     <string name="permissionDialogMessage">MicYou 需要一些权限才能正常工作，请查看并授予以下权限：</string>
     <string name="permissionDialogTitle">应用权限</string>
     <string name="permissionOptional">可选</string>
-    <string name="permissionPostNotificationsDesc">显示串流状态通知，提供更好的用户体验</string>
+    <string name="permissionPostNotificationsDesc">运行时显示串流状态通知</string>
     <string name="permissionPostNotificationsLabel">通知</string>
-    <string name="permissionRecordAudioDesc">用于捕获和传输设备音频到电脑，是应用的核心功能</string>
+    <string name="permissionRecordAudioDesc">用于采集麦克风音频并传输至电脑</string>
     <string name="permissionRecordAudioLabel">麦克风</string>
     <string name="permissionRequestButton">授予权限</string>
     <string name="permissionRequired">必选</string>
-    
-    
     <string name="portLabel">端口</string>
-    
     <string name="sampleRateLabel">采样率</string>
     <string name="selectBackgroundImage">选择图片</string>
     <string name="settingsTitle">设置</string>
@@ -236,42 +182,26 @@
     <string name="statusStreaming">正在传输</string>
     <string name="stop">停止</string>
     <string name="targetIpLabel">目标 IP</string>
-    
     <string name="themeColorLabel">主题颜色</string>
     <string name="colorPickerTitle">选择颜色</string>
     <string name="themeDark">暗色</string>
     <string name="themeLabel">主题模式</string>
     <string name="themeLight">亮色</string>
-    <string name="themeSystem">跟随系统</string><string name="unmuteLabel">取消静音</string>
+    <string name="themeSystem">跟随系统</string>
+    <string name="unmuteLabel">取消静音</string>
     <string name="updateCheckFailed">检查更新失败: %s</string>
     <string name="updateDownloadFailed">下载失败: %s</string>
     <string name="updateDownloading">正在下载更新...</string>
     <string name="updateGoToGitHub">前往 GitHub</string>
     <string name="updateInstalling">正在安装更新...</string>
     <string name="updateLater">稍后</string>
-    <string name="updateMessage">GitHub 上有新版本 (%s) 可用，是否立即前往更新？</string>
+    <string name="updateMessage">发现新版本 (%s)，是否立即更新？</string>
     <string name="updateNow">立即更新</string>
     <string name="updateTitle">发现新版本</string>
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
     <string name="useDynamicColorDesc">使用系统主题色作为应用主题</string>
     <string name="useDynamicColorLabel">开启动态取色</string>
     <string name="useExpressiveShapesDesc">使用更大的圆角</string>
     <string name="useExpressiveShapesLabel">表达性形状</string>
-    
-    
     <string name="versionLabel">版本</string>
     <string name="viewLibraries">查看使用的开源库</string>
     <string name="visualizerStyleBars">频谱柱</string>
@@ -281,80 +211,8 @@
     <string name="visualizerStyleRipple">波纹</string>
     <string name="visualizerStyleVolumeRing">音量环</string>
     <string name="visualizerStyleWave">波浪</string>
-    <string name="contributorsCount">%s contributors</string>
-    <string name="updateAvailableMsg">New version available: %s</string>
-    
-    <string name="audioSourceCamcorder">CAMCORDER (摄像机)</string>
-    <string name="audioSourceMic">MIC (默认)</string>
-    <string name="audioSourceUnprocessed">UNPROCESSED (原始音频)</string>
-    <string name="audioSourceVoiceCommunication">VOICE_COMMUNICATION (VoIP优化)</string>
-    <string name="audioSourceVoicePerformance">VOICE_PERFORMANCE (低延迟)</string>
-    <string name="audioSourceVoiceRecognition">VOICE_RECOGNITION (语音识别)</string>
-    <string name="audioStreamingService">音频流服务</string>
-    <string name="connectionDisconnected">连接意外关闭：远程设备断开了连接</string>
-    
-    <string name="connectionRejected">连接被拒绝: 请确保电脑端已开启并处于连接中状态，且电脑端已开启并等待连接</string>
-    <string name="connectionTimeout">连接超时: 请检查网络连接或 IP 地址是否正确</string>
-    <string name="errorUdpPortRange">Wi-Fi 使用 TCP + UDP 时，端口范围为 1 至 65534</string>
-    <string name="errorIpAddressEmpty">IP 地址不能为空</string>
-    <string name="connectionUnreachable">无法到达主机: 请确保手机和电脑在同一个 Wi-Fi 网络下</string>
-    
-    <string name="errorAudioFormatNotSupported">音频格式不支持: 设备不支持 %1$s (%2$s) 格式或当前采样率 %3$dHz</string>
-    <string name="errorAudioRecordInitFailed">AudioRecord 初始化失败</string>
-    <string name="errorHandshakeFailedDetailed">握手失败：与目标设备的握手验证失败，这可能是由于版本不匹配或协议错误，请确保两端使用相同版本的 MicYou</string>
-    <string name="errorRecordingPermissionDenied">录音权限不足</string>
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+    <string name="contributorsCount">%s 位贡献者</string>
+    <string name="updateAvailableMsg">发现新版本：%s</string>
     <string name="sponsorsLabel">赞助者</string>
     <string name="sponsorsDesc">查看爱发电赞助者</string>
     <string name="sponsorsLoading">正在加载赞助者...</string>

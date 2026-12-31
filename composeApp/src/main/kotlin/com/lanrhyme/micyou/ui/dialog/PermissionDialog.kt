@@ -16,101 +16,87 @@
 package com.lanrhyme.micyou.ui.dialog
 
 import android.Manifest
-import com.lanrhyme.micyou.R
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import com.lanrhyme.micyou.ui.kit.*
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.compose.ui.res.stringResource
+import com.lanrhyme.micyou.R
+import com.lanrhyme.micyou.ui.kit.MicButton
+import com.lanrhyme.micyou.ui.kit.MicDialog
+import com.lanrhyme.micyou.ui.kit.panelShape
 import com.lanrhyme.micyou.util.PermissionState
 import com.lanrhyme.micyou.util.PermissionType
 
-/**
- * 获取所有需要检查的权限列表 (Android implementation)
- */
 fun getRequiredPermissions(activity: ComponentActivity): List<PermissionState> {
-    val permissions = mutableListOf<PermissionState>()
-
-    // 录音权限 - 必选，所有版本都需要
-    permissions.add(
+    val permissions = mutableListOf(
         PermissionState(
             type = PermissionType.RECORD_AUDIO,
             manifestPermission = Manifest.permission.RECORD_AUDIO,
-            isGranted = ContextCompat.checkSelfPermission(activity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
-            minSdkVersion = 0
+            isGranted = ContextCompat.checkSelfPermission(
+                activity,
+                Manifest.permission.RECORD_AUDIO,
+            ) == PackageManager.PERMISSION_GRANTED,
         )
     )
-
-    // 通知权限 - Android 13+ (API 33+)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         permissions.add(
             PermissionState(
                 type = PermissionType.POST_NOTIFICATIONS,
                 manifestPermission = Manifest.permission.POST_NOTIFICATIONS,
-                isGranted = ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
-                minSdkVersion = Build.VERSION_CODES.TIRAMISU
+                isGranted = ContextCompat.checkSelfPermission(
+                    activity,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) == PackageManager.PERMISSION_GRANTED,
             )
         )
     }
-
     return permissions
 }
 
-/**
- * 检查是否所有必选权限都已授予 (Android implementation)
- */
-fun hasAllRequiredPermissions(permissions: List<PermissionState>): Boolean {
-    return permissions.filter { it.type.isRequired }.all { it.isGranted }
-}
+fun hasAllRequiredPermissions(permissions: List<PermissionState>): Boolean =
+    permissions.filter { it.type.isRequired }.all { it.isGranted }
 
-/**
- * 权限对话框组件 (Android implementation)
- */
 @Composable
 fun PermissionDialog(
     activity: ComponentActivity? = null,
     permissions: List<PermissionState>,
     onDismiss: () -> Unit,
-    onRequestPermissions: (List<String>) -> Unit
+    onRequestPermissions: (List<String>) -> Unit,
 ) {
-    val realActivity = activity ?: (LocalContext.current as? ComponentActivity)
-        ?: return
-    var currentPermissions by remember(permissions) { mutableStateOf(permissions) }
-    var refreshKey by remember { mutableStateOf(0) }
-
-    LaunchedEffect(Unit) {
-        currentPermissions = getRequiredPermissions(realActivity)
-    }
-
-    LaunchedEffect(refreshKey) {
-        if (refreshKey > 0) {
-            currentPermissions = getRequiredPermissions(realActivity)
-        }
-    }
-    val hasRequiredPermissions = hasAllRequiredPermissions(currentPermissions)
-    val ungrantedPermissions = currentPermissions.filter { !it.isGranted }
+    val realActivity = activity ?: (LocalContext.current as? ComponentActivity) ?: return
+    val hasRequiredPermissions = hasAllRequiredPermissions(permissions)
+    val ungrantedPermissions = permissions.filter { !it.isGranted }
 
     MicDialog(
         onDismissRequest = {
-            // 只有当所有必选权限都已授予时才能关闭对话框
-            if (hasRequiredPermissions) {
-                onDismiss()
-            }
+            if (hasRequiredPermissions) onDismiss()
         },
         title = { Text(stringResource(R.string.permissionDialogTitle)) },
         text = {
@@ -119,22 +105,18 @@ fun PermissionDialog(
                     .fillMaxWidth()
                     .heightIn(max = 400.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
                     text = stringResource(R.string.permissionDialogMessage),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
-                // 权限列表
-                currentPermissions.forEach { permission ->
+                permissions.forEach { permission ->
                     PermissionCard(
                         permission = permission,
-                        onRequestPermission = { perm ->
-                            onRequestPermissions(listOf(perm))
-                            refreshKey++
-                        }
+                        onRequestPermission = { perm -> onRequestPermissions(listOf(perm)) },
                     )
                 }
             }
@@ -147,29 +129,40 @@ fun PermissionDialog(
             } else {
                 MicButton(onClick = {
                     val toRequest = ungrantedPermissions.map { it.manifestPermission }
-                    if (toRequest.isNotEmpty()) {
-                        onRequestPermissions(toRequest)
-                        refreshKey++
-                    }
+                    if (toRequest.isNotEmpty()) onRequestPermissions(toRequest)
                 }) {
                     Text(stringResource(R.string.permissionRequestButton))
                 }
             }
-        }
+        },
+        dismissButton = {
+            if (!hasRequiredPermissions) {
+                // Escape hatch when RECORD_AUDIO is permanently denied ("Don't ask again").
+                MicButton(
+                    primary = false,
+                    onClick = {
+                        val intent = Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", realActivity.packageName, null),
+                        )
+                        try { realActivity.startActivity(intent) } catch (_: Throwable) {}
+                    },
+                ) {
+                    Text(stringResource(R.string.settingsTitle))
+                }
+            }
+        },
     )
 }
 
-/**
- * 权限卡片组件 - 类似新手引导的步骤卡片风格
- */
 @Composable
 private fun PermissionCard(
     permission: PermissionState,
-    onRequestPermission: (String) -> Unit
+    onRequestPermission: (String) -> Unit,
 ) {
     val icon: ImageVector = when (permission.type) {
-        PermissionType.RECORD_AUDIO -> Icons.Default.Mic
-        PermissionType.POST_NOTIFICATIONS -> Icons.Default.Notifications
+        PermissionType.RECORD_AUDIO -> Icons.Rounded.Mic
+        PermissionType.POST_NOTIFICATIONS -> Icons.Rounded.Notifications
     }
     val label = when (permission.type) {
         PermissionType.RECORD_AUDIO -> stringResource(R.string.permissionRecordAudioLabel)
@@ -179,27 +172,33 @@ private fun PermissionCard(
         PermissionType.RECORD_AUDIO -> stringResource(R.string.permissionRecordAudioDesc)
         PermissionType.POST_NOTIFICATIONS -> stringResource(R.string.permissionPostNotificationsDesc)
     }
+    val grantedStateDesc = stringResource(
+        if (permission.isGranted) R.string.permissionGranted else R.string.permissionRequestButton
+    )
     val canRequest = !permission.isGranted
 
     Card(
         shape = panelShape(),
         modifier = Modifier
             .fillMaxWidth()
+            .semantics(mergeDescendants = true) { stateDescription = grantedStateDesc }
             .then(
                 if (canRequest) {
-                    Modifier.clickable { onRequestPermission(permission.manifestPermission) }
+                    Modifier.clickable(
+                        role = Role.Button,
+                        onClickLabel = stringResource(R.string.permissionRequestButton),
+                        onClick = { onRequestPermission(permission.manifestPermission) },
+                    )
                 } else {
                     Modifier
                 }
             ),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-        )
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        ),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
@@ -208,16 +207,15 @@ private fun PermissionCard(
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(20.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = label,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                // 必选/可选标记
                 Text(
                     text = if (permission.type.isRequired) {
                         stringResource(R.string.permissionRequired)
@@ -229,16 +227,15 @@ private fun PermissionCard(
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
-                    }
+                    },
                 )
-                // 已授权标记
                 if (permission.isGranted) {
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = Icons.Rounded.Check,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(16.dp),
                     )
                 }
             }
@@ -246,7 +243,7 @@ private fun PermissionCard(
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

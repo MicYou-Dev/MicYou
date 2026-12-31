@@ -304,7 +304,7 @@ impl PluginDspBridge {
 mod tests {
     use super::*;
     use crate::manifest::{PluginKind, PluginManifest, RuntimeKind};
-    use crate::plugin::{PluginRuntime, PluginState};
+    use crate::plugin::PluginRuntime;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     struct CountingNode {
@@ -474,11 +474,5 @@ mod tests {
         assert_eq!(a_calls.load(Ordering::SeqCst), 1);
         assert_eq!(b_calls.load(Ordering::SeqCst), 2);
         assert_eq!(data, vec![3.0f32; 4], "legacy node runs every plugin");
-    }
-
-    #[test]
-    fn plugin_state_enum_is_usable() {
-        // keeps PluginState re-exported in this module's scope for docs
-        let _ = PluginState::Enabled;
     }
 }

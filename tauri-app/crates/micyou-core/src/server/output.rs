@@ -42,6 +42,7 @@ enum AudioOutputCommand {
     Push(Vec<f32>, usize),
     PushSound(Vec<f32>, f32),
     SetMonitoring(bool),
+    SyncMute,
     Shutdown,
 }
 
@@ -169,6 +170,7 @@ impl AudioOutputHandle {
                 loop {
                     let cmd = rx.recv_timeout(HEALTH_CHECK_INTERVAL);
                     recovery.poll(&mut manager);
+                    manager.sync_mute_transition();
                     // Sampled before a Push lands, like the request/reply query
                     // this replaces: the DSP's underrun check compares the
                     // level the device has drained down to, not a full ring.
@@ -201,7 +203,7 @@ impl AudioOutputHandle {
                         Ok(AudioOutputCommand::SetMonitoring(enabled)) => {
                             manager.set_monitoring(enabled);
                         }
-                        Err(RecvTimeoutError::Timeout) => {}
+                        Ok(AudioOutputCommand::SyncMute) | Err(RecvTimeoutError::Timeout) => {}
                         Ok(AudioOutputCommand::Shutdown) | Err(RecvTimeoutError::Disconnected) => {
                             manager.close();
                             published.store(0, Ordering::Relaxed);
@@ -254,6 +256,12 @@ impl AudioOutputHandle {
 
     pub fn set_monitoring(&self, enabled: bool) {
         let _ = self.tx.send(AudioOutputCommand::SetMonitoring(enabled));
+    }
+
+    /// Wake the device thread so mute transitions clear queued sound effects
+    /// even while muted frames skip `push`.
+    pub fn sync_mute(&self) {
+        let _ = self.tx.send(AudioOutputCommand::SyncMute);
     }
 
     /// Milliseconds of audio currently queued in the output ring buffer.

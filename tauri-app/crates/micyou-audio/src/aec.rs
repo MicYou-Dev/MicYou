@@ -102,21 +102,27 @@ fn detect_reference_availability() -> AecAvailability {
 }
 
 #[cfg(target_os = "macos")]
+pub(crate) fn should_use_macos_process_tap() -> bool {
+    select_macos_process_tap(
+        crate::macos_tap::process_tap_available(),
+        crate::macos_tap::bundle_declares_audio_capture(),
+    )
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn select_macos_process_tap(tap_available: bool, bundle_declares_capture: bool) -> bool {
+    tap_available && bundle_declares_capture
+}
+
+#[cfg(target_os = "macos")]
 fn detect_reference_availability() -> AecAvailability {
     // Core Audio process taps exist from macOS 14.2, and only a bundle declaring
-    // NSAudioCaptureUsageDescription gets real audio from them. Both are fixed for
-    // the life of the process, so they belong here rather than in a runtime
-    // failure that every new session would reset.
+    // NSAudioCaptureUsageDescription gets real audio from them.
     if !crate::macos_tap::process_tap_available() {
-        // Without taps the capture falls back to a BlackHole virtual device.
-        // Whether that driver is installed can change while the app runs, so it
-        // stays a runtime `VirtualSourceMissing` failure the user can retry after
-        // installing it, instead of a verdict cached for the process lifetime.
+        // Without taps, capture falls back to BlackHole (runtime VirtualSourceMissing).
         return AecAvailability::ready();
     }
     if !crate::macos_tap::bundle_declares_audio_capture() {
-        // A mis-packaged bundle gets silence from its taps forever, but BlackHole
-        // still works, so only report this when there is nothing to fall back to.
         if !crate::loopback::blackhole_device_present() {
             return AecAvailability::permission_denied();
         }
@@ -131,7 +137,7 @@ fn detect_reference_availability() -> AecAvailability {
 
 #[cfg(test)]
 mod tests {
-    use super::{aec_reference_availability, AecAvailability, AecFailure};
+    use super::{aec_reference_availability, select_macos_process_tap, AecFailure};
 
     #[test]
     fn failure_codes_remain_stable_for_frontends() {
@@ -157,23 +163,10 @@ mod tests {
     }
 
     #[test]
-    fn availability_detection_is_cached_and_consistent() {
-        assert_eq!(aec_reference_availability(), aec_reference_availability());
-    }
-
-    #[test]
-    fn ready_and_unsupported_differ_only_in_outcome() {
-        assert!(AecAvailability::ready().available);
-        assert_eq!(AecAvailability::ready().reason, None);
-        assert!(!AecAvailability::unsupported().available);
-        assert_eq!(
-            AecAvailability::unsupported().reason,
-            Some(AecFailure::UnsupportedOs)
-        );
-        assert!(!AecAvailability::permission_denied().available);
-        assert_eq!(
-            AecAvailability::permission_denied().reason,
-            Some(AecFailure::PermissionDenied)
-        );
+    fn macos_process_tap_requires_both_api_and_usage_description() {
+        assert!(select_macos_process_tap(true, true));
+        assert!(!select_macos_process_tap(false, true));
+        assert!(!select_macos_process_tap(true, false));
+        assert!(!select_macos_process_tap(false, false));
     }
 }

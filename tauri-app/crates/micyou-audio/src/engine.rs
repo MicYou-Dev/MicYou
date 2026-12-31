@@ -16,11 +16,11 @@
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{OutputCallbackInfo, SampleFormat, StreamConfig};
 use ringbuf::traits::{Consumer, Observer, Producer, Split};
-use ringbuf::{HeapProd, HeapRb};
+use ringbuf::{HeapCons, HeapProd, HeapRb};
 use rubato::audioadapter::{Adapter, AdapterMut};
 use rubato::audioadapter_buffers::owned::InterleavedOwned;
 use rubato::{Async, FixedAsync, PolynomialDegree, Resampler};
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 
 const BUFFER_HEADROOM_MS: usize = 300;
@@ -30,6 +30,7 @@ const MIN_BUFFER_SIZE: usize = 16384;
 pub struct RubatoResampler {
     resampler: Async<f32>,
     input_buffer: InterleavedOwned<f32>,
+    output_buffer: InterleavedOwned<f32>,
     chunk_size: usize,
 }
 
@@ -39,8 +40,7 @@ impl RubatoResampler {
         out_rate: u32,
         channels: usize,
     ) -> Result<Self, rubato::ResamplerConstructionError> {
-        let chunk_size = 480; // Match typical audio frame size
-                              // Use polynomial interpolation - much faster than sinc, good enough quality
+        let chunk_size = 480;
         let resampler = Async::<f32>::new_poly(
             out_rate as f64 / in_rate as f64,
             2.0,
@@ -51,10 +51,13 @@ impl RubatoResampler {
         )?;
 
         let input_buffer = InterleavedOwned::<f32>::new(0.0f32, channels, chunk_size);
+        let output_buffer =
+            InterleavedOwned::<f32>::new(0.0f32, channels, resampler.output_frames_max());
 
         Ok(Self {
             resampler,
             input_buffer,
+            output_buffer,
             chunk_size,
         })
     }
@@ -76,27 +79,27 @@ impl RubatoResampler {
 
             for frame in 0..self.chunk_size {
                 for ch in 0..channels {
-                    if frame < in_frames {
-                        self.input_buffer.write_sample(
-                            ch,
-                            frame,
-                            &chunk_input[frame * channels + ch],
-                        );
+                    let sample = if frame < in_frames {
+                        chunk_input[frame * channels + ch]
                     } else {
-                        self.input_buffer.write_sample(ch, frame, &0.0);
-                    }
+                        0.0
+                    };
+                    self.input_buffer.write_sample(ch, frame, &sample);
                 }
             }
 
-            match self.resampler.process(&self.input_buffer, None) {
-                Ok(output_buffer) => {
-                    let out_frames = output_buffer.frames();
+            match self.resampler.process_into_buffer(
+                &self.input_buffer,
+                &mut self.output_buffer,
+                None,
+            ) {
+                Ok((_, out_frames)) => {
                     let expected_out_frames = (in_frames as f64
                         * (out_frames as f64 / self.chunk_size as f64))
                         .round() as usize;
                     for frame in 0..expected_out_frames.min(out_frames) {
                         for ch in 0..channels {
-                            if let Some(sample) = output_buffer.read_sample(ch, frame) {
+                            if let Some(sample) = self.output_buffer.read_sample(ch, frame) {
                                 output.push(sample);
                             }
                         }
@@ -181,6 +184,94 @@ fn stream_error_callback(
     }
 }
 
+fn build_cpal_output_stream(
+    device: &cpal::Device,
+    sample_format: SampleFormat,
+    stream_config: StreamConfig,
+    mut consumer: HeapCons<f32>,
+    muted_flag: Arc<AtomicBool>,
+    ticks: Option<Arc<AtomicU64>>,
+    err_fn: impl FnMut(cpal::Error) + Send + 'static,
+) -> Result<cpal::Stream, Box<dyn std::error::Error>> {
+    match sample_format {
+        SampleFormat::F32 => {
+            let mut underrun_counter: u32 = 0;
+            let mut last_sample = 0.0f32;
+            Ok(device.build_output_stream(
+                stream_config,
+                move |data: &mut [f32], _: &OutputCallbackInfo| {
+                    if let Some(ticks) = &ticks {
+                        ticks.fetch_add(1, Ordering::Relaxed);
+                    }
+                    if muted_flag.load(Ordering::Relaxed) {
+                        consumer.clear();
+                        data.fill(0.0);
+                        last_sample = 0.0;
+                        underrun_counter = 0;
+                        return;
+                    }
+                    for sample in data.iter_mut() {
+                        match consumer.try_pop() {
+                            Some(s) => {
+                                *sample = s;
+                                last_sample = s;
+                                underrun_counter = 0;
+                            }
+                            None => {
+                                let count = underrun_counter;
+                                underrun_counter = underrun_counter.saturating_add(1);
+                                let fade = (1.0 - count as f32 * 0.01).max(0.0);
+                                *sample = last_sample * fade;
+                            }
+                        }
+                    }
+                },
+                err_fn,
+                None,
+            )?)
+        }
+        SampleFormat::I16 => {
+            let mut underrun_counter: u32 = 0;
+            let mut last_sample = 0.0f32;
+            Ok(device.build_output_stream(
+                stream_config,
+                move |data: &mut [i16], _: &OutputCallbackInfo| {
+                    if let Some(ticks) = &ticks {
+                        ticks.fetch_add(1, Ordering::Relaxed);
+                    }
+                    if muted_flag.load(Ordering::Relaxed) {
+                        consumer.clear();
+                        data.fill(0);
+                        last_sample = 0.0;
+                        underrun_counter = 0;
+                        return;
+                    }
+                    for sample in data.iter_mut() {
+                        let f_sample = match consumer.try_pop() {
+                            Some(s) => {
+                                underrun_counter = 0;
+                                last_sample = s;
+                                s
+                            }
+                            None => {
+                                let count = underrun_counter;
+                                underrun_counter = underrun_counter.saturating_add(1);
+                                let fade = (1.0 - count as f32 * 0.01).max(0.0);
+                                last_sample * fade
+                            }
+                        };
+                        let dither = (rand_f32() - 0.5 + rand_f32() - 0.5) * (1.0 / 32768.0);
+                        *sample = ((f_sample + dither) * 32768.0).clamp(-32768.0, 32767.0) as i16;
+                    }
+                },
+                err_fn,
+                None,
+            )?)
+        }
+        _ => Err("Unsupported sample format".into()),
+    }
+}
+
 pub struct AudioOutputManager {
     stream: Option<cpal::Stream>,
     producer: Option<HeapProd<f32>>,
@@ -188,43 +279,31 @@ pub struct AudioOutputManager {
     device_sample_rate: u32,
     device_channels: usize,
     buffer_headroom_ms: usize,
+    mix_buffer: Vec<f32>,
     channel_map_buffer: Vec<f32>,
     resample_buffer: Vec<f32>,
 
     /// Sound effects from plugins mixed into the virtual mic output
     mixer: crate::mixer::SoundMixer,
-    #[allow(dead_code)]
+    #[cfg(not(target_os = "linux"))]
     monitor_stream: Option<cpal::Stream>,
-    #[allow(dead_code)]
+    #[cfg(not(target_os = "linux"))]
     monitor_producer: Option<HeapProd<f32>>,
-    #[allow(dead_code)]
+    #[cfg(not(target_os = "linux"))]
     monitor_resampler: Option<RubatoResampler>,
-    #[allow(dead_code)]
+    #[cfg(not(target_os = "linux"))]
     monitor_device_sample_rate: u32,
-    #[allow(dead_code)]
+    #[cfg(not(target_os = "linux"))]
     monitor_device_channels: usize,
-    #[allow(dead_code)]
+    #[cfg(not(target_os = "linux"))]
     monitor_channel_map_buffer: Vec<f32>,
-    #[allow(dead_code)]
+    #[cfg(not(target_os = "linux"))]
     monitor_resample_buffer: Vec<f32>,
     is_monitoring: bool,
 
-    /// Hard-mute gate shared with the owner (desktop `NetworkStats::is_muted`):
-    /// while set, pushed audio is dropped, pending effects are discarded and
-    /// the output callbacks drain their rings and emit pure silence, so muting
-    /// takes effect within one device callback period.
     muted: Arc<AtomicBool>,
-    /// Set by the stream error callbacks. cpal keeps invoking the callback
-    /// in a tight loop once a device is gone (ALSA POLLERR), so the callbacks
-    /// only flip this flag and log once; the owning thread drops the dead
-    /// stream via `take_stream_failure`.
     stream_failed: Arc<AtomicBool>,
-    /// Bumped by every output data callback. A backend can stop calling back
-    /// without reporting an error (PipeWire dropping the ALSA stream leaves
-    /// cpal blocked in poll), so the owner watches this for stalls.
     callback_ticks: Arc<AtomicU64>,
-    /// Last observed value of `muted`, used to detect transitions on the
-    /// device thread (e.g. to clear queued sound effects when muting).
     was_muted: bool,
     #[cfg(target_os = "linux")]
     pw_loopback_child: Option<std::process::Child>,
@@ -241,9 +320,6 @@ impl AudioOutputManager {
         Self::with_mute_flag(Arc::new(AtomicBool::new(false)))
     }
 
-    /// Create a manager whose hard-mute gate is driven by an externally owned
-    /// flag, so every mute toggle (GUI, tray, plugins, phone) silences the
-    /// output stream immediately without extra plumbing.
     pub fn with_mute_flag(muted: Arc<AtomicBool>) -> Self {
         Self {
             stream: None,
@@ -252,15 +328,23 @@ impl AudioOutputManager {
             device_sample_rate: 48000,
             device_channels: 2,
             buffer_headroom_ms: BUFFER_HEADROOM_MS,
+            mix_buffer: Vec::new(),
             channel_map_buffer: Vec::new(),
             resample_buffer: Vec::new(),
 
+            #[cfg(not(target_os = "linux"))]
             monitor_stream: None,
+            #[cfg(not(target_os = "linux"))]
             monitor_producer: None,
+            #[cfg(not(target_os = "linux"))]
             monitor_resampler: None,
+            #[cfg(not(target_os = "linux"))]
             monitor_device_sample_rate: 48000,
+            #[cfg(not(target_os = "linux"))]
             monitor_device_channels: 2,
+            #[cfg(not(target_os = "linux"))]
             monitor_channel_map_buffer: Vec::new(),
+            #[cfg(not(target_os = "linux"))]
             monitor_resample_buffer: Vec::new(),
             is_monitoring: false,
             mixer: crate::mixer::SoundMixer::new(),
@@ -288,7 +372,7 @@ impl AudioOutputManager {
     /// Observe the shared flag on the device thread: when mute was toggled
     /// elsewhere (e.g. `NetworkStats::set_muted`), drop queued sound effects
     /// so they cannot play after unmute. Returns the current mute state.
-    fn sync_mute_transition(&mut self) -> bool {
+    pub fn sync_mute_transition(&mut self) -> bool {
         let muted = self.muted.load(Ordering::Relaxed);
         if muted != self.was_muted {
             self.was_muted = muted;
@@ -381,93 +465,15 @@ impl AudioOutputManager {
             let stream_config: StreamConfig = config.into();
             let err_fn = stream_error_callback(self.stream_failed.clone(), "monitor");
 
-            let stream = match config.sample_format() {
-                SampleFormat::F32 => {
-                    let underrun_counter = Arc::new(AtomicU32::new(0));
-                    let mut last_sample = 0.0f32;
-                    let muted_flag = self.muted.clone();
-                    device.build_output_stream(
-                        stream_config,
-                        move |data: &mut [f32], _: &OutputCallbackInfo| {
-                            if muted_flag.load(Ordering::Relaxed) {
-                                // Hard-muted: drop everything queued and emit pure
-                                // silence so muting takes effect within this
-                                // callback period.
-                                consumer.clear();
-                                for sample in data.iter_mut() {
-                                    *sample = 0.0;
-                                }
-                                last_sample = 0.0;
-                                underrun_counter.store(0, Ordering::Relaxed);
-                                return;
-                            }
-                            for sample in data.iter_mut() {
-                                match consumer.try_pop() {
-                                    Some(s) => {
-                                        *sample = s;
-                                        last_sample = s;
-                                        underrun_counter.store(0, Ordering::Relaxed);
-                                    }
-                                    None => {
-                                        let count =
-                                            underrun_counter.fetch_add(1, Ordering::Relaxed);
-                                        let fade = (1.0 - count as f32 * 0.01).max(0.0);
-                                        *sample = last_sample * fade;
-                                    }
-                                }
-                            }
-                        },
-                        err_fn,
-                        None,
-                    )
-                }
-                SampleFormat::I16 => {
-                    let underrun_counter = Arc::new(AtomicU32::new(0));
-                    let mut last_sample = 0.0f32;
-                    let muted_flag = self.muted.clone();
-                    device.build_output_stream(
-                        stream_config,
-                        move |data: &mut [i16], _: &OutputCallbackInfo| {
-                            if muted_flag.load(Ordering::Relaxed) {
-                                // Hard-muted: drop everything queued and emit pure
-                                // silence so muting takes effect within this
-                                // callback period.
-                                consumer.clear();
-                                for sample in data.iter_mut() {
-                                    *sample = 0;
-                                }
-                                last_sample = 0.0;
-                                underrun_counter.store(0, Ordering::Relaxed);
-                                return;
-                            }
-                            for sample in data.iter_mut() {
-                                let f_sample = match consumer.try_pop() {
-                                    Some(s) => {
-                                        underrun_counter.store(0, Ordering::Relaxed);
-                                        last_sample = s;
-                                        s
-                                    }
-                                    None => {
-                                        let count =
-                                            underrun_counter.fetch_add(1, Ordering::Relaxed);
-                                        let fade = (1.0 - count as f32 * 0.01).max(0.0);
-                                        last_sample * fade
-                                    }
-                                };
-                                let dither: f32 =
-                                    (rand_f32() - 0.5 + rand_f32() - 0.5) * (1.0 / 32768.0);
-                                let dithered = f_sample + dither;
-                                *sample = (dithered * 32768.0).clamp(-32768.0, 32767.0) as i16;
-                            }
-                        },
-                        err_fn,
-                        None,
-                    )
-                }
-                _ => return,
-            };
-
-            if let Ok(st) = stream {
+            if let Ok(st) = build_cpal_output_stream(
+                &device,
+                config.sample_format(),
+                stream_config,
+                consumer,
+                self.muted.clone(),
+                None,
+                err_fn,
+            ) {
                 if st.play().is_ok() {
                     self.monitor_stream = Some(st);
                     log::info!("[Audio] Audio monitor stream started successfully");
@@ -620,7 +626,7 @@ impl AudioOutputManager {
             (self.device_sample_rate as usize * self.device_channels * self.buffer_headroom_ms)
                 / MS_PER_SECOND;
         let ring_buffer = HeapRb::<f32>::new(buffer_size.max(MIN_BUFFER_SIZE));
-        let (producer, mut consumer) = ring_buffer.split();
+        let (producer, consumer) = ring_buffer.split();
 
         self.producer = Some(producer);
 
@@ -628,95 +634,15 @@ impl AudioOutputManager {
         self.stream_failed.store(false, Ordering::Relaxed);
         let err_fn = stream_error_callback(self.stream_failed.clone(), "output");
 
-        let stream = match config.sample_format() {
-            SampleFormat::F32 => {
-                let underrun_counter = Arc::new(AtomicU32::new(0));
-                let mut last_sample = 0.0f32;
-                let muted_flag = self.muted.clone();
-                let ticks = self.callback_ticks.clone();
-                device.build_output_stream(
-                    stream_config,
-                    move |data: &mut [f32], _: &OutputCallbackInfo| {
-                        ticks.fetch_add(1, Ordering::Relaxed);
-                        if muted_flag.load(Ordering::Relaxed) {
-                            // Hard-muted: drop everything queued and emit pure
-                            // silence so muting takes effect within this
-                            // callback period.
-                            consumer.clear();
-                            for sample in data.iter_mut() {
-                                *sample = 0.0;
-                            }
-                            last_sample = 0.0;
-                            underrun_counter.store(0, Ordering::Relaxed);
-                            return;
-                        }
-                        for sample in data.iter_mut() {
-                            match consumer.try_pop() {
-                                Some(s) => {
-                                    *sample = s;
-                                    last_sample = s;
-                                    underrun_counter.store(0, Ordering::Relaxed);
-                                }
-                                None => {
-                                    // Soft fade to silence on underrun instead of hard cut
-                                    let count = underrun_counter.fetch_add(1, Ordering::Relaxed);
-                                    let fade = (1.0 - count as f32 * 0.01).max(0.0);
-                                    *sample = last_sample * fade;
-                                }
-                            }
-                        }
-                    },
-                    err_fn,
-                    None,
-                )?
-            }
-            SampleFormat::I16 => {
-                let underrun_counter = Arc::new(AtomicU32::new(0));
-                let mut last_sample = 0.0f32;
-                let muted_flag = self.muted.clone();
-                let ticks = self.callback_ticks.clone();
-                device.build_output_stream(
-                    stream_config,
-                    move |data: &mut [i16], _: &OutputCallbackInfo| {
-                        ticks.fetch_add(1, Ordering::Relaxed);
-                        if muted_flag.load(Ordering::Relaxed) {
-                            // Hard-muted: drop everything queued and emit pure
-                            // silence so muting takes effect within this
-                            // callback period.
-                            consumer.clear();
-                            for sample in data.iter_mut() {
-                                *sample = 0;
-                            }
-                            last_sample = 0.0;
-                            underrun_counter.store(0, Ordering::Relaxed);
-                            return;
-                        }
-                        for sample in data.iter_mut() {
-                            let f_sample = match consumer.try_pop() {
-                                Some(s) => {
-                                    underrun_counter.store(0, Ordering::Relaxed);
-                                    last_sample = s;
-                                    s
-                                }
-                                None => {
-                                    let count = underrun_counter.fetch_add(1, Ordering::Relaxed);
-                                    let fade = (1.0 - count as f32 * 0.01).max(0.0);
-                                    last_sample * fade // Soft fade on underrun
-                                }
-                            };
-                            // TPDF dithering for f32→i16 conversion — reduces quantization noise
-                            let dither: f32 =
-                                (rand_f32() - 0.5 + rand_f32() - 0.5) * (1.0 / 32768.0);
-                            let dithered = f_sample + dither;
-                            *sample = (dithered * 32768.0).clamp(-32768.0, 32767.0) as i16;
-                        }
-                    },
-                    err_fn,
-                    None,
-                )?
-            }
-            _ => return Err("Unsupported sample format".into()),
-        };
+        let stream = build_cpal_output_stream(
+            &device,
+            config.sample_format(),
+            stream_config,
+            consumer,
+            self.muted.clone(),
+            Some(self.callback_ticks.clone()),
+            err_fn,
+        )?;
 
         stream.play()?;
         self.stream = Some(stream);
@@ -764,13 +690,12 @@ impl AudioOutputManager {
             // was buffered and emitting silence.
             return;
         }
-        // Plugin sound effects are mixed into the virtual mic stream so the
-        // remote peer hears them exactly like microphone audio
         if !self.mixer.is_empty() && !data.is_empty() && input_channels > 0 {
-            let mut mixed = data.to_vec();
-            self.mixer.mix_into(&mut mixed, input_channels);
+            self.mix_buffer.clear();
+            self.mix_buffer.extend_from_slice(data);
+            self.mixer.mix_into(&mut self.mix_buffer, input_channels);
             map_channels(
-                &mixed,
+                &self.mix_buffer,
                 input_channels,
                 self.device_channels,
                 &mut self.channel_map_buffer,
@@ -852,5 +777,26 @@ impl AudioOutputManager {
 impl Drop for AudioOutputManager {
     fn drop(&mut self) {
         self.stop_monitor_loopback();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sync_mute_transition_clears_queued_sound_effects() {
+        let muted = Arc::new(AtomicBool::new(false));
+        let mut manager = AudioOutputManager::with_mute_flag(muted.clone());
+        manager.push_sound_effect(vec![0.5; 64], 1.0);
+        assert!(!manager.mixer.is_empty());
+
+        muted.store(true, Ordering::Relaxed);
+        assert!(manager.sync_mute_transition());
+        assert!(manager.mixer.is_empty());
+
+        muted.store(false, Ordering::Relaxed);
+        assert!(!manager.sync_mute_transition());
+        assert!(manager.mixer.is_empty());
     }
 }

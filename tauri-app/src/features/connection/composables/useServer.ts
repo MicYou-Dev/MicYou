@@ -1,7 +1,6 @@
-import { ref, computed, onMounted, watch, type Ref } from 'vue';
+import { ref, computed, nextTick, onMounted, onUnmounted, watch, type Ref } from 'vue';
 import { useStorage } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
-import QRCode from 'qrcode';
 import { analyzeError, generateErrorDetails, type ConnectionErrorDetails } from '../utils/connectionError';
 import { muteSyncEnabled } from './useMuteSync';
 import { useListeners } from '@/shared/lib/listeners';
@@ -147,14 +146,15 @@ export function useServer(options?: { audioLevel?: Ref<number>; isMuted?: Ref<bo
   }
 
   /**
-   * Generates a base64 QR code image from a given target URL
+   * Generates a base64 QR code image from a given target URL (lazy-loads qrcode).
    */
   async function generateQrCode(url: string) {
     try {
+      const QRCode = (await import('qrcode')).default;
       qrDataUrl.value = await QRCode.toDataURL(url, {
         width: 200,
         margin: 1,
-        color: { dark: '#000000', light: '#ffffff' }
+        color: { dark: '#000000', light: '#ffffff' },
       });
     } catch (e) {
       console.error('QR generation failed:', e);
@@ -343,22 +343,30 @@ export function useServer(options?: { audioLevel?: Ref<number>; isMuted?: Ref<bo
   const track = useListeners();
 
   // ---- Shared server prefs (server.json, also read/written by the CLI) ----
+  let suppressPrefsSave = false;
+
   async function loadServerPrefs() {
     try {
       const prefs = await command('get_server_prefs');
       if (!prefs) return;
-      if (prefs.port) serverPort.value = prefs.port;
-      if (prefs.webPort) webPort.value = prefs.webPort;
-      webAllowedOrigins = prefs.webAllowedOrigins ?? [];
-      if (prefs.mode && ['wifi', 'usb', 'web'].includes(prefs.mode)) {
-        connectionMode.value = prefs.mode as ConnectionMode;
+      suppressPrefsSave = true;
+      try {
+        if (prefs.port) serverPort.value = prefs.port;
+        if (prefs.webPort) webPort.value = prefs.webPort;
+        webAllowedOrigins = prefs.webAllowedOrigins ?? [];
+        if (prefs.mode && ['wifi', 'usb', 'web'].includes(prefs.mode)) {
+          connectionMode.value = prefs.mode as ConnectionMode;
+        }
+        if (prefs.autoBind !== undefined) isAutoBind.value = prefs.autoBind;
+        if (prefs.bindAddress && prefs.bindAddress !== '0.0.0.0') {
+          selectedIp.value = prefs.bindAddress;
+        }
+        if (prefs.outputDevice) outputDevice.value = prefs.outputDevice;
+        if (prefs.muteSync !== undefined) muteSyncEnabled.value = prefs.muteSync;
+        await nextTick();
+      } finally {
+        suppressPrefsSave = false;
       }
-      if (prefs.autoBind !== undefined) isAutoBind.value = prefs.autoBind;
-      if (prefs.bindAddress && prefs.bindAddress !== '0.0.0.0') {
-        selectedIp.value = prefs.bindAddress;
-      }
-      if (prefs.outputDevice) outputDevice.value = prefs.outputDevice;
-      if (prefs.muteSync !== undefined) muteSyncEnabled.value = prefs.muteSync;
     } catch (e) {
       console.error('Failed to load server prefs:', e);
     }
@@ -366,8 +374,10 @@ export function useServer(options?: { audioLevel?: Ref<number>; isMuted?: Ref<bo
 
   let prefsSaveTimer: ReturnType<typeof setTimeout> | null = null;
   function persistServerPrefs() {
+    if (suppressPrefsSave) return;
     if (prefsSaveTimer) clearTimeout(prefsSaveTimer);
     prefsSaveTimer = setTimeout(() => {
+      prefsSaveTimer = null;
       void command('save_server_prefs', {
         prefs: {
           port: Number(serverPort.value),
@@ -380,12 +390,18 @@ export function useServer(options?: { audioLevel?: Ref<number>; isMuted?: Ref<bo
           muteSync: muteSyncEnabled.value,
         },
       }).catch((e) => console.error('Failed to save server prefs:', e));
-    }, 500);
+    }, 400);
   }
   watch(
     [connectionMode, serverPort, webPort, isAutoBind, selectedIp, outputDevice, muteSyncEnabled],
     persistServerPrefs,
   );
+  onUnmounted(() => {
+    if (prefsSaveTimer) {
+      clearTimeout(prefsSaveTimer);
+      prefsSaveTimer = null;
+    }
+  });
 
   /** A sign of life from the phone confirms a start that is still waiting. */
   function healPendingStart() {
@@ -470,27 +486,30 @@ export function useServer(options?: { audioLevel?: Ref<number>; isMuted?: Ref<bo
 
     await loadServerPrefs();
 
-    try {
-      networkInfo.value = await command('get_network_info');
-      // Keep a bind address saved in server.json; only fill in a manual
-      // selection that has no concrete address yet.
+    const [netRes, ifacesRes, statusRes] = await Promise.allSettled([
+      command('get_network_info'),
+      command('get_network_interfaces'),
+      command('get_streaming_status'),
+    ]);
+
+    if (netRes.status === 'fulfilled') {
+      networkInfo.value = netRes.value;
       const firstIp = networkInfo.value?.ips[0];
       if (firstIp && !isAutoBind.value && selectedIp.value === '0.0.0.0') {
         selectedIp.value = firstIp;
       }
-    } catch (e) {
-      console.error('Failed to get network info:', e);
+    } else {
+      console.error('Failed to get network info:', netRes.reason);
     }
 
-    try {
-      networkInterfaces.value = await command('get_network_interfaces');
-    } catch (e) {
-      console.error('Failed to get network interfaces:', e);
+    if (ifacesRes.status === 'fulfilled') {
+      networkInterfaces.value = ifacesRes.value;
+    } else {
+      console.error('Failed to get network interfaces:', ifacesRes.reason);
     }
 
-    // Sync with a server that is already running (window reload, GUI reopened)
-    try {
-      const status = await command('get_streaming_status');
+    if (statusRes.status === 'fulfilled') {
+      const status = statusRes.value;
       if (status.isServerRunning) {
         serverState.value = status.isConnected ? 'streaming' : 'connecting';
         clientPlatform.value = status.platform;
@@ -501,8 +520,8 @@ export function useServer(options?: { audioLevel?: Ref<number>; isMuted?: Ref<bo
           options.isMuted.value = status.isMuted;
         }
       }
-    } catch (e) {
-      console.error('Failed to get initial server status:', e);
+    } else {
+      console.error('Failed to get initial server status:', statusRes.reason);
     }
 
     if (localStorage.getItem('micyou_auto_stream') === 'true' && serverState.value === 'idle') {

@@ -8,7 +8,7 @@ body:
       value: |
         感谢您花时间填写这份 Bug 报告！请提供尽可能详细的信息，这能帮助我们更快地定位和解决问题。
 
-        ⚠️ **注意**：我们**只处理最新版本**的问题。在提交前，请确认您已升级到 [最新版本](https://github.com/MicYou-Dev/MicYou/releases)。
+        **注意**：我们**只处理最新版本**的问题。在提交前，请确认您已升级到 [最新版本](https://github.com/MicYou-Dev/MicYou/releases)。
 
   - type: checkboxes
     id: latest_version_confirmation
@@ -76,7 +76,7 @@ body:
       description: 您在使用哪种连接方式时遇到了问题？
       options:
         - Wi-Fi
-        - USB (ADB/AOA)
+        - USB (ADB / iOS USB)
         - Web
       default: 0
     validations:
@@ -89,7 +89,7 @@ body:
       description: 请填写您当前使用的 MicYou 版本号（例如：v1.2.3）。您可以在应用内的「关于」页面找到版本信息。
       placeholder: 例如：v1.2.3
     validations:
-      required: false
+      required: true
 
   - type: dropdown
     id: severity
@@ -121,25 +121,25 @@ body:
 
   - type: markdown
     attributes:
-      value: "## 📱 环境信息"
+      value: "## 环境信息"
 
   - type: input
     id: android_version
     attributes:
-      label: 安卓版本
-      description: 例如 Android 13、Android 14 等
+      label: 移动端系统版本（可选）
+      description: 例如 Android 14、iOS 18 等（仅涉及桌面端可留空）
       placeholder: 例如：Android 14
     validations:
-      required: true
+      required: false
 
   - type: input
     id: device_model
     attributes:
-      label: 设备型号
-      description: 例如小米 14 Pro、三星 S24、Pixel 8 等
+      label: 移动设备型号（可选）
+      description: 例如小米 14 Pro、Pixel 8、iPhone 15 等
       placeholder: 例如：小米 14 Pro
     validations:
-      required: true
+      required: false
 
   - type: input
     id: system_version

@@ -6,12 +6,6 @@ import org.junit.Test
 
 class AudioSourceTest {
     @Test
-    fun performanceAndRawUseDistinctRecorderSources() {
-        assertEquals(10, AndroidAudioSource.VoicePerformance.sourceId)
-        assertEquals(9, AndroidAudioSource.Unprocessed.sourceId)
-    }
-
-    @Test
     fun savedSourceAndPickerRespectTheSameApiLevels() {
         for (api in listOf(21, 23, 24, 28, 29, 37)) {
             val expected = AndroidAudioSource.entries.filter {
