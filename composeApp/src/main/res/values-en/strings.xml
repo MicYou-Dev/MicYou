@@ -160,6 +160,7 @@
     <string name="paletteStyleTonal">Tonal (Classic)</string>
     <string name="paletteStyleVibrant">Vibrant</string>
     <string name="permissionAllGranted">All Set</string>
+    <string name="permissionGranted">Granted</string>
     <string name="permissionDialogMessage">MicYou requires certain permissions to function properly. Please review and grant the following permissions:</string>
     <string name="permissionDialogTitle">App Permissions</string>
     <string name="permissionOptional">Optional</string>

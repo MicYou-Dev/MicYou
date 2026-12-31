@@ -115,13 +115,13 @@ fn decode_pcm(audio_format: i32, buffer: &[u8], out: &mut Vec<f32>) -> bool {
         ),
         // ENCODING_PCM_8BIT (unsigned)
         3 => out.extend(buffer.iter().map(|&b| (b as f32 - 128.0) / 128.0)),
-        // ENCODING_PCM_FLOAT. A NaN or infinity would stick in every
-        // recursive filter of the DSP chain and silence the stream for good,
-        // so non-finite samples from the peer become silence.
+        // ENCODING_PCM_FLOAT. Non-finite samples would stick in recursive DSP
+        // filters, and out-of-range values would bypass the DSP limiter in Web
+        // mode, so sanitize to finite [-1.0, 1.0].
         4 => out.extend(buffer.as_chunks::<4>().0.iter().map(|c| {
             let sample = f32::from_le_bytes(*c);
             if sample.is_finite() {
-                sample
+                sample.clamp(-1.0, 1.0)
             } else {
                 0.0
             }
@@ -282,6 +282,7 @@ fn run(pipeline: Pipeline) {
     let mut pcm_f32 = Vec::new();
     let mut far_scratch = Vec::new();
     let mut frame_counter: u32 = 0;
+    let mut was_muted = false;
 
     let loopback = micyou_audio::LoopbackCapture::new();
     let mut audio_received_for_session = false;
@@ -390,6 +391,12 @@ fn run(pipeline: Pipeline) {
             };
 
             let muted = stats.is_muted();
+            if muted != was_muted {
+                was_muted = muted;
+                if muted {
+                    audio_output.sync_mute();
+                }
+            }
             if muted {
                 stats.set_levels(0.0, 0.0);
             } else {
@@ -471,6 +478,10 @@ mod tests {
         assert_eq!(out, vec![-0.5]);
         assert!(decode_pcm(4, &f32::NAN.to_le_bytes(), &mut out));
         assert_eq!(out, vec![0.0]);
+        assert!(decode_pcm(4, &3.5f32.to_le_bytes(), &mut out));
+        assert_eq!(out, vec![1.0]);
+        assert!(decode_pcm(4, &(-2.5f32).to_le_bytes(), &mut out));
+        assert_eq!(out, vec![-1.0]);
         assert!(!decode_pcm(9, &[1, 2], &mut out));
         assert!(out.is_empty());
     }

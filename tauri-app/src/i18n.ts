@@ -70,9 +70,13 @@ async function ensureLocaleLoaded(loc: AppLocale) {
   loadedLocales.add(loc);
 }
 
+let localeRequestId = 0;
+
 export async function setLocale(setting: string) {
+  const requestId = ++localeRequestId;
   const target = resolveLocale(setting);
   await ensureLocaleLoaded(target);
+  if (requestId !== localeRequestId) return;
   i18n.global.locale.value = target as typeof i18n.global.locale.value;
   syncDocumentLang(target);
 }

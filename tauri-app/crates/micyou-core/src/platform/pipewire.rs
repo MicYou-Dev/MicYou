@@ -442,7 +442,20 @@ fn stop_loopback(mut child: Child) {
     unsafe {
         libc::kill(pid as i32, libc::SIGTERM);
     }
-    let _ = child.wait();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) if std::time::Instant::now() < deadline => {
+                std::thread::sleep(std::time::Duration::from_millis(25));
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                break;
+            }
+        }
+    }
     log::debug!("[PipeWire] Loopback process terminated (pid: {})", pid);
 }
 

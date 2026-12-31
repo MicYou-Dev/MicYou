@@ -173,7 +173,7 @@ private fun PermissionCard(
         PermissionType.POST_NOTIFICATIONS -> stringResource(R.string.permissionPostNotificationsDesc)
     }
     val grantedStateDesc = stringResource(
-        if (permission.isGranted) R.string.permissionAllGranted else R.string.permissionRequestButton
+        if (permission.isGranted) R.string.permissionGranted else R.string.permissionRequestButton
     )
     val canRequest = !permission.isGranted
 
@@ -233,7 +233,7 @@ private fun PermissionCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         imageVector = Icons.Rounded.Check,
-                        contentDescription = stringResource(R.string.permissionAllGranted),
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp),
                     )

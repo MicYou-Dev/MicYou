@@ -61,10 +61,12 @@ export function useWindowEffects({ blur, shadowRadius }: WindowEffectsOptions) {
           return;
         }
         blurUnsupported = true;
+        syncObservers();
       }
       root.classList.toggle('native-blur', active);
     } catch (e) {
       blurUnsupported = true;
+      syncObservers();
       root.classList.remove('native-blur');
       console.warn('Window blur is unavailable:', e);
     }

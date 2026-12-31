@@ -94,9 +94,11 @@ pub fn load_dsp_settings() -> AudioDspSettings {
         .unwrap_or_default()
 }
 
-/// Persist DSP settings to settings.json (caller normalizes before calling).
+/// Persist DSP settings to settings.json (GUI, CLI and TUI share this file).
 pub fn save_dsp_settings(settings: &AudioDspSettings) -> Result<(), String> {
-    save_json(&settings_path(), settings)
+    let mut normalized = settings.clone();
+    normalized.normalize();
+    save_json(&settings_path(), &normalized)
 }
 
 /// GUI UI preferences persisted to ui.json.

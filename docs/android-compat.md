@@ -7,7 +7,7 @@ MicYou Android 客户端默认目标为 Android 7.0+ (API 24+)。针对 Android 
 ## 环境准备
 
 - **JDK**：JDK 21，配置 `JAVA_HOME` 环境变量
-- **Android SDK**：标准构建需 Platform 37 / Build-Tools 36.1.0；`api21` 兼容构建需 Platform 36，配置 `ANDROID_HOME` 环境变量
+- **Android SDK**：标准构建需 Platform 37（使用 AGP 默认 Build-Tools）；`api21` 兼容构建需 Platform 36，配置 `ANDROID_HOME` 环境变量
 
 ---
 

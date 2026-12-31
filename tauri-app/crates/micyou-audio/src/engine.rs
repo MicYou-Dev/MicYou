@@ -372,7 +372,7 @@ impl AudioOutputManager {
     /// Observe the shared flag on the device thread: when mute was toggled
     /// elsewhere (e.g. `NetworkStats::set_muted`), drop queued sound effects
     /// so they cannot play after unmute. Returns the current mute state.
-    fn sync_mute_transition(&mut self) -> bool {
+    pub fn sync_mute_transition(&mut self) -> bool {
         let muted = self.muted.load(Ordering::Relaxed);
         if muted != self.was_muted {
             self.was_muted = muted;
@@ -777,5 +777,26 @@ impl AudioOutputManager {
 impl Drop for AudioOutputManager {
     fn drop(&mut self) {
         self.stop_monitor_loopback();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sync_mute_transition_clears_queued_sound_effects() {
+        let muted = Arc::new(AtomicBool::new(false));
+        let mut manager = AudioOutputManager::with_mute_flag(muted.clone());
+        manager.push_sound_effect(vec![0.5; 64], 1.0);
+        assert!(!manager.mixer.is_empty());
+
+        muted.store(true, Ordering::Relaxed);
+        assert!(manager.sync_mute_transition());
+        assert!(manager.mixer.is_empty());
+
+        muted.store(false, Ordering::Relaxed);
+        assert!(!manager.sync_mute_transition());
+        assert!(manager.mixer.is_empty());
     }
 }

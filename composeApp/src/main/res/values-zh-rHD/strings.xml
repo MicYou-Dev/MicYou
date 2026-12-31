@@ -160,6 +160,7 @@
     <string name="paletteStyleTonal">色调（经典）项目项</string>
     <string name="paletteStyleVibrant">鲜艳项目项</string>
     <string name="permissionAllGranted">完成项目项</string>
+    <string name="permissionGranted">已授予项</string>
     <string name="permissionDialogMessage">麦克风你需要一些权限项目才能正常运作，请查看并授予以下权限项目：</string>
     <string name="permissionDialogTitle">应用程式权限项目标题项</string>
     <string name="permissionOptional">可选项项</string>

@@ -321,10 +321,7 @@ fn wasapi_loopback_thread(
             }
 
             deque.clear();
-            let needed = available as usize * bytes_per_frame;
-            if deque.capacity() < needed {
-                deque.reserve(needed - deque.capacity());
-            }
+            deque.reserve(available as usize * bytes_per_frame);
             let _flags = capture_client.read_from_device_to_deque(&mut deque)?;
 
             if !deque.is_empty() {

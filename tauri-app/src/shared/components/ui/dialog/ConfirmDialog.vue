@@ -36,6 +36,7 @@ const titleId = ref(`dialog-title-${Math.random().toString(36).slice(2, 8)}`);
     :open="open"
     :labelled-by="titleId"
     panel-class="surface-dialog w-full max-w-sm p-6"
+    z-index-class="z-80"
     @close="emit('cancel')"
   >
     <h3 :id="titleId" class="text-base font-bold text-on-surface">{{ title }}</h3>

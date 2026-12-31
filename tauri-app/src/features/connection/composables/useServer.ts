@@ -1,4 +1,4 @@
-import { ref, computed, onMounted, onUnmounted, watch, type Ref } from 'vue';
+import { ref, computed, nextTick, onMounted, onUnmounted, watch, type Ref } from 'vue';
 import { useStorage } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { analyzeError, generateErrorDetails, type ConnectionErrorDetails } from '../utils/connectionError';
@@ -339,28 +339,29 @@ export function useServer(options?: { audioLevel?: Ref<number>; isMuted?: Ref<bo
   let suppressPrefsSave = false;
 
   async function loadServerPrefs() {
-    suppressPrefsSave = true;
     try {
       const prefs = await command('get_server_prefs');
       if (!prefs) return;
-      if (prefs.port) serverPort.value = prefs.port;
-      if (prefs.webPort) webPort.value = prefs.webPort;
-      webAllowedOrigins = prefs.webAllowedOrigins ?? [];
-      if (prefs.mode && ['wifi', 'usb', 'web'].includes(prefs.mode)) {
-        connectionMode.value = prefs.mode as ConnectionMode;
+      suppressPrefsSave = true;
+      try {
+        if (prefs.port) serverPort.value = prefs.port;
+        if (prefs.webPort) webPort.value = prefs.webPort;
+        webAllowedOrigins = prefs.webAllowedOrigins ?? [];
+        if (prefs.mode && ['wifi', 'usb', 'web'].includes(prefs.mode)) {
+          connectionMode.value = prefs.mode as ConnectionMode;
+        }
+        if (prefs.autoBind !== undefined) isAutoBind.value = prefs.autoBind;
+        if (prefs.bindAddress && prefs.bindAddress !== '0.0.0.0') {
+          selectedIp.value = prefs.bindAddress;
+        }
+        if (prefs.outputDevice) outputDevice.value = prefs.outputDevice;
+        if (prefs.muteSync !== undefined) muteSyncEnabled.value = prefs.muteSync;
+        await nextTick();
+      } finally {
+        suppressPrefsSave = false;
       }
-      if (prefs.autoBind !== undefined) isAutoBind.value = prefs.autoBind;
-      if (prefs.bindAddress && prefs.bindAddress !== '0.0.0.0') {
-        selectedIp.value = prefs.bindAddress;
-      }
-      if (prefs.outputDevice) outputDevice.value = prefs.outputDevice;
-      if (prefs.muteSync !== undefined) muteSyncEnabled.value = prefs.muteSync;
     } catch (e) {
       console.error('Failed to load server prefs:', e);
-    } finally {
-      queueMicrotask(() => {
-        suppressPrefsSave = false;
-      });
     }
   }
 

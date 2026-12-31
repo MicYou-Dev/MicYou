@@ -160,6 +160,7 @@
     <string name="paletteStyleTonal">色調（經典）</string>
     <string name="paletteStyleVibrant">鮮豔</string>
     <string name="permissionAllGranted">完成</string>
+    <string name="permissionGranted">已授予</string>
     <string name="permissionDialogMessage">MicYou 需要一些權限才能正常運作，請檢視並授予以下權限：</string>
     <string name="permissionDialogTitle">應用程式權限</string>
     <string name="permissionOptional">可選</string>

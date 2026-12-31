@@ -1,3 +1,8 @@
+<script lang="ts">
+// Tracks open dialogs so only the topmost instance handles Escape and Tab focus trapping.
+const openDialogStack: symbol[] = [];
+</script>
+
 <script setup lang="ts">
 import { nextTick, onUnmounted, ref, watch } from 'vue';
 
@@ -21,8 +26,24 @@ const props = withDefaults(
 
 const emit = defineEmits<{ close: [] }>();
 
+const dialogId = Symbol('AppDialog');
 const panelRef = ref<HTMLElement | null>(null);
 let previouslyFocused: HTMLElement | null = null;
+
+function pushDialog() {
+  if (!openDialogStack.includes(dialogId)) {
+    openDialogStack.push(dialogId);
+  }
+}
+
+function removeDialog() {
+  const idx = openDialogStack.indexOf(dialogId);
+  if (idx !== -1) openDialogStack.splice(idx, 1);
+}
+
+function isTopDialog(): boolean {
+  return openDialogStack[openDialogStack.length - 1] === dialogId;
+}
 
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -35,10 +56,10 @@ function getFocusable(): HTMLElement[] {
 }
 
 function onKeydown(e: KeyboardEvent) {
-  if (!props.open) return;
+  if (!props.open || !isTopDialog()) return;
   if (e.key === 'Escape' && props.closeOnEscape) {
     e.preventDefault();
-    e.stopPropagation();
+    e.stopImmediatePropagation();
     emit('close');
     return;
   }
@@ -68,11 +89,14 @@ watch(
   async (isOpen) => {
     if (isOpen) {
       previouslyFocused = document.activeElement as HTMLElement | null;
+      pushDialog();
       window.addEventListener('keydown', onKeydown, true);
       await nextTick();
+      if (!props.open || !isTopDialog()) return;
       const first = getFocusable()[0] ?? panelRef.value;
       first?.focus();
     } else {
+      removeDialog();
       window.removeEventListener('keydown', onKeydown, true);
       previouslyFocused?.focus();
       previouslyFocused = null;
@@ -82,6 +106,7 @@ watch(
 );
 
 onUnmounted(() => {
+  removeDialog();
   window.removeEventListener('keydown', onKeydown, true);
 });
 </script>
